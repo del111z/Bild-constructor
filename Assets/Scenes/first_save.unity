@@ -766,13 +766,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1218242240}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalRotation: {x: -0.38268343, y: 0, z: 0, w: 0.92387956}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1867669252}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: -45, y: 0, z: 0}
 --- !u!114 &1218242242
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -789,6 +789,8 @@ MonoBehaviour:
   rayStartWidth: 0.01
   rayEndWidth: 0.005
   rayColor: {r: 0.2, g: 0.8, b: 1, a: 0.8}
+  rayPitchDegrees: 60
+  rayYawDegrees: 0
 --- !u!114 &1218242243
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1619,13 +1621,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1699611833}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0.38268343, y: 0, z: 0, w: 0.92387956}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1867669252}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: -45, y: 0, z: 0}
 --- !u!114 &1699611835
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1642,6 +1644,8 @@ MonoBehaviour:
   rayStartWidth: 0.01
   rayEndWidth: 0.005
   rayColor: {r: 0.2, g: 0.8, b: 1, a: 0.8}
+  rayPitchDegrees: 60
+  rayYawDegrees: 0
 --- !u!210 &1699611836
 SortingGroup:
   m_ObjectHideFlags: 0
@@ -2285,6 +2289,7 @@ GameObject:
   - component: {fileID: 1870750307}
   - component: {fileID: 1870750306}
   - component: {fileID: 1870750308}
+  - component: {fileID: 1870750309}
   m_Layer: 0
   m_Name: GridSystem
   m_TagString: Untagged
@@ -2304,17 +2309,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d7851f3d7b370ca43a1d462885a39bfb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Grid
-  buildPlane: {fileID: 533957828}
-  gridStep: 0.2
-  areaSizeInMeters: 50
-  gridColor:
-    r: 1
-    g: 1
-    b: 1
-    a: 0.5
-  yOffset: 0.01
-  isGridVisible: 1
-  lineMaterial: {fileID: 0}
 --- !u!4 &1870750307
 Transform:
   m_ObjectHideFlags: 0
@@ -2342,17 +2336,24 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d7851f3d7b370ca43a1d462885a39bfb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Grid
+--- !u!114 &1870750309
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1870750305}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 83710898ff2c4cd43a0a728a8d501e63, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BuildGrid
   buildPlane: {fileID: 533957828}
   gridStep: 0.2
   areaSizeInMeters: 50
-  gridColor:
-    r: 1
-    g: 1
-    b: 1
-    a: 0.5
+  gridColor: {r: 1, g: 1, b: 1, a: 0.5}
   yOffset: 0.01
   isGridVisible: 1
-  lineMaterial: {fileID: 0}
 --- !u!1 &2093193463
 GameObject:
   m_ObjectHideFlags: 0

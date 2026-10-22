@@ -5,9 +5,9 @@ using UnityEngine.XR.Interaction.Toolkit.Interactors;
 
 public class VRHandRay : MonoBehaviour
 {
- public enum Handside
+    public enum Handside
     {
-        Left,Right
+        Left, Right
     }
     [Header("Hand Side")]
     public Handside handSide = Handside.Right;
@@ -16,12 +16,17 @@ public class VRHandRay : MonoBehaviour
     public float rayStartWidth = 0.01f;
     public float rayEndWidth = 0.005f;
     public Color rayColor = new Color(0.2f, 0.8f, 1.0f, 0.8f);//��������
+    [Tooltip("Наклон луча вокруг локальной оси X контроллера. Отрицательный — вперёд/вниз от рукоятки.")]
+    public float rayPitchDegrees = -60f;
+    [Tooltip("Поворот луча вокруг локальной оси Y контроллера.")]
+    public float rayYawDegrees = 0f;
 
     private XRRayInteractor rayInteractor;
     private XRInteractorLineVisual lineVisual;
     private LineRenderer lineRenderer;
-    
-    private void Start()//�����������
+    private Transform rayOrigin;
+
+    private void Start()
     {
         SetupRayInteractor();
         SetupVisualLine();
@@ -42,6 +47,7 @@ public class VRHandRay : MonoBehaviour
         {
             if (device.TryGetFeatureValue(CommonUsages.devicePosition, out Vector3 position)) transform.localPosition = position;
             if (device.TryGetFeatureValue(CommonUsages.deviceRotation, out Quaternion rotation)) transform.localRotation = rotation;
+            ApplyRayTilt();
             SetRayActive(true);
         }
         else
@@ -56,11 +62,45 @@ public class VRHandRay : MonoBehaviour
         if (lineRenderer != null) lineRenderer.enabled = visible;
     }
 
+    public void SetRayTilt(float pitchDegrees, float yawDegrees = 0f)
+    {
+        rayPitchDegrees = pitchDegrees;
+        rayYawDegrees = yawDegrees;
+        ApplyRayTilt();
+    }
+
+    public Ray GetPointerRay()
+    {
+        Transform origin = rayOrigin != null ? rayOrigin : transform;
+        return new Ray(origin.position, origin.forward);
+    }
+
     private void SetupRayInteractor()
     {
         rayInteractor = GetComponent<XRRayInteractor>();
         if (rayInteractor == null) rayInteractor = gameObject.AddComponent<XRRayInteractor>();
         rayInteractor.maxRaycastDistance = 20.0f;
+        SetupRayOrigin();
+    }
+
+    private void SetupRayOrigin()
+    {
+        rayOrigin = transform.Find("RayOrigin");
+        if (rayOrigin == null)
+        {
+            GameObject originObject = new GameObject("RayOrigin");
+            rayOrigin = originObject.transform;
+            rayOrigin.SetParent(transform, false);
+        }
+        rayInteractor.rayOriginTransform = rayOrigin;
+        ApplyRayTilt();
+    }
+
+    private void ApplyRayTilt()
+    {
+        if (rayOrigin == null) return;
+        rayOrigin.localRotation = Quaternion.Euler(rayPitchDegrees, rayYawDegrees, 0f);
+        rayOrigin.localPosition = Vector3.zero;
     }
 
     private void SetupVisualLine()
@@ -78,15 +118,15 @@ public class VRHandRay : MonoBehaviour
             rayMaterial.color = rayColor;
             lineRenderer.material = rayMaterial;
             lineRenderer.startColor = rayColor;
-            lineRenderer.endColor = new Color (rayColor.r, rayColor.g, rayColor.b, 0.1f);//�������� �� �����
+            lineRenderer.endColor = new Color(rayColor.r, rayColor.g, rayColor.b, 0.1f);//�������� �� �����
         }
     }
     private void SetRayVisible(bool visible)
     {
-        if (rayInteractor!=null) rayInteractor.enabled = visible;
+        if (rayInteractor != null) rayInteractor.enabled = visible;
 
-        if (lineVisual!=null) lineVisual.enabled = visible;
+        if (lineVisual != null) lineVisual.enabled = visible;
 
-        if (lineRenderer!=null) lineRenderer.enabled = visible;
+        if (lineRenderer != null) lineRenderer.enabled = visible;
     }
 }
