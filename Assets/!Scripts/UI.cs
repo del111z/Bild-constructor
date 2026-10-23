@@ -1,20 +1,21 @@
-using UnityEngine;
-using UnityEngine.UI;
 using System.Collections.Generic;
-using UnityEngine.InputSystem;
 using TMPro;
+using UnityEngine;
+using UnityEngine.InputSystem; // Используем стандартный пакет Unity
+using UnityEngine.InputSystem.Controls;
+using UnityEngine.UI;
 
 public class UI : MonoBehaviour
 {
     [System.Serializable]
     public struct MenuTab
     {
-        public Button button;        // Ссылка на кнопку категории (находится внутри этого же Canvas)
-        public GameObject panel;    // Ссылка на соответствующую подпанель с моделями (внутри этого же Canvas)
+        public Button button;
+        public GameObject panel;
     }
 
     [Header("Управление главным меню")]
-    [SerializeField] private Button menuToggleButton; // Можно оставить пустым в инспекторе
+    [SerializeField] private Button menuToggleButton;
     [SerializeField] private GameObject mainPanelObject;
 
     [Header("Настройки подпанелей категорий")]
@@ -43,68 +44,146 @@ public class UI : MonoBehaviour
 
     private void Update()
     {
-        if (Keyboard.current == null || mainPanelObject == null || !mainPanelObject.activeSelf)
+        bool menuButtonPressed = false;
+
+        // 1. ОПРОС КНОПКИ МЕНЮ (VR и ПК)
+        var leftHand = InputSystem.GetDevice<InputDevice>("LeftHandXRController");
+        if (leftHand != null)
         {
-            if (Keyboard.current != null && Keyboard.current.mKey.wasPressedThisFrame)
-                ToggleMainMenu();
-            return;
+            var menuButton = leftHand.GetChildControl<ButtonControl>("menu");
+            if (menuButton != null && menuButton.wasPressedThisFrame)
+            {
+                menuButtonPressed = true;
+            }
         }
 
-        if (Keyboard.current.mKey.wasPressedThisFrame)
+        if (Keyboard.current != null && Keyboard.current.mKey.wasPressedThisFrame)
+        {
+            menuButtonPressed = true;
+        }
+
+        if (menuButtonPressed)
         {
             ToggleMainMenu();
             return;
         }
 
-        if (Keyboard.current.tabKey.wasPressedThisFrame)
+        // Если меню закрыто — прерываем обработку
+        if (mainPanelObject == null || !mainPanelObject.activeSelf)
         {
-            if (currentFocus == FocusArea.Categories)
+            return;
+        }
+
+        // Переменные для считывания направления движения
+        bool moveUp = false;
+        bool moveDown = false;
+        bool moveLeft = false;
+        bool moveRight = false;
+        bool submitAction = false;
+
+        // 2. СЧИТЫВАНИЕ С VR-КОНТРОЛЛЕРА (Сглаженный ввод со стика)
+        if (leftHand != null)
+        {
+            var joystick = leftHand.GetChildControl<Vector2Control>("thumbstick");
+            if (joystick != null)
+            {
+                Vector2 stickValue = joystick.ReadValue();
+
+                if (Mathf.Abs(stickValue.y) < 0.2f && Mathf.Abs(stickValue.x) < 0.2f)
+                {
+                    vrStickMoved = false; // Сброс блокировки в центре
+                }
+                else if (!vrStickMoved)
+                {
+                    if (stickValue.y > stickThreshold) { moveUp = true; vrStickMoved = true; }
+                    if (stickValue.y < -stickThreshold) { moveDown = true; vrStickMoved = true; }
+                    if (stickValue.x < -stickThreshold) { moveLeft = true; vrStickMoved = true; }
+                    if (stickValue.x > stickThreshold) { moveRight = true; vrStickMoved = true; }
+                }
+            }
+
+            var trigger = leftHand.GetChildControl<ButtonControl>("triggerPressed") ?? leftHand.GetChildControl<ButtonControl>("trigger");
+            var primaryButton = leftHand.GetChildControl<ButtonControl>("primaryButton");
+            if ((trigger != null && trigger.wasPressedThisFrame) || (primaryButton != null && primaryButton.wasPressedThisFrame))
+            {
+                submitAction = true;
+            }
+        }
+
+        // СЧИТЫВАНИЕ С КЛАВИАТУРЫ (Для тестов на ПК стрелочками)
+        if (Keyboard.current != null)
+        {
+            if (Keyboard.current.upArrowKey.wasPressedThisFrame || Keyboard.current.leftBracketKey.wasPressedThisFrame) moveUp = true;
+            if (Keyboard.current.downArrowKey.wasPressedThisFrame || Keyboard.current.rightBracketKey.wasPressedThisFrame) moveDown = true;
+            if (Keyboard.current.leftArrowKey.wasPressedThisFrame) moveLeft = true;
+            if (Keyboard.current.rightArrowKey.wasPressedThisFrame) moveRight = true;
+            if (Keyboard.current.enterKey.wasPressedThisFrame || Keyboard.current.spaceKey.wasPressedThisFrame) submitAction = true;
+        }
+
+        // 3. АВТОМАТИЧЕСКАЯ УМНАЯ ЛОГИКА НАПРАВЛЕНИЙ
+
+        // --- Если мы находимся в меню категорий (справа) ---
+        if (currentFocus == FocusArea.Categories)
+        {
+            if (moveUp)
+            {
+                categoryIndex = (categoryIndex - 1 + menuTabs.Count) % menuTabs.Count;
+                HighlightCurrentCategory();
+                if (menuTabs[categoryIndex].button != null) menuTabs[categoryIndex].button.onClick.Invoke();
+            }
+            if (moveDown)
+            {
+                categoryIndex = (categoryIndex + 1) % menuTabs.Count;
+                HighlightCurrentCategory();
+                if (menuTabs[categoryIndex].button != null) menuTabs[categoryIndex].button.onClick.Invoke();
+            }
+            // Переход НАЛЕВО в панель моделей
+            if (moveLeft)
             {
                 UpdateActivePanelButtons();
                 if (activePanelButtons.Count > 0)
                 {
                     currentFocus = FocusArea.Models;
-                    modelIndex = 0;
+                    modelIndex = 0; // Начинаем с первой модели слева
                     HighlightCurrentModel();
                 }
             }
-            else
-            {
-                currentFocus = FocusArea.Categories;
-                ResetModelsColor();
-                HighlightCurrentCategory();
-            }
         }
-
-        if (Keyboard.current.rightBracketKey.wasPressedThisFrame)
+        // --- Если мы перешли в панель моделей (слева, горизонтальный ряд) ---
+        else if (currentFocus == FocusArea.Models)
         {
-            if (currentFocus == FocusArea.Categories)
+            // Листаем влево по ряду моделей
+            if (moveLeft)
             {
-                categoryIndex = (categoryIndex + 1) % menuTabs.Count;
-                HighlightCurrentCategory();
+                if (activePanelButtons.Count > 0)
+                {
+                    modelIndex = (modelIndex + 1) % activePanelButtons.Count; // Движение дальше влево по списку
+                    HighlightCurrentModel();
+                }
             }
-            else if (activePanelButtons.Count > 0)
+            // Листаем вправо по ряду моделей
+            if (moveRight)
             {
-                modelIndex = (modelIndex + 1) % activePanelButtons.Count;
-                HighlightCurrentModel();
+                if (activePanelButtons.Count > 0)
+                {
+                    // Если мы стоим на самой первой модели и жмем ВПРАВО — возвращаемся к категориям
+                    if (modelIndex == 0)
+                    {
+                        currentFocus = FocusArea.Categories;
+                        ResetModelsColor();
+                        HighlightCurrentCategory();
+                    }
+                    else
+                    {
+                        modelIndex = (modelIndex - 1 + activePanelButtons.Count) % activePanelButtons.Count;
+                        HighlightCurrentModel();
+                    }
+                }
             }
         }
 
-        if (Keyboard.current.leftBracketKey.wasPressedThisFrame)
-        {
-            if (currentFocus == FocusArea.Categories)
-            {
-                categoryIndex = (categoryIndex - 1 + menuTabs.Count) % menuTabs.Count;
-                HighlightCurrentCategory();
-            }
-            else if (activePanelButtons.Count > 0)
-            {
-                modelIndex = (modelIndex - 1 + activePanelButtons.Count) % activePanelButtons.Count;
-                HighlightCurrentModel();
-            }
-        }
-
-        if (Keyboard.current.enterKey.wasPressedThisFrame || Keyboard.current.spaceKey.wasPressedThisFrame)
+        // Клик (Подтверждение)
+        if (submitAction)
         {
             if (currentFocus == FocusArea.Categories)
             {
