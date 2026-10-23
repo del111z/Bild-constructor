@@ -33,6 +33,10 @@ public class UI : MonoBehaviour
     private int modelIndex = 0;
     private List<Button> activePanelButtons = new List<Button>();
 
+    // Переменные для сглаживания ввода со стика в VR
+    private bool vrStickMoved = false;
+    private const float stickThreshold = 0.5f;
+
     private void Awake()
     {
         if (mainPanelObject != null)
@@ -137,14 +141,14 @@ public class UI : MonoBehaviour
                 HighlightCurrentCategory();
                 if (menuTabs[categoryIndex].button != null) menuTabs[categoryIndex].button.onClick.Invoke();
             }
-            // Переход НАЛЕВО в панель моделей
+            // Переход НАЛЕВО в панель моделей (встаем на самую правую/ближнюю к категориям модельку)
             if (moveLeft)
             {
                 UpdateActivePanelButtons();
                 if (activePanelButtons.Count > 0)
                 {
                     currentFocus = FocusArea.Models;
-                    modelIndex = 0; // Начинаем с первой модели слева
+                    modelIndex = activePanelButtons.Count - 1; // Конец списка (ближний к категориям)
                     HighlightCurrentModel();
                 }
             }
@@ -152,22 +156,22 @@ public class UI : MonoBehaviour
         // --- Если мы перешли в панель моделей (слева, горизонтальный ряд) ---
         else if (currentFocus == FocusArea.Models)
         {
-            // Листаем влево по ряду моделей
+            // Листаем ВЛЕВО по экрану (уменьшаем индекс, идем к круглому окну)
             if (moveLeft)
             {
                 if (activePanelButtons.Count > 0)
                 {
-                    modelIndex = (modelIndex + 1) % activePanelButtons.Count; // Движение дальше влево по списку
+                    modelIndex = (modelIndex - 1 + activePanelButtons.Count) % activePanelButtons.Count;
                     HighlightCurrentModel();
                 }
             }
-            // Листаем вправо по ряду моделей
+            // Листаем ВПРАВО по экрану (идем к прямоугольному окну)
             if (moveRight)
             {
                 if (activePanelButtons.Count > 0)
                 {
-                    // Если мы стоим на самой первой модели и жмем ВПРАВО — возвращаемся к категориям
-                    if (modelIndex == 0)
+                    // Если мы стоим на самой крайней правой модели (конец списка) и жмем ВПРАВО — уходим в категории
+                    if (modelIndex == activePanelButtons.Count - 1)
                     {
                         currentFocus = FocusArea.Categories;
                         ResetModelsColor();
@@ -175,7 +179,7 @@ public class UI : MonoBehaviour
                     }
                     else
                     {
-                        modelIndex = (modelIndex - 1 + activePanelButtons.Count) % activePanelButtons.Count;
+                        modelIndex = (modelIndex + 1) % activePanelButtons.Count; // Движение вправо
                         HighlightCurrentModel();
                     }
                 }
