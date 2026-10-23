@@ -420,7 +420,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f714533b0ffd1eb41beef89072d831f3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
-  modelPrefab: {fileID: 0}
+  modelPrefab: {fileID: 6003942391257102118, guid: a25cd2ad253c29343a1bd7d22044d60e, type: 3}
   spawnDistance: 2
 --- !u!1 &351850292395673654
 GameObject:
@@ -8000,6 +8000,7 @@ GameObject:
   - component: {fileID: 8659634908490105964}
   - component: {fileID: 3414666601796764258}
   - component: {fileID: 6044019267759691508}
+  - component: {fileID: 3306039586519696854}
   m_Layer: 5
   m_Name: WindowSill
   m_TagString: Untagged
@@ -8121,6 +8122,20 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+--- !u!114 &3306039586519696854
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6933459782292815807}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f714533b0ffd1eb41beef89072d831f3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
+  modelPrefab: {fileID: 0}
+  spawnDistance: 2
 --- !u!1 &6954192398558200887
 GameObject:
   m_ObjectHideFlags: 0
