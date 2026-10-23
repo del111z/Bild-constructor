@@ -286,6 +286,7 @@ GameObject:
   - component: {fileID: 7884745198238158389}
   - component: {fileID: 5001882627925467508}
   - component: {fileID: 3584461628582654648}
+  - component: {fileID: 5377004828683442563}
   m_Layer: 5
   m_Name: Lantern
   m_TagString: Untagged
@@ -407,6 +408,20 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+--- !u!114 &5377004828683442563
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 206619739230831090}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f714533b0ffd1eb41beef89072d831f3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
+  modelPrefab: {fileID: 0}
+  spawnDistance: 2
 --- !u!1 &351850292395673654
 GameObject:
   m_ObjectHideFlags: 0
@@ -10865,6 +10880,7 @@ GameObject:
   - component: {fileID: 6061539931014965854}
   - component: {fileID: 6054682055085765640}
   - component: {fileID: 2467844105288940000}
+  - component: {fileID: 6294843396095785775}
   m_Layer: 5
   m_Name: MailBox
   m_TagString: Untagged
@@ -10986,6 +11002,20 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+--- !u!114 &6294843396095785775
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8787360679375937003}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f714533b0ffd1eb41beef89072d831f3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
+  modelPrefab: {fileID: 5351329463838703294, guid: 35f2a5240f5964f40b3268d78a6ad0bf, type: 3}
+  spawnDistance: 2
 --- !u!1 &9004558938129042917
 GameObject:
   m_ObjectHideFlags: 0
