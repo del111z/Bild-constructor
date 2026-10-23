@@ -8134,7 +8134,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f714533b0ffd1eb41beef89072d831f3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
-  modelPrefab: {fileID: 0}
+  modelPrefab: {fileID: 3458222276044403662, guid: 3334876503ebb0e4a90021e8c8098eb2, type: 3}
   spawnDistance: 2
 --- !u!1 &6954192398558200887
 GameObject:
