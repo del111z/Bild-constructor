@@ -15,14 +15,27 @@ public class StretchHandle : MonoBehaviour
     void Start()
     {
         grabInteractable = GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>();
+
         if (grabInteractable != null)
         {
+
             grabInteractable.selectEntered.AddListener(OnGrabbed);
         }
     }
 
     void OnGrabbed(SelectEnterEventArgs args)
     {
+
+        var interactor = args.interactorObject as UnityEngine.XR.Interaction.Toolkit.Interactors.XRBaseInputInteractor;
+        if (interactor != null)
+        {
+
+            if (!interactor.transform.name.Contains("Right"))
+            {
+                return; 
+            }
+        }
+
         initialHandlePos = transform.position;
         initialBlockScale = targetBlock.transform.localScale;
         initialBlockPos = targetBlock.transform.position;
@@ -60,6 +73,6 @@ public class StretchHandle : MonoBehaviour
             newPos.y = isPositiveSide ? initialBlockPos.y + shift : initialBlockPos.y - shift;
         }
 
-        //targetBlock.GetComponent<StretchingModels>().ApplyStretch(newScale, newPos);
+        targetBlock.GetComponent<StretchingModels>().ApplyStretch(newScale, newPos);
     }
 }
