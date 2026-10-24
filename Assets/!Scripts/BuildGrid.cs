@@ -1,4 +1,5 @@
 using UnityEngine;
+[ExecuteAlways]
 
 public class BuildGrid : MonoBehaviour
 {
@@ -58,17 +59,14 @@ public class BuildGrid : MonoBehaviour
     {
         if (buildPlane == null) return;
 
-        // Стандартный Plane в Unity имеет размер 10x10 метров.
-        // Умножаем на масштаб (Scale), чтобы получить реальный размер.
-        float width = 10f * buildPlane.lossyScale.x;
-        float depth = 10f * buildPlane.lossyScale.z;
-
-        float halfWidth = width / 2f;
-        float halfDepth = depth / 2f;
+        float minX = -5f;
+        float maxX = 5f;
+        float minZ = -5f;
+        float maxZ = 5f;
 
         // Считаем, сколько линий поместится
-        int linesX = Mathf.FloorToInt(width / gridStep) + 1;
-        int linesZ = Mathf.FloorToInt(depth / gridStep) + 1;
+        int linesX = Mathf.FloorToInt((maxX - minX) / gridStep) + 1;
+        int linesZ = Mathf.FloorToInt((maxZ - minZ) / gridStep) + 1;
 
         // Каждая линия — это 2 вершины (начало и конец)
         Vector3[] vertices = new Vector3[linesX * 2 + linesZ * 2];
@@ -78,9 +76,9 @@ public class BuildGrid : MonoBehaviour
         // Линии вдоль оси X
         for (int i = 0; i < linesX; i++)
         {
-            float x = -halfWidth + i * gridStep;
-            vertices[v] = new Vector3(x, 0, -halfDepth);
-            vertices[v + 1] = new Vector3(x, 0, halfDepth);
+            float x = minX + i * gridStep;
+            vertices[v] = new Vector3(x, 0, minZ);
+            vertices[v + 1] = new Vector3(x, 0, maxZ);
             indices[v] = v;
             indices[v + 1] = v + 1;
             v += 2;
@@ -89,9 +87,9 @@ public class BuildGrid : MonoBehaviour
         // Линии вдоль оси Z
         for (int i = 0; i < linesZ; i++)
         {
-            float z = -halfDepth + i * gridStep;
-            vertices[v] = new Vector3(-halfWidth, 0, z);
-            vertices[v + 1] = new Vector3(halfWidth, 0, z);
+            float z = minZ + i * gridStep;
+            vertices[v] = new Vector3(minX, 0, z);
+            vertices[v + 1] = new Vector3(maxX, 0, z);
             indices[v] = v;
             indices[v + 1] = v + 1;
             v += 2;
