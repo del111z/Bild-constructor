@@ -30,6 +30,13 @@ public class BuildGrid : MonoBehaviour
         RebuildGrid();
     }
 
+    // Метод, с помощью которого BuildingManager будет включать и выключать сетку
+    public void SetGridActive(bool active)
+    {
+        isGridVisible = active;
+    }
+
+
     void Update()
     {
         // Рисуем сетку каждый кадр, если она включена и плоскость назначена
