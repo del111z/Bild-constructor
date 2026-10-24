@@ -635,7 +635,6 @@ GameObject:
   - component: {fileID: 603218683}
   - component: {fileID: 603218682}
   - component: {fileID: 603218681}
-  - component: {fileID: 603218680}
   - component: {fileID: 603218679}
   - component: {fileID: 603218678}
   - component: {fileID: 603218677}
@@ -673,7 +672,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 52e98754595eab343af52dd6551ae89f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StretchHandle
-  targetBlock: {fileID: 0}
+  targetBlock: {fileID: 645648680}
   stretchAxis: X
   isPositiveSide: 1
 --- !u!114 &603218678
@@ -832,27 +831,6 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
---- !u!135 &603218680
-SphereCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 5640319813183286312, guid: 87ec97d52890b5e4aaaefa0547dee59f, type: 3}
-  m_PrefabInstance: {fileID: 569493931004841251}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 603218675}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Radius: 0.5
-  m_Center: {x: 0, y: 0, z: 0}
 --- !u!135 &603218681
 SphereCollider:
   m_ObjectHideFlags: 0
@@ -1144,7 +1122,8 @@ PrefabInstance:
       propertyPath: m_Name
       value: Handle_Left
       objectReference: {fileID: 0}
-    m_RemovedComponents: []
+    m_RemovedComponents:
+    - {fileID: 0}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
@@ -1161,7 +1140,6 @@ GameObject:
   - component: {fileID: 1123895921}
   - component: {fileID: 1123895920}
   - component: {fileID: 1123895919}
-  - component: {fileID: 1123895918}
   - component: {fileID: 1123895917}
   - component: {fileID: 1123895916}
   - component: {fileID: 1123895915}
@@ -1199,8 +1177,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 52e98754595eab343af52dd6551ae89f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StretchHandle
-  targetBlock: {fileID: 0}
-  stretchAxis: Yw
+  targetBlock: {fileID: 645648680}
+  stretchAxis: Y
   isPositiveSide: 1
 --- !u!114 &1123895916
 MonoBehaviour:
@@ -1358,27 +1336,6 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
---- !u!135 &1123895918
-SphereCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1123895913}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Radius: 0.5
-  m_Center: {x: 0, y: 0, z: 0}
 --- !u!135 &1123895919
 SphereCollider:
   m_ObjectHideFlags: 0
@@ -2325,7 +2282,6 @@ GameObject:
   - component: {fileID: 1543375421}
   - component: {fileID: 1543375420}
   - component: {fileID: 1543375419}
-  - component: {fileID: 1543375418}
   - component: {fileID: 1543375417}
   - component: {fileID: 1543375416}
   - component: {fileID: 1543375415}
@@ -2363,7 +2319,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 52e98754595eab343af52dd6551ae89f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StretchHandle
-  targetBlock: {fileID: 0}
+  targetBlock: {fileID: 645648680}
   stretchAxis: X
   isPositiveSide: 0
 --- !u!114 &1543375416
@@ -2522,27 +2478,6 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
---- !u!135 &1543375418
-SphereCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 5640319813183286312, guid: 87ec97d52890b5e4aaaefa0547dee59f, type: 3}
-  m_PrefabInstance: {fileID: 942754523}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1543375413}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Radius: 0.5
-  m_Center: {x: 0, y: 0, z: 0}
 --- !u!135 &1543375419
 SphereCollider:
   m_ObjectHideFlags: 0
@@ -3394,7 +3329,6 @@ GameObject:
   - component: {fileID: 1890103613}
   - component: {fileID: 1890103612}
   - component: {fileID: 1890103611}
-  - component: {fileID: 1890103610}
   - component: {fileID: 1890103609}
   - component: {fileID: 1890103608}
   - component: {fileID: 1890103607}
@@ -3432,7 +3366,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 52e98754595eab343af52dd6551ae89f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StretchHandle
-  targetBlock: {fileID: 0}
+  targetBlock: {fileID: 645648680}
   stretchAxis: Y
   isPositiveSide: 0
 --- !u!114 &1890103608
@@ -3591,27 +3525,6 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
---- !u!135 &1890103610
-SphereCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1890103605}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Radius: 0.5
-  m_Center: {x: 0, y: 0, z: 0}
 --- !u!135 &1890103611
 SphereCollider:
   m_ObjectHideFlags: 0
@@ -3833,7 +3746,8 @@ PrefabInstance:
       propertyPath: m_Name
       value: Handle_Right
       objectReference: {fileID: 0}
-    m_RemovedComponents: []
+    m_RemovedComponents:
+    - {fileID: 0}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
