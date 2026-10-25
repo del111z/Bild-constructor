@@ -1,5 +1,5 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
+using UnityEngine.InputSystem; // Важно для новой системы ввода
 
 // Перечисление режимов приложения
 public enum AppMode
@@ -11,8 +11,11 @@ public enum AppMode
 public class AppModeManager : MonoBehaviour
 {
     [Header("Ссылки")]
-    [Tooltip("Ссылка на скрипт Grid.cs (перетащить объект с сеткой)")]
+    [Tooltip("Ссылка на скрипт BuildGrid (перетащить объект Plane)")]
     [SerializeField] private BuildGrid gridSystem;
+
+    [Tooltip("Панель меню, которая должна появляться только в режиме редактора")]
+    public GameObject buildMenu; // Сюда перетащить UI launcher
 
     [Header("Текущее состояние")]
     public AppMode currentMode = AppMode.Build;
@@ -25,23 +28,35 @@ public class AppModeManager : MonoBehaviour
 
     private void Update()
     {
-        // Новая Input System: проверяем Tab через Keyboard.current
+        // Проверка Tab через новую Input System
         if (Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame)
         {
-            AppMode nextMode = (currentMode == AppMode.Build) ? AppMode.Observe : AppMode.Build;
-            SetMode(nextMode);
+            ToggleMode();
         }
     }
 
-    // Установить режим и применить его к сетке
+    // Публичный метод для вызова из VR-кнопки или UI
+    public void ToggleMode()
+    {
+        AppMode nextMode = (currentMode == AppMode.Build) ? AppMode.Observe : AppMode.Build;
+        SetMode(nextMode);
+    }
+
+    // Установить режим, применить его к сетке и меню
     public void SetMode(AppMode newMode)
     {
         currentMode = newMode;
 
-        // Одна строка вместо switch (рекомендация тимлида)
+        // 1. Включаем/выключаем сетку
         if (gridSystem != null)
         {
             gridSystem.SetGridActive(currentMode == AppMode.Build);
+        }
+
+        // 2. Включаем/выключаем меню (появляется только в режиме редактора)
+        if (buildMenu != null)
+        {
+            buildMenu.SetActive(currentMode == AppMode.Build);
         }
 
         Debug.Log($"Режим: {currentMode}");
