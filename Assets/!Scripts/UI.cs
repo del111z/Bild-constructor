@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 
 public class UI : MonoBehaviour
 {
@@ -15,62 +16,43 @@ public class UI : MonoBehaviour
     }
 
     [Header("Управление главным меню")]
-    [SerializeField] private Button menuToggleButton;
     [SerializeField] private GameObject mainPanelObject;
 
     [Header("Настройки подпанелей категорий")]
     [SerializeField] private RectTransform subPanelsContainer;
     [SerializeField] private List<MenuTab> menuTabs = new List<MenuTab>();
 
-    [Header("Настройка цветов текста для ПК-выбора")]
+    [Header("Цвета текста для клавиатуры")]
     [SerializeField] private Color normalTextColor = Color.white;
-    [SerializeField] private Color selectedTextColor = new Color(0f, 1f, 0f, 1f);
+    [SerializeField] private Color selectedTextColor = new Color(0.5f, 1f, 0.5f, 1f);
 
-    private int currentSelectedIndex = 0;
-    private enum FocusArea { Categories, Models }
-    private FocusArea currentFocus = FocusArea.Categories;
     private int categoryIndex = 0;
     private int modelIndex = 0;
+    private bool isNavigatingModels = false;
     private List<Button> activePanelButtons = new List<Button>();
-
-    // Переменные для сглаживания ввода со стика в VR
-    private bool vrStickMoved = false;
-    private const float stickThreshold = 0.5f;
 
     public static UI Instance { get; private set; }
 
     private void Awake()
     {
-        // И ДОБАВЬ ВОТ ЭТУ:
         Instance = this;
-
-        if (mainPanelObject != null)
-        {
-            mainPanelObject.SetActive(false);
-        }
+        if (mainPanelObject != null) mainPanelObject.SetActive(false);
         InitMenuButtonsLogic();
     }
 
     private void Update()
     {
+        // 1. Открытие/закрытие меню по X (VR) или M (ПК)
         bool menuButtonPressed = false;
-
-        // 1. ОПРОС КНОПКИ МЕНЮ (VR и ПК)
         var leftHand = InputSystem.GetDevice<InputDevice>("LeftHandXRController");
         if (leftHand != null)
         {
-            // ИСПРАВЛЕНИЕ: Ищем кнопку X (primaryButton) вместо menu
             var menuButton = leftHand.GetChildControl<ButtonControl>("primaryButton");
             if (menuButton != null && menuButton.wasPressedThisFrame)
-            {
                 menuButtonPressed = true;
-            }
         }
-
         if (Keyboard.current != null && Keyboard.current.mKey.wasPressedThisFrame)
-        {
             menuButtonPressed = true;
-        }
 
         if (menuButtonPressed)
         {
@@ -78,129 +60,88 @@ public class UI : MonoBehaviour
             return;
         }
 
-        // Если меню закрыто — прерываем обработку
-        if (mainPanelObject == null || !mainPanelObject.activeSelf)
-        {
-            return;
-        }
+        if (mainPanelObject == null || !mainPanelObject.activeSelf) return;
 
-        // Переменные для считывания направления движения
-        bool moveUp = false;
-        bool moveDown = false;
-        bool moveLeft = false;
-        bool moveRight = false;
-        bool submitAction = false;
-
-        // 2. СЧИТЫВАНИЕ С VR-КОНТРОЛЛЕРА (Сглаженный ввод со стика)
-        if (leftHand != null)
-        {
-            var joystick = leftHand.GetChildControl<Vector2Control>("thumbstick");
-            if (joystick != null)
-            {
-                Vector2 stickValue = joystick.ReadValue();
-
-                if (Mathf.Abs(stickValue.y) < 0.2f && Mathf.Abs(stickValue.x) < 0.2f)
-                {
-                    vrStickMoved = false; // Сброс блокировки в центре
-                }
-                else if (!vrStickMoved)
-                {
-                    if (stickValue.y > stickThreshold) { moveUp = true; vrStickMoved = true; }
-                    if (stickValue.y < -stickThreshold) { moveDown = true; vrStickMoved = true; }
-                    if (stickValue.x < -stickThreshold) { moveLeft = true; vrStickMoved = true; }
-                    if (stickValue.x > stickThreshold) { moveRight = true; vrStickMoved = true; }
-                }
-            }
-
-            // ИСПРАВЛЕНИЕ: Убрали primaryButton из клика, чтобы X не нажимала кнопки при открытии
-            var trigger = leftHand.GetChildControl<ButtonControl>("triggerPressed") ?? leftHand.GetChildControl<ButtonControl>("trigger");
-            if (trigger != null && trigger.wasPressedThisFrame)
-            {
-                submitAction = true;
-            }
-        }
-
-        // СЧИТЫВАНИЕ С КЛАВИАТУРЫ (Для тестов на ПК стрелочками)
+        // 2. Управление стрелками (ТОЛЬКО для ПК, для тестов)
         if (Keyboard.current != null)
         {
-            if (Keyboard.current.upArrowKey.wasPressedThisFrame || Keyboard.current.leftBracketKey.wasPressedThisFrame) moveUp = true;
-            if (Keyboard.current.downArrowKey.wasPressedThisFrame || Keyboard.current.rightBracketKey.wasPressedThisFrame) moveDown = true;
-            if (Keyboard.current.leftArrowKey.wasPressedThisFrame) moveLeft = true;
-            if (Keyboard.current.rightArrowKey.wasPressedThisFrame) moveRight = true;
-            if (Keyboard.current.enterKey.wasPressedThisFrame || Keyboard.current.spaceKey.wasPressedThisFrame) submitAction = true;
+            HandleKeyboardNavigation();
         }
+    }
 
-        // 3. АВТОМАТИЧЕСКАЯ УМНАЯ ЛОГИКА НАПРАВЛЕНИЙ
+    private void HandleKeyboardNavigation()
+    {
+        if (menuTabs.Count == 0) return;
 
-        // --- Если мы находимся в меню категорий (справа) ---
-        if (currentFocus == FocusArea.Categories)
+        if (Keyboard.current.upArrowKey.wasPressedThisFrame) MoveVertical(-1);
+        if (Keyboard.current.downArrowKey.wasPressedThisFrame) MoveVertical(1);
+        if (Keyboard.current.leftArrowKey.wasPressedThisFrame) MoveHorizontal(-1);
+        if (Keyboard.current.rightArrowKey.wasPressedThisFrame) MoveHorizontal(1);
+
+        // Enter/Space теперь нажимает кнопку, если мы выбрали её клавиатурой
+        if (Keyboard.current.enterKey.wasPressedThisFrame || Keyboard.current.spaceKey.wasPressedThisFrame)
         {
-            if (moveUp)
+            ClickCurrentSelection();
+        }
+    }
+
+    private void MoveVertical(int direction)
+    {
+        if (!isNavigatingModels)
+        {
+            categoryIndex = (categoryIndex + direction + menuTabs.Count) % menuTabs.Count;
+            HighlightCurrentCategory();
+
+            if (menuTabs[categoryIndex].button != null)
+                menuTabs[categoryIndex].button.onClick.Invoke();
+        }
+        else
+        {
+            if (activePanelButtons.Count > 0)
             {
-                categoryIndex = (categoryIndex - 1 + menuTabs.Count) % menuTabs.Count;
-                HighlightCurrentCategory();
-                if (menuTabs[categoryIndex].button != null) menuTabs[categoryIndex].button.onClick.Invoke();
+                modelIndex = (modelIndex + direction + activePanelButtons.Count) % activePanelButtons.Count;
+                HighlightCurrentModel();
             }
-            if (moveDown)
-            {
-                categoryIndex = (categoryIndex + 1) % menuTabs.Count;
-                HighlightCurrentCategory();
-                if (menuTabs[categoryIndex].button != null) menuTabs[categoryIndex].button.onClick.Invoke();
-            }
-            // Переход НАЛЕВО в панель моделей
-            if (moveLeft)
+        }
+    }
+
+    private void MoveHorizontal(int direction)
+    {
+        if (!isNavigatingModels)
+        {
+            if (direction < 0)
             {
                 UpdateActivePanelButtons();
                 if (activePanelButtons.Count > 0)
                 {
-                    currentFocus = FocusArea.Models;
-                    modelIndex = activePanelButtons.Count - 1;
+                    isNavigatingModels = true;
+                    modelIndex = 0;
                     HighlightCurrentModel();
                 }
             }
         }
-        // --- Если мы перешли в панель моделей ---
-        else if (currentFocus == FocusArea.Models)
+        else
         {
-            if (moveLeft)
+            if (direction > 0)
             {
-                if (activePanelButtons.Count > 0)
-                {
-                    modelIndex = (modelIndex - 1 + activePanelButtons.Count) % activePanelButtons.Count;
-                    HighlightCurrentModel();
-                }
-            }
-            if (moveRight)
-            {
-                if (activePanelButtons.Count > 0)
-                {
-                    if (modelIndex == activePanelButtons.Count - 1)
-                    {
-                        currentFocus = FocusArea.Categories;
-                        ResetModelsColor();
-                        HighlightCurrentCategory();
-                    }
-                    else
-                    {
-                        modelIndex = (modelIndex + 1) % activePanelButtons.Count;
-                        HighlightCurrentModel();
-                    }
-                }
+                isNavigatingModels = false;
+                ResetModelsColor();
+                HighlightCurrentCategory();
             }
         }
+    }
 
-        // Клик (Подтверждение)
-        if (submitAction)
+    private void ClickCurrentSelection()
+    {
+        if (!isNavigatingModels)
         {
-            if (currentFocus == FocusArea.Categories)
-            {
-                if (menuTabs[categoryIndex].button != null)
-                    menuTabs[categoryIndex].button.onClick.Invoke();
-            }
-            else if (activePanelButtons.Count > 0 && activePanelButtons[modelIndex] != null)
-            {
+            if (menuTabs[categoryIndex].button != null)
+                menuTabs[categoryIndex].button.onClick.Invoke();
+        }
+        else
+        {
+            if (activePanelButtons.Count > 0 && activePanelButtons[modelIndex] != null)
                 activePanelButtons[modelIndex].onClick.Invoke();
-            }
         }
     }
 
@@ -209,27 +150,23 @@ public class UI : MonoBehaviour
         for (int i = 0; i < menuTabs.Count; i++)
         {
             if (menuTabs[i].button == null) continue;
-            TMP_Text buttonText = menuTabs[i].button.GetComponentInChildren<TMP_Text>();
-            if (i == categoryIndex && currentFocus == FocusArea.Categories)
-            {
-                menuTabs[i].button.Select();
-                if (buttonText != null) buttonText.color = selectedTextColor;
-            }
-            else
-            {
-                if (buttonText != null) buttonText.color = normalTextColor;
-            }
+            TMP_Text text = menuTabs[i].button.GetComponentInChildren<TMP_Text>();
+            if (text != null)
+                text.color = (i == categoryIndex && !isNavigatingModels) ? selectedTextColor : normalTextColor;
         }
     }
 
     private void HighlightCurrentModel()
     {
         ResetModelsColor();
-        if (activePanelButtons.Count > 0 && activePanelButtons[modelIndex] != null)
+        if (activePanelButtons.Count > 0 && modelIndex >= 0 && modelIndex < activePanelButtons.Count)
         {
-            activePanelButtons[modelIndex].Select();
-            TMP_Text txt = activePanelButtons[modelIndex].GetComponentInChildren<TMP_Text>();
-            if (txt != null) txt.color = selectedTextColor;
+            var btn = activePanelButtons[modelIndex];
+            if (btn != null)
+            {
+                TMP_Text text = btn.GetComponentInChildren<TMP_Text>();
+                if (text != null) text.color = selectedTextColor;
+            }
         }
     }
 
@@ -238,39 +175,21 @@ public class UI : MonoBehaviour
         foreach (var btn in activePanelButtons)
         {
             if (btn == null) continue;
-            TMP_Text txt = btn.GetComponentInChildren<TMP_Text>();
-            if (txt != null) txt.color = normalTextColor;
+            TMP_Text text = btn.GetComponentInChildren<TMP_Text>();
+            if (text != null) text.color = normalTextColor;
         }
     }
 
     private void UpdateActivePanelButtons()
     {
         activePanelButtons.Clear();
-        // ИСПРАВЛЕНИЕ: Защита от выхода за границы массива
         if (categoryIndex < 0 || categoryIndex >= menuTabs.Count) return;
 
-        if (menuTabs[categoryIndex].panel != null)
+        var panel = menuTabs[categoryIndex].panel;
+        if (panel != null)
         {
-            Button[] buttons = menuTabs[categoryIndex].panel.GetComponentsInChildren<Button>(false);
+            var buttons = panel.GetComponentsInChildren<Button>(false);
             activePanelButtons.AddRange(buttons);
-        }
-    }
-
-    private void HighlightCurrentButton()
-    {
-        for (int i = 0; i < menuTabs.Count; i++)
-        {
-            if (menuTabs[i].button == null) continue;
-            TMP_Text buttonText = menuTabs[i].button.GetComponentInChildren<TMP_Text>();
-            if (i == currentSelectedIndex)
-            {
-                menuTabs[i].button.Select();
-                if (buttonText != null) buttonText.color = selectedTextColor;
-            }
-            else
-            {
-                if (buttonText != null) buttonText.color = normalTextColor;
-            }
         }
     }
 
@@ -279,29 +198,30 @@ public class UI : MonoBehaviour
         if (mainPanelObject == null) return;
         bool isCurrentlyActive = mainPanelObject.activeSelf;
         mainPanelObject.SetActive(!isCurrentlyActive);
+
         if (!isCurrentlyActive)
         {
-            currentSelectedIndex = 0;
-            Invoke("HighlightCurrentButton", 0.05f);
+            isNavigatingModels = false;
+            categoryIndex = 0;
+            HighlightCurrentCategory();
+            UpdateActivePanelButtons();
         }
     }
 
     public void CloseMenuAfterSelection()
     {
-        if (mainPanelObject != null)
-        {
-            mainPanelObject.SetActive(false);
-        }
+        if (mainPanelObject != null) mainPanelObject.SetActive(false);
     }
 
     private void InitMenuButtonsLogic()
     {
         if (menuTabs == null || menuTabs.Count == 0) return;
+
         foreach (var tab in menuTabs)
         {
             if (tab.panel != null)
             {
-                RectTransform panelRect = tab.panel.GetComponent<RectTransform>();
+                var panelRect = tab.panel.GetComponent<RectTransform>();
                 if (panelRect != null && subPanelsContainer != null)
                 {
                     panelRect.SetParent(subPanelsContainer, false);
@@ -328,11 +248,12 @@ public class UI : MonoBehaviour
             {
                 bool isTarget = (menuTabs[i].button == targetButton);
                 menuTabs[i].panel.SetActive(isTarget);
+
                 if (isTarget)
                 {
                     categoryIndex = i;
-                    currentFocus = FocusArea.Categories;
-                    ResetModelsColor();
+                    isNavigatingModels = false;
+                    UpdateActivePanelButtons();
                     HighlightCurrentCategory();
                 }
             }
