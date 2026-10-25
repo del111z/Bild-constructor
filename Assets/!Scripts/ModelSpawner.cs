@@ -5,67 +5,70 @@ using UnityEngine.UI;
 public class ModelSpawner : MonoBehaviour
 {
     [Header("Настройки спавна модели")]
-    [Tooltip("Перетащите сюда 3D-модель (префаб) объекта из папки проекта, который должен появиться")]
+    [Tooltip("Префаб 3D-объекта, который появится")]
     [SerializeField] private GameObject modelPrefab;
 
     [Tooltip("На каком расстоянии перед игроком спавнить объект")]
     [SerializeField] private float spawnDistance = 2.0f;
+
+    [Tooltip("Y-координата пола в сцене")]
+    [SerializeField] private float groundY = 0f;
+
+    [Tooltip("Закрывать меню после спавна?")]
+    [SerializeField] private bool closeMenuOnSpawn = true;
 
     private Button button;
 
     private void Awake()
     {
         button = GetComponent<Button>();
-        if (button != null)
-        {
-            // Автоматически подписываемся на клик этой кнопки
-            button.onClick.AddListener(SpawnObject);
-        }
+        button.onClick.AddListener(SpawnObject);
     }
 
     public void SpawnObject()
     {
         if (modelPrefab == null)
         {
-            Debug.LogWarning($"На кнопке {gameObject.name} не назначен префаб модели для создания!");
+            Debug.LogWarning($"На кнопке {gameObject.name} не назначен префаб модели!");
             return;
         }
 
-        // Находим главную VR-камеру на сцене (глаза игрока)
+        if (modelPrefab.GetComponentInChildren<Collider>() == null)
+            Debug.LogWarning($"У префаба {modelPrefab.name} нет Collider — объект может проваливаться.");
+
         Camera mainCam = Camera.main;
-        Vector3 spawnPosition = Vector3.zero;
+        Vector3 spawnPosition;
         Quaternion spawnRotation = Quaternion.identity;
 
         if (mainCam != null)
         {
-            // Рассчитываем точку прямо перед взглядом игрока
-            spawnPosition = mainCam.transform.position + (mainCam.transform.forward * spawnDistance);
+            // Направление "вперёд" без наклона (проекция на горизонталь)
+            Vector3 forwardFlat = mainCam.transform.forward;
+            forwardFlat.y = 0f;
+            if (forwardFlat.sqrMagnitude < 0.0001f)
+                forwardFlat = mainCam.transform.up; // fallback: камера смотрит строго вниз
+            forwardFlat.Normalize();
 
-            // Опускаем объект на уровень пола (подстройте высоту под вашу сцену, если нужно)
-            spawnPosition.y = 0f;
+            spawnPosition = mainCam.transform.position + forwardFlat * spawnDistance;
+            spawnPosition.y = groundY;
 
-            // Разворачиваем объект к игроку лицом (или оставляем стандартный поворот префаба)
-            spawnRotation = Quaternion.LookRotation(mainCam.transform.forward);
-            // Обнуляем наклоны по X и Z, чтобы объект стоял ровно на земле
-            spawnRotation.x = 0;
-            spawnRotation.z = 0;
+            // Разворачиваем объект лицом к игроку (по горизонтали)
+            Vector3 lookDir = mainCam.transform.position - spawnPosition;
+            lookDir.y = 0f;
+            if (lookDir.sqrMagnitude > 0.0001f)
+                spawnRotation = Quaternion.LookRotation(lookDir.normalized);
+            else
+                spawnRotation = Quaternion.LookRotation(forwardFlat);
         }
         else
         {
-            // Если камеры нет (тест), спавним просто в центре сцены
-            spawnPosition = new Vector3(0, 0, 2);
+            spawnPosition = new Vector3(0f, groundY, 2f);
         }
 
-        // Создаем объект на сцене!
         GameObject spawnedObject = Instantiate(modelPrefab, spawnPosition, spawnRotation);
+        Debug.Log($"Создан объект: {spawnedObject.name} перед игроком.");
 
-        Debug.Log($"Успешно создан объект: {spawnedObject.name} перед игроком!");
-
-        // (Опционально) Закрываем меню после выбора объекта
-        UI uiController = FindFirstObjectByType<UI>();
-        if (uiController != null)
-        {
-            uiController.CloseMenuAfterSelection();
-        }
+        if (closeMenuOnSpawn && UI.Instance != null)
+            UI.Instance.CloseMenuAfterSelection();
     }
 }

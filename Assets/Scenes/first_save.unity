@@ -2354,6 +2354,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MenuLauncher
   canvasPrefab: {fileID: 8331158044246658057, guid: bf244668325777d4dbf4b709e792e62a, type: 3}
+  dontDestroyOnLoad: 0
 --- !u!4 &1991611680
 Transform:
   m_ObjectHideFlags: 0

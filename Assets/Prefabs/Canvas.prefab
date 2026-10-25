@@ -422,6 +422,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
   modelPrefab: {fileID: 6003942391257102118, guid: a25cd2ad253c29343a1bd7d22044d60e, type: 3}
   spawnDistance: 2
+  groundY: 0
+  closeMenuOnSpawn: 1
 --- !u!1 &351850292395673654
 GameObject:
   m_ObjectHideFlags: 0
@@ -2208,6 +2210,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
   modelPrefab: {fileID: 4707367040623095665, guid: 034b0437232d81543b52002510c34aa3, type: 3}
   spawnDistance: 2
+  groundY: 0
+  closeMenuOnSpawn: 1
 --- !u!1 &1466450204791459655
 GameObject:
   m_ObjectHideFlags: 0
@@ -5260,6 +5264,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
   modelPrefab: {fileID: 4127041352063876135, guid: c13a655a54350df4a8480e61dc77d0b2, type: 3}
   spawnDistance: 2
+  groundY: 0
+  closeMenuOnSpawn: 1
 --- !u!1 &3736949594248827745
 GameObject:
   m_ObjectHideFlags: 0
@@ -6275,6 +6281,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
   modelPrefab: {fileID: 156229180781550619, guid: a3defaf17683fb84bbee7ce690bf86bd, type: 3}
   spawnDistance: 2
+  groundY: 0
+  closeMenuOnSpawn: 1
 --- !u!1 &5322748686551881228
 GameObject:
   m_ObjectHideFlags: 0
@@ -7429,6 +7437,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
   modelPrefab: {fileID: 909395599967144262, guid: 71597b280cf3a2e42ab60c7fc936738a, type: 3}
   spawnDistance: 2
+  groundY: 0
+  closeMenuOnSpawn: 1
 --- !u!1 &6541546022803728330
 GameObject:
   m_ObjectHideFlags: 0
@@ -8166,6 +8176,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
   modelPrefab: {fileID: 3458222276044403662, guid: 3334876503ebb0e4a90021e8c8098eb2, type: 3}
   spawnDistance: 2
+  groundY: 0
+  closeMenuOnSpawn: 1
 --- !u!1 &6954192398558200887
 GameObject:
   m_ObjectHideFlags: 0
@@ -8584,6 +8596,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
   modelPrefab: {fileID: 5350822328929551007, guid: e8ac5fa5eb8baad4da8749ebf423a6d1, type: 3}
   spawnDistance: 2
+  groundY: 0
+  closeMenuOnSpawn: 1
 --- !u!1 &7260579393346126677
 GameObject:
   m_ObjectHideFlags: 0
@@ -10166,6 +10180,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
   modelPrefab: {fileID: 5775511202949193782, guid: 310f67a91d8b95d45a70caaab2dd8dd3, type: 3}
   spawnDistance: 2
+  groundY: 0
+  closeMenuOnSpawn: 1
 --- !u!1 &8138146390436764040
 GameObject:
   m_ObjectHideFlags: 0
@@ -10794,8 +10810,8 @@ RectTransform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8331158044246658057}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: 0, z: 2}
+  m_LocalScale: {x: 0.001, y: 0.001, z: 0.001}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 5972145226935007284}
@@ -10803,9 +10819,9 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
-  m_Pivot: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 1.5}
+  m_SizeDelta: {x: 1920, y: 1080}
+  m_Pivot: {x: 0.5, y: 0.5}
 --- !u!223 &2136189912868476753
 Canvas:
   m_ObjectHideFlags: 0
@@ -10815,7 +10831,7 @@ Canvas:
   m_GameObject: {fileID: 8331158044246658057}
   m_Enabled: 1
   serializedVersion: 3
-  m_RenderMode: 1
+  m_RenderMode: 2
   m_Camera: {fileID: 0}
   m_PlaneDistance: 1
   m_PixelPerfect: 0
@@ -10851,7 +10867,7 @@ MonoBehaviour:
   m_FallbackScreenDPI: 96
   m_DefaultSpriteDPI: 96
   m_DynamicPixelsPerUnit: 1
-  m_PresetInfoIsWorld: 0
+  m_PresetInfoIsWorld: 1
 --- !u!114 &4341612840926687206
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -11076,6 +11092,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
   modelPrefab: {fileID: 5351329463838703294, guid: 35f2a5240f5964f40b3268d78a6ad0bf, type: 3}
   spawnDistance: 2
+  groundY: 0
+  closeMenuOnSpawn: 1
 --- !u!1 &9004558938129042917
 GameObject:
   m_ObjectHideFlags: 0
