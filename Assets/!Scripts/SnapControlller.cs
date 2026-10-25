@@ -53,7 +53,7 @@ public class SnapController : MonoBehaviour
         }
     }
 
-    public void OnReleased(SelectExitEventArgs args)
+    private void OnReleased(SelectExitEventArgs args)
     {
         Debug.Log($"{gameObject.name}: отпущен, пробую привязать...");
         TrySnap();
