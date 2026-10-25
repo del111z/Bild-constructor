@@ -53,7 +53,7 @@ public class SnapController : MonoBehaviour
         }
     }
 
-    private void OnReleased(SelectExitEventArgs args)
+    public void OnReleased(SelectExitEventArgs args)
     {
         Debug.Log($"{gameObject.name}: отпущен, пробую привязать...");
         TrySnap();
@@ -78,7 +78,7 @@ public class SnapController : MonoBehaviour
         }
     }
 
-    // 🔥 НОВОЕ: Фундамент привязывается только к сетке
+    //  Фундамент привязывается только к сетке
     private void SnapFoundationToGrid()
     {
         Vector3 pos = transform.position;
