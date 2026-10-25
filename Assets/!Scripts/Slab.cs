@@ -101,7 +101,109 @@ public class Slab : MonoBehaviour
     }
 
 
-    
+    private void Awake()
+    {
+        // Blender часто экспортирует камеру и свет — они плите не нужны
+        foreach (Camera extra in GetComponentsInChildren<Camera>()) if (extra.gameObject != gameObject) Destroy(extra.gameObject);
+        foreach (Light extra in GetComponentsInChildren<Light>()) if (extra.gameObject != gameObject) Destroy(extra.gameObject);
+
+        Measure(transform, out meshSize, out meshCenter);
+
+        if (GetComponentInChildren<Collider>() == null)// без коллайдера плиту не выбрать лучом
+        {
+            BoxCollider box = gameObject.AddComponent<BoxCollider>();
+            box.center = meshCenter;
+            box.size = meshSize;
+        }
+
+        BeginPlacing();
+    }
+
+    private void OnEnable()
+    {
+        slabs.Add(this);
+    }
+
+    private void OnDisable()
+    {
+        slabs.Remove(this);
+    }
+
+    private void OnDestroy()
+    {
+        if (support != null) support.Changed -= FollowSupport;
+        if (active == this) ReleaseWallEditor();
+        if (fallbackValid != null) Destroy(fallbackValid);
+        if (fallbackInvalid != null) Destroy(fallbackInvalid);
+    }
+
+    // Плита поставлена на стену: запоминаем её и следим, чтобы плита не отрывалась от верха
+    public void Attach(Wall wall)
+    {
+        if (support != null) support.Changed -= FollowSupport;
+        support = wall;
+        hadSupport = support != null;
+        if (support != null) support.Changed += FollowSupport;
+    }
+
+    // Стену растянули (например, вверх) — опускаем или поднимаем плиту, чтобы низ плиты остался на верху стены
+    private void FollowSupport()
+    {
+        if (support == null) return;
+        float bottom = GetPoint(0f, -1f, 0f).y;
+        float top = support.GetPoint(0f, 1f).y;
+        transform.position += Vector3.up * (top - bottom);
+    }
+
+    #region установка (режим призрака)
+    // Установка
+
+    private void BeginPlacing()
+    {
+        // если прошлая плита так и не поставлена (нажали кнопку меню ещё раз), убираем её
+        if (active != null && active != this && active.phase == Phase.Placing) Destroy(active.gameObject);
+        active = this;
+
+        phase = Phase.Placing;
+        wasPressed = true;// ждём, пока отпустят кнопку, которой выбрали плиту в меню
+        appliedState = -1;
+        isValid = false;
+        targetWall = null;
+
+        appMode = FindFirstObjectByType<AppModeManager>();
+        rightHand = null;
+        foreach (VRHandRay hand in FindObjectsByType<VRHandRay>(FindObjectsSortMode.None))
+        {
+            if (hand.handSide == VRHandRay.Handside.Right) rightHand = hand;
+        }
+
+        // курок принадлежит плите: стены не ставим и не выбираем, меню стены закрываем
+        wallEditor = FindFirstObjectByType<WallEditor>();
+        if (wallEditor != null) wallEditor.enabled = false;
+        WallEditorMenu wallMenu = FindFirstObjectByType<WallEditorMenu>();
+        if (wallMenu != null) wallMenu.Close();
+
+        // призрак: запоминаем материалы и выключаем коллайдеры, чтобы собственный луч не упирался в плиту
+        renderers = GetComponentsInChildren<Renderer>();
+        originalMaterials = new Material[renderers.Length][];
+        for (int i = 0; i < renderers.Length; i++) originalMaterials[i] = renderers[i].sharedMaterials;
+        colliders = GetComponentsInChildren<Collider>();
+        foreach (Collider part in colliders) part.enabled = false;
+
+        if (meshSize.y > meshSize.x || meshSize.y > meshSize.z)
+        {
+            Debug.LogWarning("Перекрытие: тонкая сторона модели должна быть по оси Y (1 x 0.1 x 1), иначе плита ляжет на бок");
+        }
+    }
+    private void ReleaseWallEditor() // предотвращает открытие меню стены во время редактирования плиты
+    {
+        if (wallEditor != null) wallEditor.enabled = true;
+        if (active == this) active = null;
+        phase = Phase.Placed;
+    }
+
+
+    #endregion
 
 
 
