@@ -3429,7 +3429,7 @@ MonoBehaviour:
   m_Transition: 1
   m_Colors:
     m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
-    m_HighlightedColor: {r: 0, g: 0.13333334, b: 0, a: 0.85882354}
+    m_HighlightedColor: {r: 0.023529412, g: 0.99607843, b: 0, a: 0.85882354}
     m_PressedColor: {r: 0, g: 0.13333334, b: 0, a: 1}
     m_SelectedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
     m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
@@ -6233,7 +6233,7 @@ MonoBehaviour:
   m_Transition: 1
   m_Colors:
     m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
-    m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
+    m_HighlightedColor: {r: 0, g: 0.13333334, b: 0, a: 0.09803922}
     m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
     m_SelectedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
     m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
@@ -7377,7 +7377,7 @@ MonoBehaviour:
   m_Transition: 1
   m_Colors:
     m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
-    m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
+    m_HighlightedColor: {r: 0, g: 0.13333334, b: 0, a: 1}
     m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
     m_SelectedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
     m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
@@ -8758,7 +8758,7 @@ MonoBehaviour:
   m_Transition: 1
   m_Colors:
     m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
-    m_HighlightedColor: {r: 0, g: 0.13333334, b: 0, a: 0.85882354}
+    m_HighlightedColor: {r: 0.023529412, g: 0.99607843, b: 0, a: 0.85882354}
     m_PressedColor: {r: 0, g: 0.13333334, b: 0, a: 1}
     m_SelectedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
     m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
@@ -10344,7 +10344,7 @@ MonoBehaviour:
   m_Transition: 1
   m_Colors:
     m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
-    m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
+    m_HighlightedColor: {r: 0, g: 0.13333334, b: 0, a: 0.08627451}
     m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
     m_SelectedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
     m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
@@ -10867,7 +10867,7 @@ MonoBehaviour:
   m_FallbackScreenDPI: 96
   m_DefaultSpriteDPI: 96
   m_DynamicPixelsPerUnit: 1
-  m_PresetInfoIsWorld: 1
+  m_PresetInfoIsWorld: 0
 --- !u!114 &4341612840926687206
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -10880,7 +10880,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9aefcf7c50611ff4280e05e773777a95, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UI
-  menuToggleButton: {fileID: 0}
   mainPanelObject: {fileID: 6079064397540816244}
   subPanelsContainer: {fileID: 6648433240266326204}
   menuTabs:
@@ -10907,7 +10906,7 @@ MonoBehaviour:
   - button: {fileID: 2569642021861278115}
     panel: {fileID: 9004558938129042917}
   normalTextColor: {r: 1, g: 1, b: 1, a: 1}
-  selectedTextColor: {r: 0, g: 1, b: 0, a: 1}
+  selectedTextColor: {r: 0.5, g: 1, b: 0.5, a: 1}
 --- !u!114 &9076911471267579955
 MonoBehaviour:
   m_ObjectHideFlags: 0
