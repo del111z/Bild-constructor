@@ -5,27 +5,25 @@ public class SnapController : MonoBehaviour
 {
     public enum SnapType
     {
-        Wall,    // Стена  привязка к фундаменту
-        Window,  // Окно  привязка к стене
-        Stairs   // Лестница  привязка к сетке
+        Foundation, // Фундамент — ставится только на сетку
+        Wall,       // Стена — привязка к фундаменту
+        Window,     // Окно — привязка к стене
+        Stairs      // Лестница — привязка к сетке (позже)
     }
 
     [Header("Тип объекта")]
     [Tooltip("Что это за объект? От этого зависит логика привязки")]
-    public SnapType snapType = SnapType.Wall;
+    public SnapType snapType = SnapType.Foundation; // По умолчанию фундамент
 
     [Header("Настройки привязки")]
     [Tooltip("Радиус поиска объекта для привязки")]
     public float snapRadius = 2f;
 
-    [Tooltip("Размер сетки для лестницы")]
+    [Tooltip("Размер сетки (шаг)")]
     public float gridSize = 1f;
 
     [Header("Слои для поиска")]
-    [Tooltip("Слой, на котором лежат фундаменты")]
     public LayerMask foundationLayer;
-
-    [Tooltip("Слой, на котором лежат стены")]
     public LayerMask wallLayer;
 
     [Header("Подсветка (материалы)")]
@@ -38,14 +36,12 @@ public class SnapController : MonoBehaviour
 
     void Start()
     {
-        
         grabInteractable = GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>();
         objectRenderer = GetComponent<Renderer>();
 
         if (objectRenderer != null)
             originalMaterial = objectRenderer.material;
 
-      
         if (grabInteractable != null)
         {
             grabInteractable.selectExited.AddListener(OnReleased);
@@ -57,7 +53,6 @@ public class SnapController : MonoBehaviour
         }
     }
 
-    // Вызывается, когда пользователь отпускает объект
     private void OnReleased(SelectExitEventArgs args)
     {
         Debug.Log($"{gameObject.name}: отпущен, пробую привязать...");
@@ -68,6 +63,9 @@ public class SnapController : MonoBehaviour
     {
         switch (snapType)
         {
+            case SnapType.Foundation:
+                SnapFoundationToGrid();
+                break;
             case SnapType.Wall:
                 SnapWallToFoundation();
                 break;
@@ -80,7 +78,20 @@ public class SnapController : MonoBehaviour
         }
     }
 
-    // Стена 
+    // 🔥 НОВОЕ: Фундамент привязывается только к сетке
+    private void SnapFoundationToGrid()
+    {
+        Vector3 pos = transform.position;
+        // Округляем координаты до шага сетки
+        pos.x = Mathf.Round(pos.x / gridSize) * gridSize;
+        pos.z = Mathf.Round(pos.z / gridSize) * gridSize;
+        transform.position = pos;
+        
+        HighlightGreen();
+        Debug.Log($"{gameObject.name}: фундамент привязан к сетке!");
+    }
+
+    // Стена → к фундаменту
     private void SnapWallToFoundation()
     {
         Collider[] hits = Physics.OverlapSphere(transform.position, snapRadius, foundationLayer);
@@ -106,7 +117,7 @@ public class SnapController : MonoBehaviour
         Debug.Log($"{gameObject.name}: привязана к фундаменту!");
     }
 
-    // Окно 
+    // Окно → к стене
     private void SnapWindowToWall()
     {
         Collider[] hits = Physics.OverlapSphere(transform.position, snapRadius, wallLayer);
@@ -132,7 +143,7 @@ public class SnapController : MonoBehaviour
         Debug.Log($"{gameObject.name}: привязано к стене!");
     }
 
-    // Лестница 
+    // Лестница → к сетке
     private void SnapToGrid()
     {
         Vector3 pos = transform.position;
