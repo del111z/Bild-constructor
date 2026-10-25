@@ -5,7 +5,12 @@ using CommonUsages = UnityEngine.XR.CommonUsages;
 
 public class InputManager : MonoBehaviour
 {
+    
     public static InputManager Instance { get; private set; }
+
+    [Header("Настройки режимов (AppMode)")]
+    public AppModeManager modeManager; //  сюда объект из Hierarchy
+    private bool wasSecondaryButtonPressed = false; // Для отслеживания нажатия кнопки B
 
     public enum InputMode { Desktop, VR }
 
@@ -20,7 +25,7 @@ public class InputManager : MonoBehaviour
     private VRHandRay leftHandRay;
 
     private float mouseThreshold = 0.5f;
-    private float vrMovementThreshold = 0.05f; // 5 �� ��� ��������� ������
+    private float vrMovementThreshold = 0.05f; // 5 �� ��� ��������� ������
     private float stickDeadzone = 0.15f;
 
     private Vector3 prevLeftPos, prevRightPos;
@@ -43,6 +48,7 @@ public class InputManager : MonoBehaviour
 
     private void Update()
     {
+        CheckModeToggleButton(); 
         if (HasVRInput())
         {
             SetVRMode();
@@ -111,6 +117,32 @@ public class InputManager : MonoBehaviour
 
         return false;
     }
+        // новый метод:  проверка кнопки B для переключения режимов
+    private void CheckModeToggleButton()
+    {
+        
+        UnityEngine.XR.InputDevice rightDevice = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
+        if (!rightDevice.isValid) return;
+
+        // 
+        if (rightDevice.TryGetFeatureValue(CommonUsages.secondaryButton, out bool secondaryPressed))
+        {
+            
+            if (secondaryPressed && !wasSecondaryButtonPressed)
+            {
+                if (modeManager != null)
+                {
+                    modeManager.ToggleMode(); 
+                }
+                wasSecondaryButtonPressed = true; 
+            }
+            
+            else if (!secondaryPressed)
+            {
+                wasSecondaryButtonPressed = false; 
+            }
+        }
+    }
 
     public void SetDesktopMode()
     {
@@ -150,4 +182,5 @@ public class InputManager : MonoBehaviour
     }
 
     public bool IsVRMode() => currentMode == InputMode.VR;
+    
 }
