@@ -2074,6 +2074,7 @@ GameObject:
   - component: {fileID: 3214787719926387674}
   - component: {fileID: 6039553133500926351}
   - component: {fileID: 3598606367207987787}
+  - component: {fileID: 6935788873904707368}
   m_Layer: 5
   m_Name: Balcony2
   m_TagString: Untagged
@@ -2195,6 +2196,22 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+--- !u!114 &6935788873904707368
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1462143484832171322}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f714533b0ffd1eb41beef89072d831f3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
+  modelPrefab: {fileID: 5222126568887081906, guid: 6d7faff3e7b3e5a4ba163775230cfd84, type: 3}
+  spawnDistance: 2
+  groundY: 0
+  closeMenuOnSpawn: 1
 --- !u!1 &1466450204791459655
 GameObject:
   m_ObjectHideFlags: 0
