@@ -1,0 +1,22 @@
+using UnityEngine;
+public enum BuildElementType
+{
+    Foundation, // Фундамент
+    Wall,       // Стена
+    Window,     // Окно
+    Balcony     // Балкон
+}
+
+
+public class BuildElement : MonoBehaviour
+{
+    [Header("Тип элемента")]
+    public BuildElementType type = BuildElementType.Foundation;
+
+    [Header("Точки крепления (Anchor)")]
+    [Tooltip("Для фундамента: куда ставить стены (дочерние объекты)")]
+    public Transform[] wallAnchors;
+
+    [Tooltip("Для стены: куда ставить окна и балконы (дочерние объекты)")]
+    public Transform[] windowAnchors;
+}
