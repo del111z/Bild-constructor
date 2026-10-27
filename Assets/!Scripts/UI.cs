@@ -196,16 +196,58 @@ public class UI : MonoBehaviour
     private void ToggleMainMenu()
     {
         if (mainPanelObject == null) return;
+
         bool isCurrentlyActive = mainPanelObject.activeSelf;
         mainPanelObject.SetActive(!isCurrentlyActive);
 
+        // Если мы ОТКРЫВАЕМ меню — перемещаем его перед игроком
         if (!isCurrentlyActive)
         {
-            isNavigatingModels = false;
-            categoryIndex = 0;
-            HighlightCurrentCategory();
-            UpdateActivePanelButtons();
+            MoveMenuToPlayer();
         }
+        else
+        {
+            // Если закрываем — сбрасываем фокус
+            if (EventSystem.current != null)
+                EventSystem.current.SetSelectedGameObject(null);
+        }
+    }
+
+    private void MoveMenuToPlayer()
+    {
+        Camera mainCam = Camera.main;
+        if (mainCam == null) return;
+
+        // Находим корневой объект Canvas (родитель панели)
+        Transform canvasTransform = mainPanelObject.transform.parent;
+        if (canvasTransform == null) return;
+
+        // Берем направление взгляда без наклона
+        Vector3 forwardFlat = mainCam.transform.forward;
+        forwardFlat.y = 0f;
+        if (forwardFlat.sqrMagnitude < 0.0001f) forwardFlat = mainCam.transform.up;
+        forwardFlat.Normalize();
+
+        // Расстояние и высота (можно вынести в переменные, если нужно)
+        float distance = 2.0f;
+        float height = 1.5f;
+
+        Vector3 spawnPos = mainCam.transform.position + forwardFlat * distance;
+        spawnPos.y = height;
+
+        // Поворачиваем лицом к игроку
+        Vector3 lookDir = mainCam.transform.position - spawnPos;
+        lookDir.y = 0f;
+        Quaternion spawnRot = Quaternion.identity;
+        if (lookDir.sqrMagnitude > 0.0001f)
+            spawnRot = Quaternion.LookRotation(lookDir.normalized);
+
+        // Применяем позицию и поворот
+        canvasTransform.position = spawnPos;
+        canvasTransform.rotation = spawnRot;
+
+        // Учитываем наш разворот на 180 градусов, который мы делали в MenuLauncher
+        canvasTransform.Rotate(0f, 180f, 0f);
     }
 
     public void CloseMenuAfterSelection()
