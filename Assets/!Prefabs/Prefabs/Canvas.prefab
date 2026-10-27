@@ -9003,6 +9003,7 @@ GameObject:
   - component: {fileID: 685098231963706879}
   - component: {fileID: 8292309112505799999}
   - component: {fileID: 867779761098435451}
+  - component: {fileID: 4670254275150489414}
   m_Layer: 5
   m_Name: Rect2WIndow
   m_TagString: Untagged
@@ -9112,6 +9113,22 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &4670254275150489414
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7657926369400037585}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f714533b0ffd1eb41beef89072d831f3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
+  modelPrefab: {fileID: 8769614914382732810, guid: 9975b57f1133dce45bb26897dba1f44b, type: 3}
+  spawnDistance: 2
+  groundY: 0
+  closeMenuOnSpawn: 1
 --- !u!1 &7723172068922788039
 GameObject:
   m_ObjectHideFlags: 0
