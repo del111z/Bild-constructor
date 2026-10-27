@@ -7,8 +7,12 @@ using UnityEngine.InputSystem;
  * перекрытие появляется через model spawner (зеленое - поставить можно, красное - нельзя)
  * курок правого контроллера ставит перекрытие (VR) или ЛКМ для пк
  * кнопка B (VR) или esc для пк - отмена установки на этапе призрака (временно отключено)
- * во время установки перекрытия, wall editor отключен (предотвращение случайного нажатия на стену/меню стены)
- * перекрытие помнит стену, на которой оно было установлено. (если эту стену удаляют - перкрытие удаляется вместе с ней)
+ * стену перекрытие ищет само: стена — это только объект, созданный из префаба стены (поле wallPrefab). Скрипты Wall и WallEditor не нужны.
+ *   У стены должен быть коллайдер
+ * положение: верхняя грань плиты на уровне верха стены (плита не выше стены), ребро плиты прижато к боковой грани стены
+ * длина плиты всегда равна длине стены: плита растягивается и двигается вслед за стеной
+ * пока перекрытие ставится, Slab.IsPlacing == true (другие скрипты могут по нему не реагировать на тот же курок)
+ * перекрытие помнит стену, на которой оно было установлено. Если эту стену удаляют — перекрытие удаляется вместе с ней
  */
 
 public class Slab : MonoBehaviour
@@ -20,6 +24,42 @@ public class Slab : MonoBehaviour
         Placed // плита стоит на месте
     }
 
+    // Геометрия стены, посчитанная по её мешам. Оси определяются по самой модели:
+    // вертикальная — та, что ближе к «вверх», длина — большая из двух горизонтальных, толщина — меньшая
+    private struct WallBox
+    {
+        public Transform root;
+        public Vector3 localCenter;
+        public Vector3 localSize;// размер меша в осях модели при масштабе 1
+        public int vertical;// номера осей модели: 0 — X, 1 — Y, 2 — Z
+        public int length;
+        public int thickness;
+
+        public Vector3 Center => root.TransformPoint(localCenter);
+        public float Top => Center.y + Half(vertical);
+        public float Length => 2f * Half(length);
+        public float Thickness => 2f * Half(thickness);
+
+        // единичное горизонтальное направление вдоль стены
+        public Vector3 Along
+        {
+            get
+            {
+                Vector3 direction = length == 0 ? root.right : length == 1 ? root.up : root.forward;
+                direction.y = 0f;
+                return direction.normalized;
+            }
+        }
+
+        // единичное горизонтальное направление поперёк стены
+        public Vector3 Across => Vector3.Cross(Along, Vector3.up);
+
+        private float Half(int axis)
+        {
+            return 0.5f * localSize[axis] * Mathf.Abs(root.lossyScale[axis]);
+        }
+    }
+
     [Header("Призрак (зеленый, красный)")]
     public Material validMaterial;
     public Material invalidMaterial;
@@ -27,34 +67,50 @@ public class Slab : MonoBehaviour
     [Tooltip("На каком расстоянии от руки висит призрак, пока луч не смотрит на стену")]
     public float holdDistance = 1.2f;
 
-    private static readonly List<Slab> slabs = new List<Slab>();// все плиты на сцене, для проверки пересечений
-    private static Slab active;// плита, которая сейчас ставится и держит WallEditor выключенным
+    [Header("Поиск стены")]
+    [Tooltip("Префаб стены. Стеной считается только объект, созданный из этого префаба (его имя начинается с имени префаба, например 'Имя(Clone)')")]
+    public GameObject wallPrefab;
 
+    private static readonly List<Slab> slabs = new List<Slab>();// все плиты на сцене, для проверки пересечений
+    private static Slab active;// плита, которая сейчас ставится
+
+    // true, пока плита ставится (призрак и момент, пока не отпустили курок)
+    public static bool IsPlacing => active != null;
+
+    private Vector3 baseScale = Vector3.one;// масштаб префаба: длина плиты потом подгоняется под стену, остальное не трогаем
     private Vector3 meshSize = Vector3.one;// размер меша при масштабе 1
     private Vector3 meshCenter = Vector3.zero;
-    private Wall support;
+    private Transform supportRoot;// стена, на которой стоит плита
+    private float supportSide = 1f;// с какой стороны стены лежит плита: +1 или -1 (вдоль WallBox.Across)
     private bool hadSupport;// плита уже была поставлена на стену (чтобы отличить удалённую стену от «стены ещё нет»)
 
     private Phase phase = Phase.Placed;
-    private Wall targetWall;
+    private Transform targetWall;
+    private float ghostSide = 1f;
     private bool isValid;
     private bool wasPressed;
+    private bool warnedNoPointer;// предупреждение «нет луча» пишем в консоль один раз
     private int appliedState = -1;// какой цвет сейчас на призраке: 1 — зелёный, 0 — красный
     private Renderer[] renderers;
     private Material[][] originalMaterials;
     private Collider[] colliders;
-    private WallEditor wallEditor;
     private AppModeManager appMode;
     private VRHandRay rightHand;
     private Material fallbackValid;
     private Material fallbackInvalid;
 
+    // последняя измеренная стена: размер меша не меняется при растягивании (меняется только масштаб), поэтому меряем один раз
+    private Transform measuredRoot;
+    private Vector3 measuredSize;
+    private Vector3 measuredCenter;
+    private bool measuredOk;
+
     public Vector3 Size => Vector3.Scale(meshSize, transform.localScale);
-    public Wall Support => support;
+    public Transform Support => supportRoot;
 
 
-    // Габариты всех мешей внутри объекта в его собственных осях (как в Wall.Awake):
-    public static void Measure(Transform root, out Vector3 size, out Vector3 center)
+    // Габариты всех мешей внутри объекта в его собственных осях. Возвращает false, если мешей нет
+    public static bool Measure(Transform root, out Vector3 size, out Vector3 center)
     {
         Bounds bounds = new Bounds();
         bool hasMesh = false;
@@ -74,6 +130,7 @@ public class Slab : MonoBehaviour
         }
         size = hasMesh ? bounds.size : Vector3.one;
         center = hasMesh ? bounds.center : Vector3.zero;
+        return hasMesh;
     }
 
     // Пересекается ли область с какой-нибудь плитой. Касание гранями не считается пересечением
@@ -107,6 +164,7 @@ public class Slab : MonoBehaviour
         foreach (Camera extra in GetComponentsInChildren<Camera>()) if (extra.gameObject != gameObject) Destroy(extra.gameObject);
         foreach (Light extra in GetComponentsInChildren<Light>()) if (extra.gameObject != gameObject) Destroy(extra.gameObject);
 
+        baseScale = transform.localScale;
         Measure(transform, out meshSize, out meshCenter);
 
         if (GetComponentInChildren<Collider>() == null)// без коллайдера плиту не выбрать лучом
@@ -131,29 +189,107 @@ public class Slab : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (support != null) support.Changed -= FollowSupport;
-        if (active == this) ReleaseWallEditor();
+        if (active == this) active = null;
         if (fallbackValid != null) Destroy(fallbackValid);
         if (fallbackInvalid != null) Destroy(fallbackInvalid);
     }
 
-    // Плита поставлена на стену: запоминаем её и следим, чтобы плита не отрывалась от верха
-    public void Attach(Wall wall)
+    #region поиск стены
+    // Стена ли этот объект: только созданный из префаба стены (имя совпадает с именем префаба, у копии добавляется '(Clone)')
+    private bool IsWallObject(GameObject candidate)
     {
-        if (support != null) support.Changed -= FollowSupport;
-        support = wall;
-        hadSupport = support != null;
-        if (support != null) support.Changed += FollowSupport;
+        return wallPrefab != null && candidate.name.StartsWith(wallPrefab.name, System.StringComparison.Ordinal);
     }
 
-    // Стену растянули (например, вверх) — опускаем или поднимаем плиту, чтобы низ плиты остался на верху стены
+    // Корень стены, которой принадлежит коллайдер: самый верхний родитель, подходящий под IsWallObject.
+    // Если коллайдер не стены (пол, плита, меню) — null
+    private Transform FindWallRoot(Collider hitCollider)
+    {
+        if (hitCollider == null || hitCollider.GetComponentInParent<Slab>() != null) return null;
+
+        Transform root = null;
+        for (Transform current = hitCollider.transform; current != null; current = current.parent)
+        {
+            if (IsWallObject(current.gameObject)) root = current;
+        }
+        return root;
+    }
+
+    // Размеры, оси и верх стены по её мешам
+    private bool TryGetWallBox(Transform root, out WallBox box)
+    {
+        box = default;
+        if (root == null) return false;
+
+        if (measuredRoot != root)
+        {
+            measuredOk = Measure(root, out measuredSize, out measuredCenter);
+            measuredRoot = root;
+        }
+        if (!measuredOk) return false;
+
+        box.root = root;
+        box.localCenter = measuredCenter;
+        box.localSize = measuredSize;
+
+        // вертикальная ось — та, что ближе всего к «вверх» (стена может быть из Blender с повёрнутой моделью)
+        float right = Mathf.Abs(root.right.y), up = Mathf.Abs(root.up.y), forward = Mathf.Abs(root.forward.y);
+        box.vertical = right >= up && right >= forward ? 0 : (up >= forward ? 1 : 2);
+
+        // из двух горизонтальных осей длина — та, где стена больше
+        int a = (box.vertical + 1) % 3, b = (box.vertical + 2) % 3;
+        float sizeA = measuredSize[a] * Mathf.Abs(root.lossyScale[a]);
+        float sizeB = measuredSize[b] * Mathf.Abs(root.lossyScale[b]);
+        box.length = sizeA >= sizeB ? a : b;
+        box.thickness = sizeA >= sizeB ? b : a;
+        return true;
+    }
+
+    // Положение плиты на стене.
+    // Верхняя грань плиты — на уровне верха стены. Ребро плиты прижато к боковой грани стены (плита не заходит в стену).
+    // Длина плиты (ось X) равна длине стены, ширина (ось Z) — поперёк стены в сторону side (+1 или -1)
+    private void GetWallPose(WallBox wall, float side, out Vector3 center, out Quaternion rotation, out Vector3 scale)
+    {
+        Vector3 size = Vector3.Scale(meshSize, baseScale);// толщина (Y) и ширина (Z) плиты не меняются
+        Vector3 across = wall.Across;
+        Vector3 wallCenter = wall.Center;
+
+        float offset = wall.Thickness * 0.5f + size.z * 0.5f;// от оси стены до центра плиты: половина стены + половина плиты
+        center = new Vector3(wallCenter.x, wall.Top - size.y * 0.5f, wallCenter.z) + across * (side * offset);
+        rotation = Quaternion.LookRotation(across, Vector3.up);// ось X плиты идёт вдоль стены
+
+        scale = baseScale;
+        if (meshSize.x > 0.0001f) scale.x = wall.Length / meshSize.x;
+    }
+
+    private void ApplyPose(Vector3 center, Quaternion rotation, Vector3 scale)
+    {
+        transform.localScale = scale;
+        transform.rotation = rotation;
+        transform.position = center - rotation * Vector3.Scale(meshCenter, scale);
+    }
+
+    // Плита поставлена на стену: запоминаем её и сторону, с которой плита лежит
+    private void Attach(Transform wallRoot, float side)
+    {
+        supportRoot = wallRoot;
+        supportSide = side;
+        hadSupport = supportRoot != null;
+    }
+
+    // Стену растянули или подвинули — плита идёт за ней: длина равна длине стены, верх плиты на уровне верха стены
     private void FollowSupport()
     {
-        if (support == null) return;
-        float bottom = GetPoint(0f, -1f, 0f).y;
-        float top = support.GetPoint(0f, 1f).y;
-        transform.position += Vector3.up * (top - bottom);
+        if (supportRoot == null || !TryGetWallBox(supportRoot, out WallBox wall)) return;
+
+        GetWallPose(wall, supportSide, out Vector3 center, out Quaternion rotation, out Vector3 scale);
+        Vector3 position = center - rotation * Vector3.Scale(meshCenter, scale);
+        bool same = (position - transform.position).sqrMagnitude < 1e-8f
+            && Mathf.Abs(scale.x - transform.localScale.x) < 1e-5f
+            && Quaternion.Angle(rotation, transform.rotation) < 0.01f;
+        if (!same) ApplyPose(center, rotation, scale);
     }
+    #endregion
 
     #region установка (режим призрака)
     // Установка
@@ -177,12 +313,6 @@ public class Slab : MonoBehaviour
             if (hand.handSide == VRHandRay.Handside.Right) rightHand = hand;
         }
 
-        // курок принадлежит плите: стены не ставим и не выбираем, меню стены закрываем
-        wallEditor = FindFirstObjectByType<WallEditor>();
-        if (wallEditor != null) wallEditor.enabled = false;
-        WallEditorMenu wallMenu = FindFirstObjectByType<WallEditorMenu>();
-        if (wallMenu != null) wallMenu.Close();
-
         // призрак: запоминаем материалы и выключаем коллайдеры, чтобы собственный луч не упирался в плиту
         renderers = GetComponentsInChildren<Renderer>();
         originalMaterials = new Material[renderers.Length][];
@@ -194,10 +324,13 @@ public class Slab : MonoBehaviour
         {
             Debug.LogWarning("Перекрытие: тонкая сторона модели должна быть по оси Y (1 x 0.1 x 1), иначе плита ляжет на бок");
         }
+
+        if (wallPrefab == null) Debug.LogWarning($"Перекрытие '{name}': не назначен Wall Prefab — стены не будут находиться");
+        else Debug.Log($"Перекрытие '{name}': режим призрака включён, стена — объект из префаба '{wallPrefab.name}'");
     }
-    private void ReleaseWallEditor() // предотвращает открытие меню стены во время редактирования плиты
+
+    private void FinishPlacing() // плита поставлена и курок отпущен: другие скрипты снова могут реагировать на курок
     {
-        if (wallEditor != null) wallEditor.enabled = true;
         if (active == this) active = null;
         phase = Phase.Placed;
     }
@@ -209,29 +342,36 @@ public class Slab : MonoBehaviour
     void Update()
     {
         // стену, на которой стояла плита, удалили — плита удаляется вместе с ней
-        if (hadSupport && support == null)
+        if (hadSupport && supportRoot == null)
         {
             Destroy(gameObject);
             return;
         }
+        if (hadSupport) FollowSupport();
 
         if (phase == Phase.Placed) return;
         bool hasPointer = GetPointer(out Ray ray, out bool isPressed);
 
         if (phase == Phase.WaitingRelease)
         {
-            if (active != this) phase = Phase.Placed;// другая плита уже управляет WallEditor
-            else if (!hasPointer || !isPressed) ReleaseWallEditor();
+            if (active != this) phase = Phase.Placed;// уже ставится другая плита
+            else if (!hasPointer || !isPressed) FinishPlacing();
             return;
         }
 
-        // в режиме наблюдения (Tab в AppModeManager) плиты не ставим
+        // в режиме наблюдения плиты не ставим
         if ((appMode != null && appMode.currentMode != AppMode.Build) || CancelPressed())
         {
+            Debug.Log("Перекрытие: установка отменена (режим наблюдения или отмена)");
             Destroy(gameObject);
             return;
         }
-        if (!hasPointer) return;
+        if (!hasPointer)
+        {
+            if (!warnedNoPointer) Debug.LogWarning("Перекрытие: нет луча (нет камеры с тегом MainCamera, мыши и правого контроллера)");
+            warnedNoPointer = true;
+            return;
+        }
 
         bool pressedThisFrame = isPressed && !wasPressed;
         wasPressed = isPressed;
@@ -244,8 +384,9 @@ public class Slab : MonoBehaviour
     {
         for (int i = 0; i < renderers.Length; i++) renderers[i].sharedMaterials = originalMaterials[i];
         foreach (Collider part in colliders) part.enabled = true;
-        Attach(targetWall);
-        phase = Phase.WaitingRelease;// WallEditor включим, когда отпустят курок, иначе этот же курок откроет меню стены
+        Attach(targetWall, ghostSide);
+        Debug.Log($"Перекрытие поставлено на стену '{targetWall.name}'");
+        phase = Phase.WaitingRelease;// пока не отпустили курок, IsPlacing остаётся true, иначе этот же курок сработает у других скриптов
     }
 
     // Луч и курок: в VR — видимый луч правого контроллера и курок, без шлема — центр экрана и ЛКМ
@@ -269,7 +410,7 @@ public class Slab : MonoBehaviour
     }
 
     //ФУНУЦИЯ ОТКЛЮЧЕНА
-    private static bool CancelPressed() 
+    private static bool CancelPressed()
     {
 #if false
         if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) return true;
@@ -281,45 +422,27 @@ public class Slab : MonoBehaviour
 
     }
 
-    // Плита лежит на верху стены, повёрнута так же, как стена.
-    // Вдоль стены край плиты ставится на линию сетки, поперёк — плита закрывает всю толщину стены
-    // и уходит в сторону игрока (туда, откуда он целится): там обычно внутренняя часть этажа
-    private void ComputePoseOnWall(Wall wall, Ray ray, Vector3 hitPoint, out Vector3 center, out Quaternion rotation)
-    {
-        Vector3 size = Size;// X — вдоль стены, Y — толщина, Z — поперёк стены
-        Vector3 along = wall.transform.right;
-        Vector3 across = wall.transform.forward;
-        Vector3 start = wall.GetPoint(-1f, 0f);// начало стены (оно стоит на линии сетки)
-        float top = wall.GetPoint(0f, 1f).y;
-        float step = wall.GridStep;
-
-        float hitAlong = Vector3.Dot(hitPoint - start, along);
-        float edge = Mathf.Round((hitAlong - size.x * 0.5f) / step) * step;
-        float centerAlong = edge + size.x * 0.5f;
-
-        float side = Vector3.Dot(ray.origin - wall.GetPoint(0f, 0f), across) >= 0f ? 1f : -1f;
-        float centerAcross = side * (size.z * 0.5f - wall.Size.z * 0.5f);
-
-        center = new Vector3(start.x, top, start.z) + along * centerAlong + across * centerAcross + Vector3.up * (size.y * 0.5f);
-        rotation = wall.transform.rotation;
-    }
-
-    // Двигает призрак: на верх стены, если луч смотрит на неё, иначе — в руку
+    // Двигает призрак: к стене, в которую целится игрок, иначе — в руку
     private void UpdateGhost(Ray ray)
     {
         targetWall = null;
         isValid = false;
         Vector3 center = Vector3.zero;
         Quaternion rotation = Quaternion.identity;
+        Vector3 scale = baseScale;
 
-        if (Physics.Raycast(ray, out RaycastHit hit, 30f) && hit.normal.y > 0.9f)// попали в верхнюю грань
+        // Целиться можно в любое место стены, не только в верхнюю грань: плита всё равно встаёт по верху стены.
+        // Стена выше уровня глаз, и без этого верх пришлось бы искать, взлетев над стеной
+        if (Physics.Raycast(ray, out RaycastHit hit, 30f))
         {
-            Wall wall = hit.collider.GetComponentInParent<Wall>();
-            if (wall != null)
+            Transform wallRoot = FindWallRoot(hit.collider);
+            if (wallRoot != null && TryGetWallBox(wallRoot, out WallBox wall))
             {
-                targetWall = wall;
-                ComputePoseOnWall(wall, ray, hit.point, out center, out rotation);
-                isValid = IsFree(wall, center, rotation);
+                targetWall = wallRoot;
+                // плита ложится с той стороны стены, откуда целится игрок
+                ghostSide = Vector3.Dot(ray.origin - wall.Center, wall.Across) >= 0f ? 1f : -1f;
+                GetWallPose(wall, ghostSide, out center, out rotation, out scale);
+                isValid = IsFree(wallRoot, center, rotation, Vector3.Scale(meshSize, scale));
             }
         }
 
@@ -331,23 +454,22 @@ public class Slab : MonoBehaviour
             center = ray.origin + ray.direction * holdDistance;
         }
 
-        transform.rotation = rotation;
-        transform.position = center - rotation * Vector3.Scale(meshCenter, transform.localScale);
+        ApplyPose(center, rotation, scale);
         ApplyGhostMaterial(isValid);
     }
 
-    // Место свободно: нет другой плиты и нет другой стены, которая выше опорной и мешает плите
-    private bool IsFree(Wall supportWall, Vector3 center, Quaternion rotation)
+    // Место свободно: нет другой плиты и нет другой стены, которая мешает плите (опорная стена не считается)
+    private bool IsFree(Transform supportWall, Vector3 center, Quaternion rotation, Vector3 slabSize)
     {
-        Vector3 size = rotation * Size;
+        Vector3 size = rotation * slabSize;
         size = new Vector3(Mathf.Abs(size.x), Mathf.Abs(size.y), Mathf.Abs(size.z));
         if (OverlapsOtherSlab(new Bounds(center, size), this)) return false;
 
-        Vector3 half = Vector3.Max(size * 0.5f - Vector3.one * 0.01f, Vector3.zero);
+        Vector3 half = Vector3.Max(slabSize * 0.5f - Vector3.one * 0.01f, Vector3.zero);
         foreach (Collider other in Physics.OverlapBox(center, half, rotation))
         {
-            Wall wall = other.GetComponentInParent<Wall>();
-            if (wall != null && wall != supportWall) return false;
+            Transform otherWall = FindWallRoot(other);
+            if (otherWall != null && otherWall != supportWall) return false;
         }
         return true;
     }
@@ -391,5 +513,3 @@ public class Slab : MonoBehaviour
     }
 
 }
-
-
