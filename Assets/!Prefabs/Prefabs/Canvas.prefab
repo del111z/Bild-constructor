@@ -3628,6 +3628,7 @@ GameObject:
   - component: {fileID: 6597872298066870804}
   - component: {fileID: 7409459143940134236}
   - component: {fileID: 4995732521323718878}
+  - component: {fileID: 5454726480894386738}
   m_Layer: 5
   m_Name: RoundWindow
   m_TagString: Untagged
@@ -3749,6 +3750,22 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+--- !u!114 &5454726480894386738
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2126510088351182405}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f714533b0ffd1eb41beef89072d831f3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
+  modelPrefab: {fileID: 4841328745061120640, guid: 72bb3ff00fae7cd4898199b9961aac9e, type: 3}
+  spawnDistance: 2
+  groundY: 0
+  closeMenuOnSpawn: 1
 --- !u!1 &2184899973971103240
 GameObject:
   m_ObjectHideFlags: 0
