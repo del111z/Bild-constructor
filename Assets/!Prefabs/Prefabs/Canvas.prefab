@@ -212,7 +212,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4281479730
-  m_fontColor: {r: 0.19607843, g: 0.19607843, b: 0.19607843, a: 1}
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -7779,6 +7779,7 @@ GameObject:
   - component: {fileID: 583887095119513059}
   - component: {fileID: 5379115405773839074}
   - component: {fileID: 7902609700089594476}
+  - component: {fileID: 550472229765492510}
   m_Layer: 5
   m_Name: Terrace
   m_TagString: Untagged
@@ -7801,10 +7802,10 @@ RectTransform:
   - {fileID: 2551843102435796779}
   m_Father: {fileID: 6468203639642415932}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 105, y: -105}
-  m_SizeDelta: {x: 150, y: 150}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &583887095119513059
 CanvasRenderer:
@@ -7900,6 +7901,22 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+--- !u!114 &550472229765492510
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6710449216847546649}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f714533b0ffd1eb41beef89072d831f3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
+  modelPrefab: {fileID: 1853530958768721209, guid: cb46357a36ded2547a65881b12182f50, type: 3}
+  spawnDistance: 2
+  groundY: 0
+  closeMenuOnSpawn: 1
 --- !u!1 &6831778711826229115
 GameObject:
   m_ObjectHideFlags: 0
@@ -9179,7 +9196,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1554270712103404379
 RectTransform:
   m_ObjectHideFlags: 0
@@ -10313,10 +10330,10 @@ RectTransform:
   - {fileID: 6211968781755963361}
   m_Father: {fileID: 1554270712103404379}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 105, y: -105}
+  m_SizeDelta: {x: 150, y: 150}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3977717131862073203
 CanvasRenderer:
@@ -11339,7 +11356,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &6468203639642415932
 RectTransform:
   m_ObjectHideFlags: 0
