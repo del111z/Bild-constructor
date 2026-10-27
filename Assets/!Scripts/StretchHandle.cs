@@ -1,100 +1,55 @@
 using UnityEngine;
-using UnityEngine.XR.Interaction.Toolkit;
 
 public class StretchHandle : MonoBehaviour
 {
-    private GameObject parentBlock;
-    private string stretchAxis;
-    private bool isPositiveSide;
+    private GameObject targetBlock;
+    private string axis;
+    private bool isPositive;
 
-    private UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable grabInteractable;
+    private Vector3 startHandlePos;
+    private Vector3 startScale;
+    private Vector3 startPos;
 
-    private Vector3 initialHandlePos;
-    private Vector3 initialBlockScale;
-    private Vector3 initialBlockPos;
-
-    private void Awake()
+    public void Setup(GameObject block, string stretchAxis, bool positive)
     {
-        EnsureCollider();
-        grabInteractable = GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>();
+        targetBlock = block;
+        axis = stretchAxis;
+        isPositive = positive;
     }
 
-    public void Setup(GameObject block, string axis, bool positive)
+    void OnMouseDown()
     {
-        parentBlock = block;
-        stretchAxis = axis;
-        isPositiveSide = positive;
 
-        if (grabInteractable != null)
-        {
-            grabInteractable.selectEntered.AddListener(OnGrabbed);
-        }
+        startHandlePos = transform.position;
+        startScale = targetBlock.transform.localScale;
+        startPos = targetBlock.transform.position;
     }
 
-    private void EnsureCollider()
+    void OnMouseDrag()
     {
-        SphereCollider sphere = GetComponent<SphereCollider>();
-        if (sphere == null) sphere = gameObject.AddComponent<SphereCollider>();
-        sphere.radius = 0.1f;
-        sphere.isTrigger = true;
-        sphere.center = Vector3.zero;
-    }
+        if (targetBlock == null) return;
 
-    private void OnGrabbed(SelectEnterEventArgs args)
-    {
-        initialHandlePos = transform.position;
-        initialBlockScale = parentBlock.transform.localScale;
-        initialBlockPos = parentBlock.transform.position;
-    }
-
-    private void Update()
-    {
-        if (grabInteractable != null && grabInteractable.isSelected && parentBlock != null)
-        {
-            UpdateBlockSize();
-        }
-    }
-
-    private void UpdateBlockSize()
-    {
         float delta = 0f;
-        if (stretchAxis == "X") delta = transform.position.x - initialHandlePos.x;
-        if (stretchAxis == "Y") delta = transform.position.y - initialHandlePos.y;
-        if (stretchAxis == "Z") delta = transform.position.z - initialHandlePos.z;
+        if (axis == "X") delta = transform.position.x - startHandlePos.x;
+        if (axis == "Y") delta = transform.position.y - startHandlePos.y;
 
-        float actualDelta = isPositiveSide ? delta : -delta;
+        float actualDelta = isPositive ? delta : -delta;
+        Vector3 newScale = startScale;
+        Vector3 newPos = startPos;
 
-        Vector3 newScale = initialBlockScale;
-        Vector3 newPos = initialBlockPos;
-
-        if (stretchAxis == "X")
+        if (axis == "X")
         {
-            newScale.x = initialBlockScale.x + actualDelta;
-            float shift = (newScale.x - initialBlockScale.x) / 2f;
-            newPos.x = isPositiveSide ? initialBlockPos.x + shift : initialBlockPos.x - shift;
+            newScale.x = startScale.x + actualDelta;
+            float shift = (newScale.x - startScale.x) / 2f;
+            newPos.x = isPositive ? startPos.x + shift : startPos.x - shift;
         }
-        else if (stretchAxis == "Y")
+        else if (axis == "Y")
         {
-            newScale.y = initialBlockScale.y + actualDelta;
-            float shift = (newScale.y - initialBlockScale.y) / 2f;
-            newPos.y = isPositiveSide ? initialBlockPos.y + shift : initialBlockPos.y - shift;
-        }
-        else if (stretchAxis == "Z")
-        {
-            newScale.z = initialBlockScale.z + actualDelta;
-            float shift = (newScale.z - initialBlockScale.z) / 2f;
-            newPos.z = isPositiveSide ? initialBlockPos.z + shift : initialBlockPos.z - shift;
+            newScale.y = startScale.y + actualDelta;
+            float shift = (newScale.y - startScale.y) / 2f;
+            newPos.y = isPositive ? startPos.y + shift : startPos.y - shift;
         }
 
-        // Ограничения по ТЗ
-        newScale.x = Mathf.Clamp(newScale.x, 0.3f, 10f);
-        newScale.y = Mathf.Clamp(newScale.y, 0.3f, 10f);
-        newScale.z = Mathf.Clamp(newScale.z, 0.3f, 10f);
-
-        StretchingModels stretchScript = parentBlock.GetComponent<StretchingModels>();
-        if (stretchScript != null)
-        {
-            stretchScript.ApplyStretch(newScale, newPos);
-        }
+        targetBlock.GetComponent<StretchingModels>().ApplyStretch(newScale, newPos);
     }
 }
