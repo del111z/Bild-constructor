@@ -52,13 +52,15 @@ public class ModelSpawner : MonoBehaviour
             spawnPosition = mainCam.transform.position + forwardFlat * spawnDistance;
             spawnPosition.y = groundY;
 
+            // --- ЗАКОММЕНТИРОВАНО ДЛЯ ТЕСТА
             // Разворачиваем объект лицом к игроку (по горизонтали)
-            Vector3 lookDir = mainCam.transform.position - spawnPosition;
-            lookDir.y = 0f;
-            if (lookDir.sqrMagnitude > 0.0001f)
-                spawnRotation = Quaternion.LookRotation(lookDir.normalized);
-            else
-                spawnRotation = Quaternion.LookRotation(forwardFlat);
+            //Vector3 lookDir = mainCam.transform.position - spawnPosition;
+            //lookDir.y = 0f;
+            //if (lookDir.sqrMagnitude > 0.0001f)
+            //spawnRotation = Quaternion.LookRotation(lookDir.normalized);
+            //else
+            //spawnRotation = Quaternion.LookRotation(forwardFlat);
+            // -------------------------------------------------------------
         }
         else
         {
@@ -70,5 +72,21 @@ public class ModelSpawner : MonoBehaviour
 
         if (closeMenuOnSpawn && UI.Instance != null)
             UI.Instance.CloseMenuAfterSelection();
+
+
+        // --- ВРЕМЕННАЯ ПРОВЕРКА ПРИВЯЗКИ (УДАЛИТЬ, КОГДА ПОЯВИТСЯ ПРИЗРАК) ---
+        BuildGrid grid = FindFirstObjectByType<BuildGrid>();
+        BuildElement element = spawnedObject.GetComponent<BuildElement>();
+
+        if (grid != null && element != null)
+        {
+            if (element.type == BuildElementType.Foundation)
+            {
+                spawnedObject.transform.position = BuildingSnapper.SnapFoundation(spawnedObject.transform.position, grid.gridStep);
+                Debug.Log("Фундамент привязан к сетке!");
+            }
+        }
+        // ----------------------------------------------------------------------
+
     }
 }
