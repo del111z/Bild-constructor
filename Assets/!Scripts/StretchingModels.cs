@@ -9,7 +9,6 @@ public class StretchingModels : MonoBehaviour
     {
         newScale.x = Mathf.Clamp(newScale.x, minScale, maxScale);
         newScale.y = Mathf.Clamp(newScale.y, minScale, maxScale);
-
         transform.localScale = newScale;
         transform.position = newPosition;
     }
