@@ -640,7 +640,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7b0524f3c11de5c43b7d788fc0bd628c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StretchingModels
-  buildPointPrefab: {fileID: 0}
+  buildPointPrefab: {fileID: 3272113798314100310, guid: effdf5d0c3326e640976fcb865979224, type: 3}
 --- !u!65 &645648682
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -2189,7 +2189,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1699611833}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6803edce0201f574f923fd9d10e5b30a, type: 3}
   m_Name: 
