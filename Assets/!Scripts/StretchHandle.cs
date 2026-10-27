@@ -14,15 +14,19 @@ public class StretchHandle : MonoBehaviour
 
     void Start()
     {
+        // Находим компонент захвата на этой ручке
         grabInteractable = GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>();
+
         if (grabInteractable != null)
         {
+            // Подписываемся на событие захвата (когда ручку схватили)
             grabInteractable.selectEntered.AddListener(OnGrabbed);
         }
     }
 
     void OnGrabbed(SelectEnterEventArgs args)
     {
+        // Запоминаем начальные позиции
         initialHandlePos = transform.position;
         initialBlockScale = targetBlock.transform.localScale;
         initialBlockPos = targetBlock.transform.position;
@@ -30,6 +34,7 @@ public class StretchHandle : MonoBehaviour
 
     void Update()
     {
+        // Если ручка схвачена - растягиваем стену
         if (grabInteractable != null && grabInteractable.isSelected)
         {
             UpdateWallSize();
