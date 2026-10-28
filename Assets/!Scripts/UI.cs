@@ -2,9 +2,10 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.Controls;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
+using UnityEngine.XR;
+using CommonUsages = UnityEngine.XR.CommonUsages;
 
 public class UI : MonoBehaviour
 {
@@ -15,14 +16,14 @@ public class UI : MonoBehaviour
         public GameObject panel;
     }
 
-    [Header("Управление главным меню")]
+    [Header("РЈРїСЂР°РІР»РµРЅРёРµ РіР»Р°РІРЅС‹Рј РјРµРЅСЋ")]
     [SerializeField] private GameObject mainPanelObject;
 
-    [Header("Настройки подпанелей категорий")]
+    [Header("РќР°СЃС‚СЂРѕР№РєРё РїРѕРґРїР°РЅРµР»РµР№ РєР°С‚РµРіРѕСЂРёР№")]
     [SerializeField] private RectTransform subPanelsContainer;
     [SerializeField] private List<MenuTab> menuTabs = new List<MenuTab>();
 
-    [Header("Цвета текста для клавиатуры")]
+    [Header("Р¦РІРµС‚Р° С‚РµРєСЃС‚Р° РґР»СЏ РєР»Р°РІРёР°С‚СѓСЂС‹")]
     [SerializeField] private Color normalTextColor = Color.white;
     [SerializeField] private Color selectedTextColor = new Color(0.5f, 1f, 0.5f, 1f);
 
@@ -30,6 +31,7 @@ public class UI : MonoBehaviour
     private int modelIndex = 0;
     private bool isNavigatingModels = false;
     private List<Button> activePanelButtons = new List<Button>();
+    private bool wasLeftMenuButtonPressed;
 
     public static UI Instance { get; private set; }
 
@@ -42,15 +44,14 @@ public class UI : MonoBehaviour
 
     private void Update()
     {
-        // 1. Открытие/закрытие меню по X (VR) или M (ПК)
-        bool menuButtonPressed = false;
-        var leftHand = InputSystem.GetDevice<InputDevice>("LeftHandXRController");
-        if (leftHand != null)
-        {
-            var menuButton = leftHand.GetChildControl<ButtonControl>("primaryButton");
-            if (menuButton != null && menuButton.wasPressedThisFrame)
-                menuButtonPressed = true;
-        }
+        // X РЅР° Р»РµРІРѕРј XR-РєРѕРЅС‚СЂРѕР»Р»РµСЂРµ. РќРµ РїРѕР»Р°РіР°РµРјСЃСЏ РЅР° РёРјСЏ СѓСЃС‚СЂРѕР№СЃС‚РІР° РІ Input System:
+        // РѕРЅРѕ РѕС‚Р»РёС‡Р°РµС‚СЃСЏ РјРµР¶РґСѓ OpenXR/runtime/РјРѕРґРµР»СЏРјРё РєРѕРЅС‚СЂРѕР»Р»РµСЂРѕРІ.
+        UnityEngine.XR.InputDevice leftHand = InputDevices.GetDeviceAtXRNode(XRNode.LeftHand);
+        bool leftPrimaryPressed = leftHand.isValid &&
+                                  leftHand.TryGetFeatureValue(CommonUsages.primaryButton, out bool xPressed) && xPressed;
+        bool menuButtonPressed = leftPrimaryPressed && !wasLeftMenuButtonPressed;
+        wasLeftMenuButtonPressed = leftPrimaryPressed;
+
         if (Keyboard.current != null && Keyboard.current.mKey.wasPressedThisFrame)
             menuButtonPressed = true;
 
@@ -62,11 +63,9 @@ public class UI : MonoBehaviour
 
         if (mainPanelObject == null || !mainPanelObject.activeSelf) return;
 
-        // 2. Управление стрелками (ТОЛЬКО для ПК, для тестов)
+        // РЎС‚СЂРµР»РєРё/Enter РѕСЃС‚Р°СЋС‚СЃСЏ СЂРµР·РµСЂРІРЅС‹Рј СѓРїСЂР°РІР»РµРЅРёРµРј РЅР° РџРљ.
         if (Keyboard.current != null)
-        {
             HandleKeyboardNavigation();
-        }
     }
 
     private void HandleKeyboardNavigation()
@@ -78,7 +77,7 @@ public class UI : MonoBehaviour
         if (Keyboard.current.leftArrowKey.wasPressedThisFrame) MoveHorizontal(-1);
         if (Keyboard.current.rightArrowKey.wasPressedThisFrame) MoveHorizontal(1);
 
-        // Enter/Space теперь нажимает кнопку, если мы выбрали её клавиатурой
+        // Enter/Space С‚РµРїРµСЂСЊ РЅР°Р¶РёРјР°РµС‚ РєРЅРѕРїРєСѓ, РµСЃР»Рё РјС‹ РІС‹Р±СЂР°Р»Рё РµС‘ РєР»Р°РІРёР°С‚СѓСЂРѕР№
         if (Keyboard.current.enterKey.wasPressedThisFrame || Keyboard.current.spaceKey.wasPressedThisFrame)
         {
             ClickCurrentSelection();
@@ -200,14 +199,14 @@ public class UI : MonoBehaviour
         bool isCurrentlyActive = mainPanelObject.activeSelf;
         mainPanelObject.SetActive(!isCurrentlyActive);
 
-        // Если мы ОТКРЫВАЕМ меню — перемещаем его перед игроком
+        // Р•СЃР»Рё РјС‹ РћРўРљР Р«Р’РђР•Рњ РјРµРЅСЋ вЂ” РїРµСЂРµРјРµС‰Р°РµРј РµРіРѕ РїРµСЂРµРґ РёРіСЂРѕРєРѕРј
         if (!isCurrentlyActive)
         {
             MoveMenuToPlayer();
         }
         else
         {
-            // Если закрываем — сбрасываем фокус
+            // Р•СЃР»Рё Р·Р°РєСЂС‹РІР°РµРј вЂ” СЃР±СЂР°СЃС‹РІР°РµРј С„РѕРєСѓСЃ
             if (EventSystem.current != null)
                 EventSystem.current.SetSelectedGameObject(null);
         }
@@ -218,35 +217,35 @@ public class UI : MonoBehaviour
         Camera mainCam = Camera.main;
         if (mainCam == null) return;
 
-        // Находим корневой объект Canvas (родитель панели)
+        // РќР°С…РѕРґРёРј РєРѕСЂРЅРµРІРѕР№ РѕР±СЉРµРєС‚ Canvas (СЂРѕРґРёС‚РµР»СЊ РїР°РЅРµР»Рё)
         Transform canvasTransform = mainPanelObject.transform.parent;
         if (canvasTransform == null) return;
 
-        // Берем направление взгляда без наклона
+        // Р‘РµСЂРµРј РЅР°РїСЂР°РІР»РµРЅРёРµ РІР·РіР»СЏРґР° Р±РµР· РЅР°РєР»РѕРЅР°
         Vector3 forwardFlat = mainCam.transform.forward;
         forwardFlat.y = 0f;
         if (forwardFlat.sqrMagnitude < 0.0001f) forwardFlat = mainCam.transform.up;
         forwardFlat.Normalize();
 
-        // Расстояние и высота (можно вынести в переменные, если нужно)
+        // Р Р°СЃСЃС‚РѕСЏРЅРёРµ Рё РІС‹СЃРѕС‚Р° (РјРѕР¶РЅРѕ РІС‹РЅРµСЃС‚Рё РІ РїРµСЂРµРјРµРЅРЅС‹Рµ, РµСЃР»Рё РЅСѓР¶РЅРѕ)
         float distance = 2.0f;
         float height = 1.5f;
 
         Vector3 spawnPos = mainCam.transform.position + forwardFlat * distance;
         spawnPos.y = height;
 
-        // Поворачиваем лицом к игроку
+        // РџРѕРІРѕСЂР°С‡РёРІР°РµРј Р»РёС†РѕРј Рє РёРіСЂРѕРєСѓ
         Vector3 lookDir = mainCam.transform.position - spawnPos;
         lookDir.y = 0f;
         Quaternion spawnRot = Quaternion.identity;
         if (lookDir.sqrMagnitude > 0.0001f)
             spawnRot = Quaternion.LookRotation(lookDir.normalized);
 
-        // Применяем позицию и поворот
+        // РџСЂРёРјРµРЅСЏРµРј РїРѕР·РёС†РёСЋ Рё РїРѕРІРѕСЂРѕС‚
         canvasTransform.position = spawnPos;
         canvasTransform.rotation = spawnRot;
 
-        // Учитываем наш разворот на 180 градусов, который мы делали в MenuLauncher
+        // РЈС‡РёС‚С‹РІР°РµРј РЅР°С€ СЂР°Р·РІРѕСЂРѕС‚ РЅР° 180 РіСЂР°РґСѓСЃРѕРІ, РєРѕС‚РѕСЂС‹Р№ РјС‹ РґРµР»Р°Р»Рё РІ MenuLauncher
         canvasTransform.Rotate(0f, 180f, 0f);
     }
 

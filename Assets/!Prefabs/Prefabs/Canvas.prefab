@@ -423,6 +423,7 @@ GameObject:
   - component: {fileID: 7884745198238158389}
   - component: {fileID: 5001882627925467508}
   - component: {fileID: 3584461628582654648}
+  - component: {fileID: 4594335290003442671}
   m_Layer: 5
   m_Name: Lantern
   m_TagString: Untagged
@@ -544,6 +545,23 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+--- !u!114 &4594335290003442671
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 206619739230831090}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f714533b0ffd1eb41beef89072d831f3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
+  modelPrefab: {fileID: 0}
+  useGhostPlacement: 1
+  spawnDistance: 2
+  groundY: 0
+  closeMenuOnSpawn: 1
 --- !u!1 &414577119736039513
 GameObject:
   m_ObjectHideFlags: 0
@@ -556,6 +574,7 @@ GameObject:
   - component: {fileID: 7999393939239456286}
   - component: {fileID: 8124078170149795029}
   - component: {fileID: 57276228015809876}
+  - component: {fileID: 266126555825448500}
   m_Layer: 5
   m_Name: Sandrik
   m_TagString: Untagged
@@ -677,6 +696,23 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+--- !u!114 &266126555825448500
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 414577119736039513}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f714533b0ffd1eb41beef89072d831f3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
+  modelPrefab: {fileID: 0}
+  useGhostPlacement: 1
+  spawnDistance: 2
+  groundY: 0
+  closeMenuOnSpawn: 1
 --- !u!1 &687197478240553819
 GameObject:
   m_ObjectHideFlags: 0
@@ -1386,6 +1422,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
   modelPrefab: {fileID: 4117421915018476958, guid: 821d799bd4eb00943a894cd362c04a43, type: 3}
+  useGhostPlacement: 1
   spawnDistance: 2
   groundY: 0
   closeMenuOnSpawn: 1
@@ -1401,6 +1438,7 @@ GameObject:
   - component: {fileID: 79935958032933201}
   - component: {fileID: 1852898373961452670}
   - component: {fileID: 6264684570970098954}
+  - component: {fileID: 6229904813343249144}
   m_Layer: 5
   m_Name: StringCourse
   m_TagString: Untagged
@@ -1522,6 +1560,23 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+--- !u!114 &6229904813343249144
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 814787381917092986}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f714533b0ffd1eb41beef89072d831f3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
+  modelPrefab: {fileID: 0}
+  useGhostPlacement: 1
+  spawnDistance: 2
+  groundY: 0
+  closeMenuOnSpawn: 1
 --- !u!1 &936331637047060479
 GameObject:
   m_ObjectHideFlags: 0
@@ -1943,6 +1998,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
   modelPrefab: {fileID: 8231258027715376757, guid: 70516af4ee4aec3449d399e44e784ae4, type: 3}
+  useGhostPlacement: 1
   spawnDistance: 2
   groundY: 0
   closeMenuOnSpawn: 1
@@ -1958,6 +2014,7 @@ GameObject:
   - component: {fileID: 112338890631420181}
   - component: {fileID: 6748615125634998468}
   - component: {fileID: 64781399058858990}
+  - component: {fileID: 4169619233355145718}
   m_Layer: 5
   m_Name: Column
   m_TagString: Untagged
@@ -2079,6 +2136,23 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+--- !u!114 &4169619233355145718
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1282637340665558562}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f714533b0ffd1eb41beef89072d831f3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
+  modelPrefab: {fileID: 0}
+  useGhostPlacement: 1
+  spawnDistance: 2
+  groundY: 0
+  closeMenuOnSpawn: 1
 --- !u!1 &1462143484832171322
 GameObject:
   m_ObjectHideFlags: 0
@@ -2226,6 +2300,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
   modelPrefab: {fileID: 5222126568887081906, guid: 6d7faff3e7b3e5a4ba163775230cfd84, type: 3}
+  useGhostPlacement: 1
   spawnDistance: 2
   groundY: 0
   closeMenuOnSpawn: 1
@@ -2302,6 +2377,7 @@ GameObject:
   - component: {fileID: 2747369844571412914}
   - component: {fileID: 4393657689797908614}
   - component: {fileID: 5431765439350833204}
+  - component: {fileID: 7319372943547978797}
   m_Layer: 5
   m_Name: Stairwithfence
   m_TagString: Untagged
@@ -2423,6 +2499,23 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+--- !u!114 &7319372943547978797
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1578020694382562746}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f714533b0ffd1eb41beef89072d831f3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
+  modelPrefab: {fileID: 0}
+  useGhostPlacement: 1
+  spawnDistance: 2
+  groundY: 0
+  closeMenuOnSpawn: 1
 --- !u!1 &1692960691319221264
 GameObject:
   m_ObjectHideFlags: 0
@@ -2499,6 +2592,7 @@ GameObject:
   - component: {fileID: 1911969183386374204}
   - component: {fileID: 5554641406064702235}
   - component: {fileID: 617092366944765922}
+  - component: {fileID: 4234439451225168811}
   m_Layer: 5
   m_Name: RectColumn
   m_TagString: Untagged
@@ -2620,6 +2714,23 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+--- !u!114 &4234439451225168811
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1724276584989539382}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f714533b0ffd1eb41beef89072d831f3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
+  modelPrefab: {fileID: 0}
+  useGhostPlacement: 1
+  spawnDistance: 2
+  groundY: 0
+  closeMenuOnSpawn: 1
 --- !u!1 &1757394847033977299
 GameObject:
   m_ObjectHideFlags: 0
@@ -2632,6 +2743,7 @@ GameObject:
   - component: {fileID: 1491877272174040141}
   - component: {fileID: 7801911804571301645}
   - component: {fileID: 384152349328539549}
+  - component: {fileID: 3786375565227299385}
   m_Layer: 5
   m_Name: Columnsmooth
   m_TagString: Untagged
@@ -2753,6 +2865,23 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+--- !u!114 &3786375565227299385
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1757394847033977299}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f714533b0ffd1eb41beef89072d831f3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
+  modelPrefab: {fileID: 0}
+  useGhostPlacement: 1
+  spawnDistance: 2
+  groundY: 0
+  closeMenuOnSpawn: 1
 --- !u!1 &1784858341923099088
 GameObject:
   m_ObjectHideFlags: 0
@@ -3934,6 +4063,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
   modelPrefab: {fileID: 4841328745061120640, guid: 72bb3ff00fae7cd4898199b9961aac9e, type: 3}
+  useGhostPlacement: 1
   spawnDistance: 2
   groundY: 0
   closeMenuOnSpawn: 1
@@ -4360,6 +4490,7 @@ GameObject:
   - component: {fileID: 8876355226354962268}
   - component: {fileID: 3610241080927231295}
   - component: {fileID: 2030516173857062981}
+  - component: {fileID: 5193334978815106018}
   m_Layer: 5
   m_Name: WindowCasing
   m_TagString: Untagged
@@ -4481,6 +4612,23 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+--- !u!114 &5193334978815106018
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2309187567901445169}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f714533b0ffd1eb41beef89072d831f3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
+  modelPrefab: {fileID: 0}
+  useGhostPlacement: 1
+  spawnDistance: 2
+  groundY: 0
+  closeMenuOnSpawn: 1
 --- !u!1 &2727339499126755030
 GameObject:
   m_ObjectHideFlags: 0
@@ -5434,6 +5582,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
   modelPrefab: {fileID: 1431444560724338917, guid: 2aa20d73157e87146a1e7490c809cea8, type: 3}
+  useGhostPlacement: 1
   spawnDistance: 2
   groundY: 0
   closeMenuOnSpawn: 1
@@ -6451,6 +6600,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
   modelPrefab: {fileID: 8221802523694927899, guid: 8e16297e83b9b0b4b892d8777bf59561, type: 3}
+  useGhostPlacement: 1
   spawnDistance: 2
   groundY: 0
   closeMenuOnSpawn: 1
@@ -6601,6 +6751,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
   modelPrefab: {fileID: 3727376686987682309, guid: 50d3b915677281743a9e826eb21357f2, type: 3}
+  useGhostPlacement: 1
   spawnDistance: 2
   groundY: 0
   closeMenuOnSpawn: 1
@@ -7931,6 +8082,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
   modelPrefab: {fileID: 1853530958768721209, guid: cb46357a36ded2547a65881b12182f50, type: 3}
+  useGhostPlacement: 1
   spawnDistance: 2
   groundY: 0
   closeMenuOnSpawn: 1
@@ -8083,6 +8235,7 @@ GameObject:
   - component: {fileID: 8659634908490105964}
   - component: {fileID: 3414666601796764258}
   - component: {fileID: 6044019267759691508}
+  - component: {fileID: 1702122644734040124}
   m_Layer: 5
   m_Name: WindowSill
   m_TagString: Untagged
@@ -8204,6 +8357,23 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+--- !u!114 &1702122644734040124
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6933459782292815807}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f714533b0ffd1eb41beef89072d831f3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
+  modelPrefab: {fileID: 0}
+  useGhostPlacement: 1
+  spawnDistance: 2
+  groundY: 0
+  closeMenuOnSpawn: 1
 --- !u!1 &6954192398558200887
 GameObject:
   m_ObjectHideFlags: 0
@@ -8486,6 +8656,7 @@ GameObject:
   - component: {fileID: 7041659841054840728}
   - component: {fileID: 4919874121597021267}
   - component: {fileID: 4971782844384871671}
+  - component: {fileID: 8945809200754870781}
   m_Layer: 5
   m_Name: Archivolt
   m_TagString: Untagged
@@ -8607,6 +8778,23 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+--- !u!114 &8945809200754870781
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7213169303398379959}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f714533b0ffd1eb41beef89072d831f3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
+  modelPrefab: {fileID: 0}
+  useGhostPlacement: 1
+  spawnDistance: 2
+  groundY: 0
+  closeMenuOnSpawn: 1
 --- !u!1 &7260579393346126677
 GameObject:
   m_ObjectHideFlags: 0
@@ -9194,6 +9382,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
   modelPrefab: {fileID: 8769614914382732810, guid: 9975b57f1133dce45bb26897dba1f44b, type: 3}
+  useGhostPlacement: 1
   spawnDistance: 2
   groundY: 0
   closeMenuOnSpawn: 1
@@ -9651,6 +9840,7 @@ GameObject:
   - component: {fileID: 5633042301767388426}
   - component: {fileID: 265237236993266595}
   - component: {fileID: 3929262666323734548}
+  - component: {fileID: 3238381785394582827}
   m_Layer: 5
   m_Name: FenceforRoof
   m_TagString: Untagged
@@ -9772,6 +9962,23 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+--- !u!114 &3238381785394582827
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7897315061317321054}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f714533b0ffd1eb41beef89072d831f3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
+  modelPrefab: {fileID: 0}
+  useGhostPlacement: 1
+  spawnDistance: 2
+  groundY: 0
+  closeMenuOnSpawn: 1
 --- !u!1 &7966275040809467742
 GameObject:
   m_ObjectHideFlags: 0
@@ -9921,6 +10128,7 @@ GameObject:
   - component: {fileID: 3302731731962241509}
   - component: {fileID: 5536971184081559506}
   - component: {fileID: 3376695531387971718}
+  - component: {fileID: 8422076409718155793}
   m_Layer: 5
   m_Name: BirdHouse
   m_TagString: Untagged
@@ -10042,6 +10250,23 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+--- !u!114 &8422076409718155793
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7966315690619773141}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f714533b0ffd1eb41beef89072d831f3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
+  modelPrefab: {fileID: 0}
+  useGhostPlacement: 1
+  spawnDistance: 2
+  groundY: 0
+  closeMenuOnSpawn: 1
 --- !u!1 &8043508121557531882
 GameObject:
   m_ObjectHideFlags: 0
@@ -10054,6 +10279,7 @@ GameObject:
   - component: {fileID: 8451446515051504444}
   - component: {fileID: 4788596273154177378}
   - component: {fileID: 4855998584343716328}
+  - component: {fileID: 2359783949567081498}
   m_Layer: 5
   m_Name: Door2
   m_TagString: Untagged
@@ -10175,6 +10401,23 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+--- !u!114 &2359783949567081498
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8043508121557531882}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f714533b0ffd1eb41beef89072d831f3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
+  modelPrefab: {fileID: 0}
+  useGhostPlacement: 1
+  spawnDistance: 2
+  groundY: 0
+  closeMenuOnSpawn: 1
 --- !u!1 &8081849929763718264
 GameObject:
   m_ObjectHideFlags: 0
@@ -10459,6 +10702,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
   modelPrefab: {fileID: 8016282377774785452, guid: 310f67a91d8b95d45a70caaab2dd8dd3, type: 3}
+  useGhostPlacement: 1
   spawnDistance: 2
   groundY: 0
   closeMenuOnSpawn: 1
@@ -10538,6 +10782,7 @@ GameObject:
   - component: {fileID: 2228431709642789508}
   - component: {fileID: 1695879695508717065}
   - component: {fileID: 7591754631998412416}
+  - component: {fileID: 5335976557063762244}
   m_Layer: 5
   m_Name: Wall1
   m_TagString: Untagged
@@ -10659,6 +10904,23 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+--- !u!114 &5335976557063762244
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8205381882911490999}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f714533b0ffd1eb41beef89072d831f3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
+  modelPrefab: {fileID: 1557683883886003170, guid: f0f55b446eb536a4299458583944b8c6, type: 3}
+  useGhostPlacement: 1
+  spawnDistance: 2
+  groundY: 0
+  closeMenuOnSpawn: 1
 --- !u!1 &8247512365086136189
 GameObject:
   m_ObjectHideFlags: 0
@@ -10671,6 +10933,7 @@ GameObject:
   - component: {fileID: 1005385346132657241}
   - component: {fileID: 7872932714823103344}
   - component: {fileID: 8948926063098484484}
+  - component: {fileID: 5018851077137838962}
   m_Layer: 5
   m_Name: Stairtosecondfloor
   m_TagString: Untagged
@@ -10792,6 +11055,23 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+--- !u!114 &5018851077137838962
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8247512365086136189}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f714533b0ffd1eb41beef89072d831f3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
+  modelPrefab: {fileID: 0}
+  useGhostPlacement: 1
+  spawnDistance: 2
+  groundY: 0
+  closeMenuOnSpawn: 1
 --- !u!1 &8266194654051435112
 GameObject:
   m_ObjectHideFlags: 0
@@ -10941,6 +11221,7 @@ GameObject:
   - component: {fileID: 6635550806733668673}
   - component: {fileID: 3786596479421040644}
   - component: {fileID: 7127830294728115766}
+  - component: {fileID: 3997987348818793385}
   m_Layer: 5
   m_Name: Stairwithoutfence
   m_TagString: Untagged
@@ -11062,6 +11343,23 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+--- !u!114 &3997987348818793385
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8329391106960963590}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f714533b0ffd1eb41beef89072d831f3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
+  modelPrefab: {fileID: 0}
+  useGhostPlacement: 1
+  spawnDistance: 2
+  groundY: 0
+  closeMenuOnSpawn: 1
 --- !u!1 &8331158044246658057
 GameObject:
   m_ObjectHideFlags: 0
@@ -11148,7 +11446,7 @@ MonoBehaviour:
   m_FallbackScreenDPI: 96
   m_DefaultSpriteDPI: 96
   m_DynamicPixelsPerUnit: 1
-  m_PresetInfoIsWorld: 0
+  m_PresetInfoIsWorld: 1
 --- !u!114 &4341612840926687206
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -11236,6 +11534,7 @@ GameObject:
   - component: {fileID: 6061539931014965854}
   - component: {fileID: 6054682055085765640}
   - component: {fileID: 2467844105288940000}
+  - component: {fileID: 3398227350751800819}
   m_Layer: 5
   m_Name: MailBox
   m_TagString: Untagged
@@ -11357,6 +11656,23 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+--- !u!114 &3398227350751800819
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8787360679375937003}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f714533b0ffd1eb41beef89072d831f3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
+  modelPrefab: {fileID: 0}
+  useGhostPlacement: 1
+  spawnDistance: 2
+  groundY: 0
+  closeMenuOnSpawn: 1
 --- !u!1 &9004558938129042917
 GameObject:
   m_ObjectHideFlags: 0
@@ -11675,6 +11991,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
   modelPrefab: {fileID: 1557683883886003170, guid: f0f55b446eb536a4299458583944b8c6, type: 3}
+  useGhostPlacement: 1
   spawnDistance: 2
   groundY: 0
   closeMenuOnSpawn: 1
@@ -11690,6 +12007,7 @@ GameObject:
   - component: {fileID: 4409785696008518011}
   - component: {fileID: 8716293217391050731}
   - component: {fileID: 4324184316685915171}
+  - component: {fileID: 8272225921848486257}
   m_Layer: 5
   m_Name: Emergencystair
   m_TagString: Untagged
@@ -11811,3 +12129,20 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+--- !u!114 &8272225921848486257
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9217765651162816548}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f714533b0ffd1eb41beef89072d831f3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
+  modelPrefab: {fileID: 0}
+  useGhostPlacement: 1
+  spawnDistance: 2
+  groundY: 0
+  closeMenuOnSpawn: 1

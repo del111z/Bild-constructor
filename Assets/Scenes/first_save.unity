@@ -119,6 +119,60 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
+--- !u!1 &37100925
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 37100927}
+  - component: {fileID: 37100926}
+  m_Layer: 0
+  m_Name: GhostPlacing
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &37100926
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 37100925}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e950969bdcb638b4db7a5604a18d37d3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GhostPlacing
+  grid: {fileID: 533957830}
+  appMode: {fileID: 860561544}
+  validMaterial: {fileID: 2100000, guid: f5ccd52dc494e054fbe7d7161dcabe25, type: 2}
+  invalidMaterial: {fileID: 7390553463975553142, guid: 7ab6f3b0fd1a6ba41b2a47766c16613f, type: 3}
+  holdDistance: 2
+  keepPlacing: 0
+  fallbackMaxDistance: 20
+  rayMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+--- !u!4 &37100927
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 37100925}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -2.57107, y: 0, z: 21.09977}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &203844586
 GameObject:
   m_ObjectHideFlags: 0
@@ -837,6 +891,7 @@ MonoBehaviour:
   rayColor: {r: 0.2, g: 0.8, b: 1, a: 0.8}
   rayPitchDegrees: 60
   rayYawDegrees: 0
+  maxDistance: 20
 --- !u!114 &1218242243
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1692,6 +1747,7 @@ MonoBehaviour:
   rayColor: {r: 0.2, g: 0.8, b: 1, a: 0.8}
   rayPitchDegrees: 60
   rayYawDegrees: 0
+  maxDistance: 20
 --- !u!210 &1699611836
 SortingGroup:
   m_ObjectHideFlags: 0
@@ -2166,7 +2222,7 @@ MonoBehaviour:
       m_Interactions: 
       m_SingletonActionBindings: []
       m_Flags: 0
-    m_InputActionReferencePerformed: {fileID: 0}
+    m_InputActionReferencePerformed: {fileID: 3279264004350380116, guid: c348712bda248c246b8c49b3db54643f, type: 3}
     m_InputActionReferenceValue: {fileID: 0}
     m_ObjectReferenceObject: {fileID: 0}
     m_ManualPerformed: 0
@@ -2429,3 +2485,4 @@ SceneRoots:
   - {fileID: 739932580}
   - {fileID: 1991611680}
   - {fileID: 860561545}
+  - {fileID: 37100927}
