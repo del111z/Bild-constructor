@@ -830,7 +830,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &4820758280993064563
 RectTransform:
   m_ObjectHideFlags: 0
@@ -1251,6 +1251,7 @@ GameObject:
   - component: {fileID: 6364639639430338317}
   - component: {fileID: 607618526567173585}
   - component: {fileID: 7466330531279104526}
+  - component: {fileID: 1827846608712150518}
   m_Layer: 5
   m_Name: Overlap
   m_TagString: Untagged
@@ -1273,10 +1274,10 @@ RectTransform:
   - {fileID: 6704372862295108909}
   m_Father: {fileID: 4820758280993064563}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 105, y: -105}
-  m_SizeDelta: {x: 150, y: 150}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &6364639639430338317
 CanvasRenderer:
@@ -1372,6 +1373,22 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+--- !u!114 &1827846608712150518
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 783717156923781995}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f714533b0ffd1eb41beef89072d831f3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
+  modelPrefab: {fileID: 4117421915018476958, guid: 821d799bd4eb00943a894cd362c04a43, type: 3}
+  spawnDistance: 2
+  groundY: 0
+  closeMenuOnSpawn: 1
 --- !u!1 &814787381917092986
 GameObject:
   m_ObjectHideFlags: 0
