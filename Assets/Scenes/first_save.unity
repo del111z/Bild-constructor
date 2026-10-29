@@ -673,7 +673,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BuildGrid
   buildPlane: {fileID: 533957828}
-  gridStep: 0.2
+  gridStep: 0.04
   gridColor: {r: 1, g: 1, b: 1, a: 0.5}
   yOffset: 0.01
   isGridVisible: 1

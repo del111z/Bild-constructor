@@ -4,7 +4,7 @@ using UnityEngine;
 public class BuildGrid : MonoBehaviour
 {
     public Transform buildPlane; 
-    public float gridStep = 0.2f; 
+    public float gridStep = 0.04f; 
     public Color gridColor = new Color(1f, 1f, 1f, 0.5f); 
     public float yOffset = 0.01f; 
     public bool isGridVisible = true;
