@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -23,10 +22,6 @@ public class UI : MonoBehaviour
     [SerializeField] private RectTransform subPanelsContainer;
     [SerializeField] private List<MenuTab> menuTabs = new List<MenuTab>();
 
-    [Header("Цвета текста для клавиатуры")]
-    [SerializeField] private Color normalTextColor = Color.white;
-    [SerializeField] private Color selectedTextColor = new Color(0.5f, 1f, 0.5f, 1f);
-
     private int categoryIndex = 0;
     private int modelIndex = 0;
     private bool isNavigatingModels = false;
@@ -44,8 +39,7 @@ public class UI : MonoBehaviour
 
     private void Update()
     {
-        // X на левом XR-контроллере. Не полагаемся на имя устройства в Input System:
-        // оно отличается между OpenXR/runtime/моделями контроллеров.
+        // 1. Открытие/закрытие по X (VR) или M (ПК)
         UnityEngine.XR.InputDevice leftHand = InputDevices.GetDeviceAtXRNode(XRNode.LeftHand);
         bool leftPrimaryPressed = leftHand.isValid &&
                                   leftHand.TryGetFeatureValue(CommonUsages.primaryButton, out bool xPressed) && xPressed;
@@ -63,7 +57,7 @@ public class UI : MonoBehaviour
 
         if (mainPanelObject == null || !mainPanelObject.activeSelf) return;
 
-        // Стрелки/Enter остаются резервным управлением на ПК.
+        // 2. Управление стрелками для ПК (чтобы можно было переключать панели без лучей)
         if (Keyboard.current != null)
             HandleKeyboardNavigation();
     }
@@ -76,12 +70,6 @@ public class UI : MonoBehaviour
         if (Keyboard.current.downArrowKey.wasPressedThisFrame) MoveVertical(1);
         if (Keyboard.current.leftArrowKey.wasPressedThisFrame) MoveHorizontal(-1);
         if (Keyboard.current.rightArrowKey.wasPressedThisFrame) MoveHorizontal(1);
-
-        // Enter/Space теперь нажимает кнопку, если мы выбрали её клавиатурой
-        if (Keyboard.current.enterKey.wasPressedThisFrame || Keyboard.current.spaceKey.wasPressedThisFrame)
-        {
-            ClickCurrentSelection();
-        }
     }
 
     private void MoveVertical(int direction)
@@ -89,8 +77,6 @@ public class UI : MonoBehaviour
         if (!isNavigatingModels)
         {
             categoryIndex = (categoryIndex + direction + menuTabs.Count) % menuTabs.Count;
-            HighlightCurrentCategory();
-
             if (menuTabs[categoryIndex].button != null)
                 menuTabs[categoryIndex].button.onClick.Invoke();
         }
@@ -99,7 +85,6 @@ public class UI : MonoBehaviour
             if (activePanelButtons.Count > 0)
             {
                 modelIndex = (modelIndex + direction + activePanelButtons.Count) % activePanelButtons.Count;
-                HighlightCurrentModel();
             }
         }
     }
@@ -115,7 +100,6 @@ public class UI : MonoBehaviour
                 {
                     isNavigatingModels = true;
                     modelIndex = 0;
-                    HighlightCurrentModel();
                 }
             }
         }
@@ -124,58 +108,7 @@ public class UI : MonoBehaviour
             if (direction > 0)
             {
                 isNavigatingModels = false;
-                ResetModelsColor();
-                HighlightCurrentCategory();
             }
-        }
-    }
-
-    private void ClickCurrentSelection()
-    {
-        if (!isNavigatingModels)
-        {
-            if (menuTabs[categoryIndex].button != null)
-                menuTabs[categoryIndex].button.onClick.Invoke();
-        }
-        else
-        {
-            if (activePanelButtons.Count > 0 && activePanelButtons[modelIndex] != null)
-                activePanelButtons[modelIndex].onClick.Invoke();
-        }
-    }
-
-    private void HighlightCurrentCategory()
-    {
-        for (int i = 0; i < menuTabs.Count; i++)
-        {
-            if (menuTabs[i].button == null) continue;
-            TMP_Text text = menuTabs[i].button.GetComponentInChildren<TMP_Text>();
-            if (text != null)
-                text.color = (i == categoryIndex && !isNavigatingModels) ? selectedTextColor : normalTextColor;
-        }
-    }
-
-    private void HighlightCurrentModel()
-    {
-        ResetModelsColor();
-        if (activePanelButtons.Count > 0 && modelIndex >= 0 && modelIndex < activePanelButtons.Count)
-        {
-            var btn = activePanelButtons[modelIndex];
-            if (btn != null)
-            {
-                TMP_Text text = btn.GetComponentInChildren<TMP_Text>();
-                if (text != null) text.color = selectedTextColor;
-            }
-        }
-    }
-
-    private void ResetModelsColor()
-    {
-        foreach (var btn in activePanelButtons)
-        {
-            if (btn == null) continue;
-            TMP_Text text = btn.GetComponentInChildren<TMP_Text>();
-            if (text != null) text.color = normalTextColor;
         }
     }
 
@@ -199,14 +132,12 @@ public class UI : MonoBehaviour
         bool isCurrentlyActive = mainPanelObject.activeSelf;
         mainPanelObject.SetActive(!isCurrentlyActive);
 
-        // Если мы ОТКРЫВАЕМ меню — перемещаем его перед игроком
         if (!isCurrentlyActive)
         {
             MoveMenuToPlayer();
         }
         else
         {
-            // Если закрываем — сбрасываем фокус
             if (EventSystem.current != null)
                 EventSystem.current.SetSelectedGameObject(null);
         }
@@ -216,36 +147,28 @@ public class UI : MonoBehaviour
     {
         Camera mainCam = Camera.main;
         if (mainCam == null) return;
-
-        // Находим корневой объект Canvas (родитель панели)
         Transform canvasTransform = mainPanelObject.transform.parent;
         if (canvasTransform == null) return;
 
-        // Берем направление взгляда без наклона
         Vector3 forwardFlat = mainCam.transform.forward;
         forwardFlat.y = 0f;
         if (forwardFlat.sqrMagnitude < 0.0001f) forwardFlat = mainCam.transform.up;
         forwardFlat.Normalize();
 
-        // Расстояние и высота (можно вынести в переменные, если нужно)
         float distance = 2.0f;
         float height = 1.5f;
 
         Vector3 spawnPos = mainCam.transform.position + forwardFlat * distance;
         spawnPos.y = height;
 
-        // Поворачиваем лицом к игроку
         Vector3 lookDir = mainCam.transform.position - spawnPos;
         lookDir.y = 0f;
         Quaternion spawnRot = Quaternion.identity;
         if (lookDir.sqrMagnitude > 0.0001f)
             spawnRot = Quaternion.LookRotation(lookDir.normalized);
 
-        // Применяем позицию и поворот
         canvasTransform.position = spawnPos;
         canvasTransform.rotation = spawnRot;
-
-        // Учитываем наш разворот на 180 градусов, который мы делали в MenuLauncher
         canvasTransform.Rotate(0f, 180f, 0f);
     }
 
@@ -295,7 +218,6 @@ public class UI : MonoBehaviour
                     categoryIndex = i;
                     isNavigatingModels = false;
                     UpdateActivePanelButtons();
-                    HighlightCurrentCategory();
                 }
             }
         }
