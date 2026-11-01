@@ -11218,10 +11218,10 @@ RectTransform:
   - {fileID: 6651862310400008603}
   m_Father: {fileID: 9215529414413807821}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 105, y: -105}
-  m_SizeDelta: {x: 150, y: 150}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &2228431709642789508
 CanvasRenderer:
@@ -11329,7 +11329,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f714533b0ffd1eb41beef89072d831f3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
-  modelPrefab: {fileID: 1557683883886003170, guid: f0f55b446eb536a4299458583944b8c6, type: 3}
+  modelPrefab: {fileID: 5059513626367144768, guid: 565ffc7898a021941b50e7c41809ff33, type: 3}
   useGhostPlacement: 1
   spawnDistance: 2
   groundY: 0
@@ -12368,7 +12368,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &9215529414413807821
 RectTransform:
   m_ObjectHideFlags: 0
