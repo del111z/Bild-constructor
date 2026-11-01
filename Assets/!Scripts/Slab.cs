@@ -9,6 +9,7 @@ using UnityEngine;
  *   У стены должен быть коллайдер
  * положение: верхняя грань плиты на уровне верха стены (плита не выше стены), ребро плиты прижато к боковой грани стены
  * длина плиты всегда равна длине стены: плита растягивается и двигается вслед за стеной
+ * у торца ширина плиты (ось X) равна толщине стены, а длина (ось Z, от стены) не меняется; плита идёт за концом стены
  * пока перекрытие ставится, Slab.IsPlacing == true (другие скрипты могут по нему не реагировать на тот же курок)
  * перекрытие помнит стену, на которой оно было установлено. Если эту стену удаляют — перекрытие удаляется вместе с ней
  */
@@ -67,7 +68,7 @@ public class Slab : MonoBehaviour
     private Vector3 meshSize = Vector3.one;// размер меша при масштабе 1
     private Vector3 meshCenter = Vector3.zero;
     private Transform supportRoot;// стена, на которой стоит плита
-    private float supportSide = 1f;// с какой стороны стены лежит плита: +1 или -1 (вдоль WallBox.Across)
+    private int supportFace;// у какой стороны стены лежит плита: 0 — длинная грань +Across, 1 — длинная грань −Across, 2 — торец +Along, 3 — торец −Along
     private bool hadSupport;// плита уже привязана к стене (чтобы отличить удалённую стену от „стены ещё нет“)
 
 
@@ -195,13 +196,24 @@ public class Slab : MonoBehaviour
             return;
         }
 
-        // плита лежит с той стороны стены, где её поставили
-        float side = Vector3.Dot(slabCenter - wall.Center, wall.Across) >= 0f ? 1f : -1f;
+        // у какой стороны стены лежит плита: на сколько центр плиты «вылез» за каждую пару граней, ту сторону и берём.
+        // Торец выбирается, только если центр плиты правда за концом стены; иначе (в том числе плита на верху стены) — длинная грань
+        Vector3 offset = slabCenter - wall.Center;
+        float along = Vector3.Dot(offset, wall.Along);
+        float across = Vector3.Dot(offset, wall.Across);
+        float overAlong = Mathf.Abs(along) - wall.Length * 0.5f;
+        float overAcross = Mathf.Abs(across) - wall.Thickness * 0.5f;
+
+        int face;
+        if (overAlong > 0f && overAlong > overAcross) face = along >= 0f ? 2 : 3;
+        else face = across >= 0f ? 0 : 1;
+
         supportRoot = best;
-        supportSide = side;
+        supportFace = face;
         hadSupport = true;
         FollowSupport();
-        Debug.Log($"Перекрытие '{name}' привязано к стене '{best.name}'");
+        string[] faceNames = { "длинной грани (+)", "длинной грани (−)", "торцу (+)", "торцу (−)" };
+        Debug.Log($"Перекрытие '{name}' привязано к стене '{best.name}', к {faceNames[face]}");
     }
 
     // Корень стены, которой принадлежит коллайдер: самый верхний родитель, подходящий под IsWallObject.
@@ -248,21 +260,25 @@ public class Slab : MonoBehaviour
         return true;
     }
 
-    // Положение плиты на стене.
-    // Верхняя грань плиты — на уровне верха стены. Ребро плиты прижато к боковой грани стены (плита не заходит в стену).
-    // Длина плиты (ось X) равна длине стены, ширина (ось Z) — поперёк стены в сторону side (+1 или -1)
-    private void GetWallPose(WallBox wall, float side, out Vector3 center, out Quaternion rotation, out Vector3 scale)
+    // Положение плиты у выбранной стороны стены (face: 0/1 — длинные грани, 2/3 — торцы).
+    // Верхняя грань плиты — на уровне верха стены. Ребро плиты прижато к грани стены (плита не заходит в стену).
+    // Ось Z плиты направлена от стены. У длинной грани длина плиты (ось X) равна длине стены.
+    // У торца ширина плиты (ось X) равна толщине стены, а длина (ось Z) не меняется: плита лежит по центру торца и уходит продолжением стены
+    private void GetWallPose(WallBox wall, int face, out Vector3 center, out Quaternion rotation, out Vector3 scale)
     {
         Vector3 size = Vector3.Scale(meshSize, baseScale);// толщина (Y) и ширина (Z) плиты не меняются
-        Vector3 across = wall.Across;
+        bool endFace = face >= 2;
+        float sign = face % 2 == 0 ? 1f : -1f;
+        Vector3 outward = (endFace ? wall.Along : wall.Across) * sign;// от стены наружу
         Vector3 wallCenter = wall.Center;
 
-        float offset = wall.Thickness * 0.5f + size.z * 0.5f;// от оси стены до центра плиты: половина стены + половина плиты
-        center = new Vector3(wallCenter.x, wall.Top - size.y * 0.5f, wallCenter.z) + across * (side * offset);
-        rotation = Quaternion.LookRotation(across, Vector3.up);// ось X плиты идёт вдоль стены
+        float wallHalf = endFace ? wall.Length * 0.5f : wall.Thickness * 0.5f;
+        float offset = wallHalf + size.z * 0.5f;// от оси стены до центра плиты: половина стены + половина плиты
+        center = new Vector3(wallCenter.x, wall.Top - size.y * 0.5f, wallCenter.z) + outward * offset;
+        rotation = Quaternion.LookRotation(outward, Vector3.up);
 
         scale = baseScale;
-        if (meshSize.x > 0.0001f) scale.x = wall.Length / meshSize.x;
+        if (meshSize.x > 0.0001f) scale.x = (endFace ? wall.Thickness : wall.Length) / meshSize.x;// ось X плиты подгоняем под грань, к которой она прижата
     }
 
     // Стену растянули или подвинули — плита идёт за ней: длина равна длине стены, верх плиты на уровне верха стены
@@ -270,7 +286,7 @@ public class Slab : MonoBehaviour
     {
         if (supportRoot == null || !TryGetWallBox(supportRoot, out WallBox wall)) return;
 
-        GetWallPose(wall, supportSide, out Vector3 center, out Quaternion rotation, out Vector3 scale);
+        GetWallPose(wall, supportFace, out Vector3 center, out Quaternion rotation, out Vector3 scale);
         Vector3 position = center - rotation * Vector3.Scale(meshCenter, scale);
         bool same = (position - transform.position).sqrMagnitude < 1e-8f
             && Mathf.Abs(scale.x - transform.localScale.x) < 1e-5f
