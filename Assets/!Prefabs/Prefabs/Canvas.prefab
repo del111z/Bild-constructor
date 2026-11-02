@@ -11097,7 +11097,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f714533b0ffd1eb41beef89072d831f3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
-  modelPrefab: {fileID: 8016282377774785452, guid: 310f67a91d8b95d45a70caaab2dd8dd3, type: 3}
+  modelPrefab: {fileID: 4353365664227171763, guid: 5551452e942fbd049942fdbe9b76272b, type: 3}
   useGhostPlacement: 1
   spawnDistance: 2
   groundY: 0
@@ -11329,7 +11329,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f714533b0ffd1eb41beef89072d831f3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
-  modelPrefab: {fileID: 1557683883886003170, guid: f0f55b446eb536a4299458583944b8c6, type: 3}
+  modelPrefab: {fileID: 5059513626367144768, guid: 565ffc7898a021941b50e7c41809ff33, type: 3}
   useGhostPlacement: 1
   spawnDistance: 2
   groundY: 0
@@ -11909,7 +11909,7 @@ MonoBehaviour:
   m_FallbackScreenDPI: 96
   m_DefaultSpriteDPI: 96
   m_DynamicPixelsPerUnit: 1
-  m_PresetInfoIsWorld: 0
+  m_PresetInfoIsWorld: 1
 --- !u!114 &4341612840926687206
 MonoBehaviour:
   m_ObjectHideFlags: 0
