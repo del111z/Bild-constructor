@@ -63,6 +63,9 @@ public class Slab : MonoBehaviour
     [Tooltip("Насколько далеко от плиты (в метрах) искать стену сразу после установки")]
     public float searchDistance = 0.5f;
 
+    [Tooltip("Плиту можно ставить, только если верх плиты отличается по высоте от верха стены не больше, чем на это число (в метрах)")]
+    public float topZone = 0.3f;
+
 
     private Vector3 baseScale = Vector3.one;// масштаб префаба: длина плиты потом подгоняется под стену, остальное не трогаем
     private Vector3 meshSize = Vector3.one;// размер меша при масштабе 1
@@ -82,6 +85,23 @@ public class Slab : MonoBehaviour
     public Vector3 Size => Vector3.Scale(meshSize, transform.localScale);
     public Transform Support => supportRoot;
 
+    // Для GhostPlacing: можно ли поставить плиту с такими габаритами в этом месте.
+    // Можно, если рядом есть стена из wallPrefab и верх плиты на уровне верха этой стены (в пределах topZone)
+    public bool CanPlaceAt(Bounds slabBounds)
+    {
+        if (wallPrefab == null) return false;
+
+        float slabTop = slabBounds.max.y;
+        slabBounds.Expand(searchDistance * 2f);
+
+        foreach (Collider hit in Physics.OverlapBox(slabBounds.center, slabBounds.extents, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore))
+        {
+            Transform root = FindWallRoot(hit);
+            if (root == null || !TryGetWallBox(root, out WallBox wall)) continue;
+            if (Mathf.Abs(slabTop - wall.Top) <= topZone) return true;
+        }
+        return false;
+    }
 
     // Габариты всех мешей внутри объекта в его собственных осях. Возвращает false, если мешей нет
     public static bool Measure(Transform root, out Vector3 size, out Vector3 center)
