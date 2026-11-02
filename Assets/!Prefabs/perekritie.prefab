@@ -80,10 +80,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8b565646b6480f046ab6d8a3f124ab7d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Slab
-  validMaterial: {fileID: 0}
-  invalidMaterial: {fileID: 0}
-  holdDistance: 3
-  wallPrefab: {fileID: 919132149155446097, guid: a8fb62282f2487f4e964a26652f7868f, type: 3}
+  wallPrefab: {fileID: 1557683883886003170, guid: f0f55b446eb536a4299458583944b8c6, type: 3}
+  searchDistance: 0.5
 --- !u!65 &-7099528703490153705
 BoxCollider:
   m_ObjectHideFlags: 0
