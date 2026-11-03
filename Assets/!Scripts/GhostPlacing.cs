@@ -299,8 +299,39 @@ public class GhostPlacing : MonoBehaviour
                 center.y = origin.y + minY + size.y * 0.5f;
             }
 
+            //bool notUnderFloor = center.y - size.y * 0.5f >= origin.y - 0.01f;
+            //valid = normal.y > -0.5f && notUnderFloor && IsFree(center, size);
+
             bool notUnderFloor = center.y - size.y * 0.5f >= origin.y - 0.01f;
-            valid = normal.y > -0.5f && notUnderFloor && IsFree(center, size);
+            bool baseValid = normal.y > -0.5f && notUnderFloor && IsFree(center, size);
+
+            // Проверяем тип элемента из компонента BuildElement
+            BuildElement currentElement = prefab != null ? prefab.GetComponent<BuildElement>() : null;
+
+            if (currentElement != null && currentElement.type == BuildElementType.Foundation)
+            {
+                // 1. Проверяем, что фундамент строго внутри границ Plane
+                bool isOnPlane = BuildingSnapper.IsInsideBuildPlane(center, size, grid.buildPlane);
+
+                // 2. Проверяем, куда именно попал луч (через Physics.Raycast)
+                bool hitValidSurface = false;
+                if (Physics.Raycast(ray, out RaycastHit hitInfo, maxDistance, rayMask, QueryTriggerInteraction.Ignore))
+                {
+                    // Разрешаем ставить фундамент ТОЛЬКО на объект со слоем "Ground" (наш Plane)
+                    if (hitInfo.collider.gameObject.layer == LayerMask.NameToLayer("Ground"))
+                    {
+                        hitValidSurface = true;
+                    }
+                }
+
+                // Фундамент зелёный только если он на Plane, внутри границ и на правильной поверхности
+                valid = baseValid && isOnPlane && hitValidSurface;
+            }
+            else
+            {
+                // Для остальных моделей (стен и т.д.) пока оставляем базовую проверку
+                valid = baseValid;
+            }
         }
         else
         {
