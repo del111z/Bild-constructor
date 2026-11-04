@@ -165,10 +165,11 @@ public class UI : MonoBehaviour
         forwardFlat.Normalize();
 
         float distance = 2.0f;
-        float height = 1.5f;
 
         Vector3 spawnPos = mainCam.transform.position + forwardFlat * distance;
-        spawnPos.y = height;
+
+        // Берем высоту прямо из позиции камеры (уровень глаз игрока)
+        spawnPos.y = mainCam.transform.position.y;
 
         Vector3 lookDir = mainCam.transform.position - spawnPos;
         lookDir.y = 0f;
