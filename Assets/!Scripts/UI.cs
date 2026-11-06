@@ -22,11 +22,20 @@ public class UI : MonoBehaviour
     [SerializeField] private RectTransform subPanelsContainer;
     [SerializeField] private List<MenuTab> menuTabs = new List<MenuTab>();
 
+    [Header("Дополнительное меню модели")]
+    [SerializeField] private GameObject modelActionPanel;
+
+    [Header("Тексты для отображения размеров")]
+    [SerializeField] private TMPro.TextMeshProUGUI widthText;
+    [SerializeField] private TMPro.TextMeshProUGUI heightText;
+    [SerializeField] private TMPro.TextMeshProUGUI lengthText;
+
     private int categoryIndex = 0;
     private int modelIndex = 0;
     private bool isNavigatingModels = false;
     private List<Button> activePanelButtons = new List<Button>();
     private bool wasLeftMenuButtonPressed;
+    private GameObject currentlySelectedModel;
 
     public static UI Instance { get; private set; }
 
@@ -156,10 +165,11 @@ public class UI : MonoBehaviour
         forwardFlat.Normalize();
 
         float distance = 2.0f;
-        float height = 1.5f;
 
         Vector3 spawnPos = mainCam.transform.position + forwardFlat * distance;
-        spawnPos.y = height;
+
+        // Берем высоту прямо из позиции камеры (уровень глаз игрока)
+        spawnPos.y = mainCam.transform.position.y;
 
         Vector3 lookDir = mainCam.transform.position - spawnPos;
         lookDir.y = 0f;
@@ -222,4 +232,84 @@ public class UI : MonoBehaviour
             }
         }
     }
+
+    // Сохраняем выбранную модель
+    public void SetSelectedModel(GameObject model)
+    {
+        currentlySelectedModel = model;
+        UpdateSizeTexts(); // Сразу показываем текущие размеры при выборе
+    }
+
+    public void OpenModelActionPanel()
+    {
+        if (modelActionPanel != null)
+        {
+            modelActionPanel.SetActive(true);
+        }
+    }
+
+    public void ChangeModelScale(int dimension, float amount)
+    {
+        if (currentlySelectedModel == null) return;
+
+        Vector3 newScale = currentlySelectedModel.transform.localScale;
+
+        if (dimension == 0) newScale.x += amount;
+        else if (dimension == 1) newScale.y += amount;
+        else if (dimension == 2) newScale.z += amount;
+
+        // Ограничиваем минимальный размер, чтобы модель не исчезла
+        newScale.x = Mathf.Max(0.01f, newScale.x);
+        newScale.y = Mathf.Max(0.01f, newScale.y);
+        newScale.z = Mathf.Max(0.01f, newScale.z);
+
+        currentlySelectedModel.transform.localScale = newScale;
+
+        UpdateSizeTexts(); // Обновляем цифры на экране
+    }
+
+    private void UpdateSizeTexts()
+    {
+        if (currentlySelectedModel == null) return;
+
+        Vector3 scale = currentlySelectedModel.transform.localScale;
+
+        if (widthText != null)
+            widthText.text = scale.x.ToString("F2"); // F2 означает 2 знака после запятой
+
+        if (heightText != null)
+            heightText.text = scale.y.ToString("F2");
+
+        if (lengthText != null)
+            lengthText.text = scale.z.ToString("F2");
+    }
+
+    public void IncreaseWidth() { ChangeModelScale(0, 0.1f); }
+    public void DecreaseWidth() { ChangeModelScale(0, -0.1f); }
+
+    public void IncreaseHeight() { ChangeModelScale(1, 0.1f); }
+    public void DecreaseHeight() { ChangeModelScale(1, -0.1f); }
+
+    public void IncreaseLength() { ChangeModelScale(2, 0.1f); }
+    public void DecreaseLength() { ChangeModelScale(2, -0.1f); }
+
+    public void CloseModelActionPanel()
+    {
+        if (modelActionPanel != null)
+        {
+            modelActionPanel.SetActive(false);
+        }
+    }
+
+    // Метод для удаления модели (на будущее, если понадобится)
+    public void DeleteSelectedModel()
+    {
+        if (currentlySelectedModel != null)
+        {
+            Destroy(currentlySelectedModel);
+            currentlySelectedModel = null;
+        }
+    }
+
+    
 }

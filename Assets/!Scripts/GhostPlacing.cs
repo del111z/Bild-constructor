@@ -385,7 +385,16 @@ public class GhostPlacing : MonoBehaviour
     {
         GameObject block = Instantiate(prefab, targetPos, targetRot);
 
-        // Без коллайдера блок нельзя было бы выбрать лучом и он не мешал бы другим блокам
+        // Добавляем наш компонент PlacedBlock, если его нет в префабе
+        PlacedBlock pb = block.GetComponent<PlacedBlock>();
+        if (pb == null)
+        {
+            pb = block.AddComponent<PlacedBlock>();
+            // Инициализируем базовыми параметрами (моделька, дефолтный якорь и т.д.)
+            pb.Init(prefab, true, false, true, 0.5f, null, null);
+        }
+
+        // Без коллайдера блок нельзя выбрать лучом
         if (block.GetComponentInChildren<Collider>() == null)
         {
             BoxCollider box = block.AddComponent<BoxCollider>();

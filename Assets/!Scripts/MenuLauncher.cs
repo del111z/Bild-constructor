@@ -6,11 +6,11 @@ public class MenuLauncher : MonoBehaviour
     [SerializeField] private GameObject canvasPrefab;
 
     [Header("Настройки появления")]
-    [Tooltip("На каком расстоянии перед игроком появится меню (в метрах)")]
+    [Tooltip("На каком расстоянии перед игроком появляется меню (в метрах)")]
     [SerializeField] private float spawnDistance = 2.0f;
 
-    [Tooltip("На какой высоте будет центр меню (1.5 - уровень глаз)")]
-    [SerializeField] private float spawnHeight = 1.5f;
+    [Tooltip("Смещение по высоте относительно глаз (минус — чуть ниже уровня глаз)")]
+    [SerializeField] private float spawnHeightOffset = -0.2f;
 
     [Tooltip("Оставить меню между сценами?")]
     [SerializeField] private bool dontDestroyOnLoad = false;
@@ -39,50 +39,43 @@ public class MenuLauncher : MonoBehaviour
         if (dontDestroyOnLoad)
             DontDestroyOnLoad(spawnedCanvas);
 
-        // 2. Позиционируем меню перед игроком
+        // 2. Позиционируем меню прямо перед глазами игрока (куда бы он ни смотрел)
         Camera mainCam = Camera.main;
         if (mainCam != null)
         {
-            // Берем направление взгляда и выравниваем по горизонтали (чтобы меню не улетало в пол/потолок)
+            // Берем направление взгляда камеры по горизонтали
             Vector3 forwardFlat = mainCam.transform.forward;
             forwardFlat.y = 0f;
-            if (forwardFlat.sqrMagnitude < 0.0001f) forwardFlat = mainCam.transform.up;
+            if (forwardFlat.sqrMagnitude < 0.0001f)
+                forwardFlat = mainCam.transform.up;
             forwardFlat.Normalize();
 
-            // Вычисляем точку перед игроком
+            // Точка перед игроком на заданном расстоянии
             Vector3 spawnPos = mainCam.transform.position + forwardFlat * spawnDistance;
-            spawnPos.y = spawnHeight;
+            spawnPos.y = mainCam.transform.position.y + spawnHeightOffset;
 
-            // Направление от меню К игроку
+            spawnedCanvas.transform.position = spawnPos;
+
+            // Разворачиваем меню строго лицом к камере игрока
             Vector3 lookDir = mainCam.transform.position - spawnPos;
             lookDir.y = 0f;
-
-            Quaternion spawnRot = Quaternion.identity;
             if (lookDir.sqrMagnitude > 0.0001f)
-                spawnRot = Quaternion.LookRotation(lookDir.normalized);
-
-            // Применяем координаты к Canvas
-            spawnedCanvas.transform.position = spawnPos;
-            spawnedCanvas.transform.rotation = spawnRot;
-
-            // ФИНАЛЬНЫЙ РАЗВОРОТ: Поворачиваем на 180 градусов, чтобы Canvas смотрел лицом к игроку,
-            // так как Unity UI иногда спавнится "спиной" в зависимости от ориентации префаба.
-            spawnedCanvas.transform.Rotate(0f, 180f, 0f);
+                spawnedCanvas.transform.rotation = Quaternion.LookRotation(lookDir.normalized, Vector3.up);
         }
         else
         {
             Debug.LogWarning("Камера не найдена! Меню появится в центре сцены.");
-            spawnedCanvas.transform.position = new Vector3(0, spawnHeight, 2);
-            spawnedCanvas.transform.Rotate(0f, 180f, 0f);
+            spawnedCanvas.transform.position = new Vector3(0f, 1.5f, spawnDistance);
         }
 
-        // 3. Назначаем камеру для кликов (чтобы лучи/мышь работали)
+        // 3. Назначаем камеру для UI, чтобы клики и луч работали
         Canvas canvasComp = spawnedCanvas.GetComponent<Canvas>();
         if (canvasComp != null && mainCam != null)
         {
             canvasComp.worldCamera = mainCam;
+            canvasComp.renderMode = RenderMode.WorldSpace;
         }
 
-        Debug.Log("Меню успешно создано перед игроком!");
+        Debug.Log("Меню успешно создано перед лицом игрока!");
     }
 }
