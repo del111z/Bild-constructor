@@ -323,9 +323,26 @@ public class GhostPlacing : MonoBehaviour
                         hitValidSurface = true;
                     }
                 }
-
                 // Фундамент зелёный только если он на Plane, внутри границ и на правильной поверхности
                 valid = baseValid && isOnPlane && hitValidSurface;
+            }
+            else if (currentElement != null && currentElement.type == BuildElementType.Wall)
+            {
+                // Логика для Стены: может крепиться ТОЛЬКО к Foundation или другой Wall через CanAttach
+                bool hitValidParent = false;
+                if (Physics.Raycast(ray, out RaycastHit hitInfo, maxDistance, rayMask, QueryTriggerInteraction.Ignore))
+                {
+                    BuildElement hitElement = hitInfo.collider.GetComponentInParent<BuildElement>();
+                    if (hitElement != null)
+                    {
+                        if (BuildingSnapper.CanAttach(hitElement.type, currentElement.type))
+                        {
+                            hitValidParent = true;
+                        }
+                    }
+                }
+
+                valid = baseValid && hitValidParent;
             }
             else
             {
