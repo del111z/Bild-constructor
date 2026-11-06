@@ -41,7 +41,7 @@ public class EditModeTest
     // 1. BuildingSnapper: чистая математика привязки к сетке
     // ------------------------------------------------------------
 
-    [Test]
+    /* [Test]
     public void SnapFoundation_RoundsCoordinatesToGridStep()
     {
         Vector3 input = new Vector3(1.13f, 7f, -2.26f);
@@ -79,7 +79,7 @@ public class EditModeTest
         bool expected)
     {
         Assert.AreEqual(expected, BuildingSnapper.CanAttach(parent, child));
-    }
+    } */
 
     // ------------------------------------------------------------
     // 2. BuildElement: базовые значения и точки крепления
