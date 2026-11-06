@@ -2,18 +2,6 @@ using UnityEngine;
 
 public static class BuildingSnapper
 {
-    // Привязка фундамента к сетке
-    public static Vector3 SnapFoundation(Vector3 hitPoint, float gridStep)
-    {
-        float x = Mathf.Round(hitPoint.x / gridStep) * gridStep;
-        float z = Mathf.Round(hitPoint.z / gridStep) * gridStep;
-
-        x = Mathf.Round(x * 100f) / 100f;
-        z = Mathf.Round(z * 100f) / 100f;
-
-        return new Vector3(x, 0.01f, z);
-    }
-
     // Правила совместимости элементов (кто к чему может крепиться)
     public static bool CanAttach(BuildElementType parentType, BuildElementType childType)
     {
@@ -30,40 +18,55 @@ public static class BuildingSnapper
         }
     }
 
-    // Поиск ближайшей точки для стены на фундаменте
-    public static bool TrySnapWall(Vector3 hitPoint, float maxDistance, BuildElementType requestedType, out Vector3 snapPosition, out Quaternion snapRotation)
+    // Безопасная привязка фундамента строго на плоскость (Plane)
+    public static bool TrySnapFoundation(Ray ray, float maxDistance, Transform buildPlane, float gridStep, out Vector3 snapPosition)
     {
-        snapPosition = hitPoint;
-        snapRotation = Quaternion.identity;
+        snapPosition = Vector3.zero;
 
-        Collider[] hits = Physics.OverlapSphere(hitPoint, maxDistance);
-        BuildElement closestFoundation = null;
-        float minDist = float.MaxValue;
+        if (buildPlane == null) return false;
 
-        foreach (Collider hit in hits)
+        // Создаем математическую плоскость на основе объекта buildPlane
+        Plane plane = new Plane(buildPlane.up, buildPlane.position);
+
+        // Проверяем, пересекает ли луч эту плоскость
+        if (plane.Raycast(ray, out float enter) && enter <= maxDistance)
         {
-            BuildElement element = hit.GetComponentInParent<BuildElement>();
+            Vector3 hitPoint = ray.GetPoint(enter);
 
-            if (element != null && CanAttach(element.type, requestedType))
-            {
-                // Выбираем правильный массив якорей: для фундамента — wallAnchors, для стены — windowAnchors
-                Transform[] anchors = (element.type == BuildElementType.Foundation) ? element.wallAnchors : element.windowAnchors;
+            // Привязываем координаты к сетке
+            float x = Mathf.Round(hitPoint.x / gridStep) * gridStep;
+            float z = Mathf.Round(hitPoint.z / gridStep) * gridStep;
 
-                foreach (Transform anchor in element.wallAnchors)
-                {
-                    if (anchor == null) continue;
-
-                    float dist = Vector3.Distance(hitPoint, anchor.position);
-                    if (dist < minDist)
-                    {
-                        minDist = dist;
-                        closestFoundation = element;
-                        snapPosition = anchor.position;
-                        snapRotation = anchor.rotation;
-                    }
-                }
-            }
+            // Высота фиксируется по уровню плоскости (с небольшим отдвигом во избежание Z-fighting)
+            snapPosition = new Vector3(x, buildPlane.position.y, z);
+            return true;
         }
-        return closestFoundation != null && minDist < 2f;
+
+        return false;
+    }
+    // Проверка, находится ли фундамент в пределах игровой плоскости (Plane)
+    public static bool IsInsideBuildPlane(Vector3 ghostCenter, Vector3 ghostSize, Transform buildPlane)
+    {
+        if (buildPlane == null) return false;
+
+        // Переводим мировые координаты центра призрака в локальные координаты плоскости
+        Vector3 localPos = buildPlane.InverseTransformPoint(ghostCenter);
+
+        // Стандартный Plane в Unity имеет размер 10х10 юнитов (от -5 до 5 в локальном пространстве)
+        // Учитываем половину размера фундамента, чтобы он не вылезал за края
+        float halfW = ghostSize.x * 0.5f;
+        float halfD = ghostSize.z * 0.5f;
+
+        float minX = -5f + halfW;
+        float maxX = 5f - halfW;
+        float minZ = -5f + halfD;
+        float maxZ = 5f - halfD;
+
+        // Проверяем, находится ли центр в пределах сетки Plane
+        bool insideX = localPos.x >= minX && localPos.x <= maxX;
+        bool insideZ = localPos.z >= minZ && localPos.z <= maxZ;
+
+        return insideX && insideZ;
     }
 }
+
