@@ -71,11 +71,26 @@ public class PlacedBlock : MonoBehaviour
         stretchLimit = Mathf.Clamp(limit, 0f, 0.95f);
         mpb = new MaterialPropertyBlock();
 
+        foreach (Transform child in transform)
+        {
+            if (child.name != "SelectionOutline")
+                Destroy(child.gameObject);
+        }
+
         Copy first = CreateCopy();
         baseScale = first.t.localScale;
         unitBounds = ComputeBounds(first);
         totalSize = unitBounds.size;
         counts = Vector3Int.one;
+
+        // ВАЖНО: Проверяем, есть ли на корневом объекте коллайдер для выбора лучом. 
+        // Если нет — вешаем BoxCollider по габаритам блока.
+        if (GetComponent<Collider>() == null)
+        {
+            BoxCollider bc = gameObject.AddComponent<BoxCollider>();
+            bc.center = unitBounds.center;
+            bc.size = unitBounds.size;
+        }
     }
 
     /// <summary>Оставлено для совместимости: всё готово после Init.</summary>
@@ -307,10 +322,11 @@ public class PlacedBlock : MonoBehaviour
     private void Apply(int[] n, float[] f)
     {
         Vector3 fv = new Vector3(f[0], f[1], f[2]);
-        Vector3 s = Vector3.Scale(unitBounds.size, fv);      // размер одной копии
+        Vector3 s = Vector3.Scale(unitBounds.size, fv);
         Vector3 umin = unitBounds.min;
 
         int total = n[0] * n[1] * n[2];
+
         while (copies.Count < total) CreateCopy();
         while (copies.Count > total)
         {
@@ -319,15 +335,23 @@ public class PlacedBlock : MonoBehaviour
             if (last.t != null) Destroy(last.t.gameObject);
         }
 
+        int index = 0;
         for (int k = 0; k < n[2]; k++)
-        for (int j = 0; j < n[1]; j++)
-        for (int i = 0; i < n[0]; i++)
         {
-            Copy c = copies[i + n[0] * (j + n[1] * k)];
-            c.t.localRotation = Quaternion.identity;
-            c.t.localScale = Vector3.Scale(baseScale, fv);
-            // нижний угол копии (umin умноженный на масштаб) встаёт на свою ячейку
-            c.t.localPosition = umin + new Vector3(i * s.x, j * s.y, k * s.z) - Vector3.Scale(fv, umin);
+            for (int j = 0; j < n[1]; j++)
+            {
+                for (int i = 0; i < n[0]; i++)
+                {
+                    Copy c = copies[index++];
+                    if (c.t != null)
+                    {
+                        c.t.gameObject.SetActive(true);
+                        c.t.localRotation = Quaternion.identity;
+                        c.t.localScale = Vector3.Scale(baseScale, fv);
+                        c.t.localPosition = umin + new Vector3(i * s.x, j * s.y, k * s.z) - Vector3.Scale(fv, umin);
+                    }
+                }
+            }
         }
 
         counts = new Vector3Int(n[0], n[1], n[2]);
