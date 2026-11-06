@@ -31,9 +31,9 @@ public class ResizeHandles : MonoBehaviour
     public float maxHandleRadius = 0.35f;
     [Tooltip("Насколько ручка отодвинута от грани, м.")]
     public float handleOffset = 0.12f;
-    public Color colorX = new Color(1.00f, 0.35f, 0.35f, 1f);
-    public Color colorY = new Color(0.35f, 0.90f, 0.40f, 1f);
-    public Color colorZ = new Color(0.35f, 0.55f, 1.00f, 1f);
+    public Color colorX = new Color(0.05f, 0.15f, 0.40f, 1f);
+    public Color colorY = new Color(0.05f, 0.15f, 0.40f, 1f);
+    public Color colorZ = new Color(0.05f, 0.15f, 0.40f, 1f);
     public Color hoverColor = Color.white;
     public Color activeColor = new Color(1.00f, 0.90f, 0.20f, 1f);
     public Color blockedColor = new Color(1.00f, 0.15f, 0.15f, 1f);
