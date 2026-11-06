@@ -2,24 +2,30 @@ using UnityEngine;
 
 public class MenuLauncher : MonoBehaviour
 {
-    [Header("Перетащите сюда префаб Canvas из папки Prefabs")]
+    [Header("Префаб Canvas меню")]
     [SerializeField] private GameObject canvasPrefab;
 
-    [Header("Настройки появления")]
-    [Tooltip("На каком расстоянии перед игроком появится меню (в метрах)")]
+    [Header("Настройки появления и следования")]
+    [Tooltip("На каком расстоянии перед игроком следует меню (в метрах)")]
     [SerializeField] private float spawnDistance = 2.0f;
 
-    [Tooltip("На какой высоте будет центр меню (1.5 - уровень глаз)")]
-    [SerializeField] private float spawnHeight = 1.5f;
+    [Tooltip("Скорость следования за игроком (больше — резче)")]
+    [SerializeField] private float followSpeed = 12f;
 
     [Tooltip("Оставить меню между сценами?")]
     [SerializeField] private bool dontDestroyOnLoad = false;
 
+    private GameObject spawnedCanvas;
+    private Transform head;
+    private float yaw;
+    private float heightOffset;
+    private bool isDragging = false;
+    private float grabOffsetY;
+    private float grabDistance;
     private static bool _spawned = false;
 
     private void Awake()
     {
-        // Защита от двойного спавна при перезагрузке сцены
         if (_spawned)
         {
             Destroy(gameObject);
@@ -29,60 +35,81 @@ public class MenuLauncher : MonoBehaviour
 
         if (canvasPrefab == null)
         {
-            Debug.LogError("Скрипт MenuLauncher пустой! Перетащите префаб Canvas в инспекторе.");
+            Debug.LogError("MenuLauncher пустой! Перетащите префаб Canvas в инспекторе.");
             return;
         }
 
-        // 1. Создаем меню
-        GameObject spawnedCanvas = Instantiate(canvasPrefab);
+        // 1. Создаем меню в мире
+        spawnedCanvas = Instantiate(canvasPrefab);
 
         if (dontDestroyOnLoad)
             DontDestroyOnLoad(spawnedCanvas);
 
-        // 2. Позиционируем меню перед игроком
+        // Назначаем камеру для UI, если она есть
         Camera mainCam = Camera.main;
-        if (mainCam != null)
-        {
-            // Берем направление взгляда и выравниваем по горизонтали (чтобы меню не улетало в пол/потолок)
-            Vector3 forwardFlat = mainCam.transform.forward;
-            forwardFlat.y = 0f;
-            if (forwardFlat.sqrMagnitude < 0.0001f) forwardFlat = mainCam.transform.up;
-            forwardFlat.Normalize();
-
-            // Вычисляем точку перед игроком
-            Vector3 spawnPos = mainCam.transform.position + forwardFlat * spawnDistance;
-            spawnPos.y = spawnHeight;
-
-            // Направление от меню К игроку
-            Vector3 lookDir = mainCam.transform.position - spawnPos;
-            lookDir.y = 0f;
-
-            Quaternion spawnRot = Quaternion.identity;
-            if (lookDir.sqrMagnitude > 0.0001f)
-                spawnRot = Quaternion.LookRotation(lookDir.normalized);
-
-            // Применяем координаты к Canvas
-            spawnedCanvas.transform.position = spawnPos;
-            spawnedCanvas.transform.rotation = spawnRot;
-
-            // ФИНАЛЬНЫЙ РАЗВОРОТ: Поворачиваем на 180 градусов, чтобы Canvas смотрел лицом к игроку,
-            // так как Unity UI иногда спавнится "спиной" в зависимости от ориентации префаба.
-            spawnedCanvas.transform.Rotate(0f, 180f, 0f);
-        }
-        else
-        {
-            Debug.LogWarning("Камера не найдена! Меню появится в центре сцены.");
-            spawnedCanvas.transform.position = new Vector3(0, spawnHeight, 2);
-            spawnedCanvas.transform.Rotate(0f, 180f, 0f);
-        }
-
-        // 3. Назначаем камеру для кликов (чтобы лучи/мышь работали)
         Canvas canvasComp = spawnedCanvas.GetComponent<Canvas>();
         if (canvasComp != null && mainCam != null)
         {
             canvasComp.worldCamera = mainCam;
         }
 
-        Debug.Log("Меню успешно создано перед игроком!");
+        // Начальная позиция перед лицом
+        if (mainCam != null)
+        {
+            head = mainCam.transform;
+            Vector3 forwardFlat = head.forward;
+            forwardFlat.y = 0f;
+            if (forwardFlat.sqrMagnitude < 0.0001f) forwardFlat = head.up;
+            forwardFlat.Normalize();
+
+            yaw = Mathf.Atan2(forwardFlat.x, forwardFlat.z) * Mathf.Rad2Deg;
+            heightOffset = -0.2f; // Чуть ниже уровня глаз
+        }
+    }
+
+    private void LateUpdate()
+    {
+        if (spawnedCanvas == null) return;
+        if (head == null && Camera.main != null) head = Camera.main.transform;
+        if (head == null) return;
+
+        // Плавное следование за игроком (как в нашем Mainmenu)
+        Vector3 hp = head.position;
+        Vector3 dir = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
+        Vector3 target = new Vector3(hp.x, hp.y + heightOffset, hp.z) + dir * spawnDistance;
+
+        if (isDragging)
+        {
+            spawnedCanvas.transform.position = target;
+        }
+        else
+        {
+            spawnedCanvas.transform.position = Vector3.Lerp(
+                spawnedCanvas.transform.position,
+                target,
+                1f - Mathf.Exp(-followSpeed * Time.deltaTime)
+            );
+        }
+
+        // Поворот лицом к игроку
+        Vector3 away = spawnedCanvas.transform.position - new Vector3(hp.x, spawnedCanvas.transform.position.y, hp.z);
+        if (away.sqrMagnitude > 0.0001f)
+        {
+            spawnedCanvas.transform.rotation = Quaternion.LookRotation(away, Vector3.up);
+        }
+    }
+
+    // Методы для захвата ручки (перетаскивания меню мышкой или VR-лучом)
+    public void StartDragging(float distance, float hitY)
+    {
+        isDragging = true;
+        grabDistance = distance;
+        if (head != null)
+            grabOffsetY = spawnedCanvas.transform.position.y - hitY;
+    }
+
+    public void StopDragging()
+    {
+        isDragging = false;
     }
 }

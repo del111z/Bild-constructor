@@ -6,6 +6,7 @@ using UnityEngine.XR.Interaction.Toolkit.Interactables;
 public class PlacedModelInteractor : MonoBehaviour
 {
     private XRSimpleInteractable interactable;
+    private Blockselector selector;
 
     private void Awake()
     {
@@ -13,16 +14,33 @@ public class PlacedModelInteractor : MonoBehaviour
         if (interactable == null)
             interactable = gameObject.AddComponent<XRSimpleInteractable>();
 
+        // При клике выделяем объект через наш Blockselector
         interactable.selectEntered.AddListener(OnModelClicked);
+    }
+
+    private void Start()
+    {
+        selector = FindFirstObjectByType<Blockselector>();
     }
 
     private void OnModelClicked(SelectEnterEventArgs args)
     {
+        // 1. Выбираем объект в нашем селекторе (появится рамка)
+        if (selector != null)
+        {
+            // Убедись, что на самом объекте есть или добавлен компонент PlacedBlock, 
+            // либо передаем текущий GameObject.
+            PlacedBlock pb = GetComponent<PlacedBlock>();
+            if (pb != null)
+            {
+                selector.Select(pb);
+            }
+        }
+
+        // 2. Старый функционал команды (если нужно открывать их доп. меню при клике)
         if (UI.Instance != null)
         {
-            // Запоминаем, какую модель мы сейчас выбрали (этот объект)
             UI.Instance.SetSelectedModel(this.gameObject);
-            // И открываем доп. меню
             UI.Instance.OpenModelActionPanel();
         }
     }
