@@ -10,34 +10,35 @@ public class PlacedModelInteractor : MonoBehaviour
 
     private void Awake()
     {
+        // 1. Настраиваем XR для кликов
         interactable = GetComponent<XRSimpleInteractable>();
         if (interactable == null)
             interactable = gameObject.AddComponent<XRSimpleInteractable>();
 
-        // При клике выделяем объект через наш Blockselector
         interactable.selectEntered.AddListener(OnModelClicked);
     }
 
     private void Start()
     {
+        // Ищем менеджер выделения на сцене
         selector = FindFirstObjectByType<Blockselector>();
     }
 
     private void OnModelClicked(SelectEnterEventArgs args)
     {
-        // 1. Выбираем объект в нашем селекторе (появится рамка)
+        Debug.Log("Клик по модели сработал!");
+
+        // 1. ВЫДЕЛЕНИЕ: Вызываем метод сокомандника
         if (selector != null)
         {
-            // Убедись, что на самом объекте есть или добавлен компонент PlacedBlock, 
-            // либо передаем текущий GameObject.
             PlacedBlock pb = GetComponent<PlacedBlock>();
             if (pb != null)
             {
-                selector.Select(pb);
+                selector.Select(pb); // Появится рамка (как в его системе)
             }
         }
 
-        // 2. Старый функционал команды (если нужно открывать их доп. меню при клике)
+        // 2. МЕНЮ: Открываем твое доп. меню
         if (UI.Instance != null)
         {
             UI.Instance.SetSelectedModel(this.gameObject);

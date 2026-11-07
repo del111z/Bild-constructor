@@ -30,6 +30,11 @@ public class UI : MonoBehaviour
     [SerializeField] private TMPro.TextMeshProUGUI heightText;
     [SerializeField] private TMPro.TextMeshProUGUI lengthText;
 
+    [Header("Чекбоксы для умножения")]
+    [SerializeField] private UnityEngine.UI.Toggle toggleWidth;
+    [SerializeField] private UnityEngine.UI.Toggle toggleHeight;
+    [SerializeField] private UnityEngine.UI.Toggle toggleLength;
+
     private int categoryIndex = 0;
     private int modelIndex = 0;
     private bool isNavigatingModels = false;
@@ -233,11 +238,21 @@ public class UI : MonoBehaviour
         }
     }
 
-    // Сохраняем выбранную модель
     public void SetSelectedModel(GameObject model)
     {
         currentlySelectedModel = model;
-        UpdateSizeTexts(); // Сразу показываем текущие размеры при выборе
+
+        // Синхронизируем чекбоксы с реальными настройками модели
+        PlacedBlock block = GetSelectedBlock();
+        if (block != null)
+        {
+            // SetIsOnWithoutNotify обновляет галочку, но НЕ вызывает событие OnValueChanged
+            if (toggleWidth != null) toggleWidth.SetIsOnWithoutNotify(block.GetTile(0));
+            if (toggleHeight != null) toggleHeight.SetIsOnWithoutNotify(block.GetTile(1));
+            if (toggleLength != null) toggleLength.SetIsOnWithoutNotify(block.GetTile(2));
+        }
+
+        UpdateSizeTexts();
     }
 
     public void OpenModelActionPanel()
@@ -248,50 +263,45 @@ public class UI : MonoBehaviour
         }
     }
 
-    public void ChangeModelScale(int dimension, float amount)
+    // --- НОВАЯ ЛОГИКА РАЗМЕРОВ ---
+
+    // Вспомогательный метод для получения компонента PlacedBlock у выбранной модели
+    private PlacedBlock GetSelectedBlock()
     {
-        if (currentlySelectedModel == null) return;
-
-        Vector3 newScale = currentlySelectedModel.transform.localScale;
-
-        if (dimension == 0) newScale.x += amount;
-        else if (dimension == 1) newScale.y += amount;
-        else if (dimension == 2) newScale.z += amount;
-
-        // Ограничиваем минимальный размер, чтобы модель не исчезла
-        newScale.x = Mathf.Max(0.01f, newScale.x);
-        newScale.y = Mathf.Max(0.01f, newScale.y);
-        newScale.z = Mathf.Max(0.01f, newScale.z);
-
-        currentlySelectedModel.transform.localScale = newScale;
-
-        UpdateSizeTexts(); // Обновляем цифры на экране
+        if (currentlySelectedModel == null) return null;
+        return currentlySelectedModel.GetComponent<PlacedBlock>();
     }
 
-    private void UpdateSizeTexts()
+    public void IncreaseWidth() { ChangeSizeByAxis(0, 0.1f); }
+    public void DecreaseWidth() { ChangeSizeByAxis(0, -0.1f); }
+    public void IncreaseHeight() { ChangeSizeByAxis(1, 0.1f); }
+    public void DecreaseHeight() { ChangeSizeByAxis(1, -0.1f); }
+    public void IncreaseLength() { ChangeSizeByAxis(2, 0.1f); }
+    public void DecreaseLength() { ChangeSizeByAxis(2, -0.1f); }
+
+    private void ChangeSizeByAxis(int axis, float amount)
     {
-        if (currentlySelectedModel == null) return;
+        PlacedBlock block = GetSelectedBlock();
+        if (block == null)
+        {
+            Debug.LogWarning("На выбранной модели нет компонента PlacedBlock!");
+            return;
+        }
 
-        Vector3 scale = currentlySelectedModel.transform.localScale;
+        Vector3 currentSize = block.GetSize();
+        currentSize[axis] += amount;
 
-        if (widthText != null)
-            widthText.text = scale.x.ToString("F2"); // F2 означает 2 знака после запятой
+        // ИСПРАВЛЕНО: ResizeResult вместо ResizableResult
+        ResizeResult result = block.SetSize(currentSize);
 
-        if (heightText != null)
-            heightText.text = scale.y.ToString("F2");
+        if (result == ResizeResult.TooBig)
+            Debug.Log("Слишком большой размер!");
+        else if (result == ResizeResult.Blocked)
+            Debug.Log("Мешают соседние блоки!");
 
-        if (lengthText != null)
-            lengthText.text = scale.z.ToString("F2");
+        UpdateSizeTexts();
     }
 
-    public void IncreaseWidth() { ChangeModelScale(0, 0.1f); }
-    public void DecreaseWidth() { ChangeModelScale(0, -0.1f); }
-
-    public void IncreaseHeight() { ChangeModelScale(1, 0.1f); }
-    public void DecreaseHeight() { ChangeModelScale(1, -0.1f); }
-
-    public void IncreaseLength() { ChangeModelScale(2, 0.1f); }
-    public void DecreaseLength() { ChangeModelScale(2, -0.1f); }
 
     public void CloseModelActionPanel()
     {
@@ -299,17 +309,77 @@ public class UI : MonoBehaviour
         {
             modelActionPanel.SetActive(false);
         }
+
+        // Выключаем контур у выбранной модели
+        if (currentlySelectedModel != null)
+        {
+            Outline outline = currentlySelectedModel.GetComponent<Outline>();
+            if (outline == null)
+                outline = currentlySelectedModel.GetComponentInChildren<Outline>();
+
+            if (outline != null)
+                outline.enabled = false;
+        }
+    }
+
+    private void UpdateSizeTexts()
+    {
+        PlacedBlock block = GetSelectedBlock();
+        if (block == null) return;
+
+        Vector3 size = block.GetSize();
+
+        if (widthText != null) widthText.text = size.x.ToString("F2");
+        if (heightText != null) heightText.text = size.y.ToString("F2");
+        if (lengthText != null) lengthText.text = size.z.ToString("F2");
     }
 
     // Метод для удаления модели (на будущее, если понадобится)
+    // Метод для удаления модели
     public void DeleteSelectedModel()
     {
         if (currentlySelectedModel != null)
         {
+            // Если у модели есть скрипт сокомандника, лучше удалять через него (если там есть логика очистки)
+            // Но если такого метода нет, просто уничтожаем объект:
             Destroy(currentlySelectedModel);
+
             currentlySelectedModel = null;
+
+            // Автоматически закрываем меню после удаления
+            CloseModelActionPanel();
         }
     }
 
-    
+    // Эти методы вызовутся при нажатии на галочки
+    public void OnWidthToggleChanged(bool isOn) { SetTileAxis(0, isOn); }
+    public void OnHeightToggleChanged(bool isOn) { SetTileAxis(1, isOn); }
+    public void OnLengthToggleChanged(bool isOn) { SetTileAxis(2, isOn); }
+
+    private void SetTileAxis(int axis, bool isOn)
+    {
+        Debug.Log($"Галочка нажата! Ось: {axis}, Включено: {isOn}"); // <--- Добавь эту строку
+
+        PlacedBlock block = GetSelectedBlock();
+        if (block != null)
+        {
+            block.SetTile(axis, isOn);
+            UpdateSizeTexts();
+        }
+        else
+        {
+            Debug.LogWarning("Модель не выбрана или у неё нет PlacedBlock!");
+        }
+    }
+
+    public void MirrorSelectedModel()
+    {
+        PlacedBlock block = GetSelectedBlock();
+        if (block != null)
+        {
+            block.ToggleMirrored();
+        }
+    }
+
+
 }
