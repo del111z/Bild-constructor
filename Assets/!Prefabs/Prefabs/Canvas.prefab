@@ -1211,7 +1211,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.5938057, g: 0.76532584, b: 0.9056604, a: 0.72156864}
+  m_Color: {r: 0.5938057, g: 0.76532584, b: 0.9056604, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -10401,7 +10401,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.040005345, g: 0.17987494, b: 0.2924528, a: 0.392}
+  m_Color: {r: 0.040005345, g: 0.17987494, b: 0.2924528, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -12732,7 +12732,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b98a0c5ba40fc974492856ef05827702, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PreviewData
-  previewImage: {fileID: 0}
+  previewImage: {fileID: 21300000, guid: 983beafe508df2e4f9d2a8a73df0b946, type: 3}
   description: "\u0421\u043A\u0432\u043E\u0440\u0435\u0447\u043D\u0438\u043A.\n\u041C\u043E\u0436\u043D\u043E
     \u0441\u0442\u0430\u0432\u0438\u0442\u044C \u043D\u0430 \u0441\u0442\u0435\u043D\u0443."
   previewUI: {fileID: 2796861346156599826}
@@ -14699,7 +14699,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b98a0c5ba40fc974492856ef05827702, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PreviewData
-  previewImage: {fileID: 0}
+  previewImage: {fileID: 21300000, guid: 19a3c1259a70d044a858839bdf5c3f82, type: 3}
   description: "\u041F\u043E\u0447\u0442\u043E\u0432\u044B\u0439 \u044F\u0449\u0438\u043A.
     \n\u041C\u043E\u0436\u043D\u043E \u0441\u0442\u0430\u0432\u0438\u0442\u044C \u043D\u0430
     \u0441\u0442\u0435\u043D\u0443"
