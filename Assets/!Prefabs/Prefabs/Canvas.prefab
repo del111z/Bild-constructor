@@ -3040,7 +3040,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b98a0c5ba40fc974492856ef05827702, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PreviewData
-  previewImage: {fileID: 0}
+  previewImage: {fileID: 21300000, guid: 53b886bbe30c80e49b186ffe52748703, type: 3}
   description: "\u041E\u0442\u043A\u0440\u044B\u0442\u044B\u0439 \u0431\u043E\u043B\u043A\u043E\u043D"
   previewUI: {fileID: 2796861346156599826}
 --- !u!1 &1466450204791459655
@@ -6812,7 +6812,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b98a0c5ba40fc974492856ef05827702, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PreviewData
-  previewImage: {fileID: 0}
+  previewImage: {fileID: 21300000, guid: 96f05dc802e8bd14ba0936155df533d0, type: 3}
   description: "\u0417\u0430\u043A\u0440\u044B\u0442\u044B\u0439 \u0431\u043E\u043B\u043A\u043E\u043D"
   previewUI: {fileID: 2796861346156599826}
 --- !u!1 &3736949594248827745
