@@ -344,24 +344,6 @@ public class GhostPlacing : MonoBehaviour
 
                 valid = baseValid && hitValidParent;
             }
-            else if (currentElement != null && currentElement.type == BuildElementType.Wall)
-            {
-                // Логика для Стены: может крепиться ТОЛЬКО к Foundation или другой Wall через CanAttach
-                bool hitValidParent = false;
-                if (Physics.Raycast(ray, out RaycastHit hitInfo, maxDistance, rayMask, QueryTriggerInteraction.Ignore))
-                {
-                    BuildElement hitElement = hitInfo.collider.GetComponentInParent<BuildElement>();
-                    if (hitElement != null)
-                    {
-                        if (BuildingSnapper.CanAttach(hitElement.type, currentElement.type))
-                        {
-                            hitValidParent = true;
-                        }
-                    }
-                }
-
-                valid = baseValid && hitValidParent;
-            }
             else if (currentElement != null && currentElement.type == BuildElementType.Window)
             {
                 // Логика для Окна: может крепиться ТОЛЬКО к Wall через CanAttach

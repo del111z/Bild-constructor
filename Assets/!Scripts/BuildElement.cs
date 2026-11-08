@@ -20,4 +20,7 @@ public class BuildElement : MonoBehaviour
 
     [Tooltip("Для стены: куда ставить окна и балконы (дочерние объекты)")]
     public Transform[] windowAnchors;
+
+    [Tooltip("Для стены: верхние якоря для привязки перекрытий (Overlap)")]
+    public Transform[] topOverlapAnchors;
 }
