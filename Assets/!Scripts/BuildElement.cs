@@ -4,7 +4,8 @@ public enum BuildElementType
     Foundation, // Фундамент
     Wall,       // Стена
     Window,     // Окно
-    Balcony     // Балкон
+    Balcony,     // Балкон
+    Overlap     // Перекрытие
 }
 
 

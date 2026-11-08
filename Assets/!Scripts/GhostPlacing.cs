@@ -299,8 +299,110 @@ public class GhostPlacing : MonoBehaviour
                 center.y = origin.y + minY + size.y * 0.5f;
             }
 
+            //bool notUnderFloor = center.y - size.y * 0.5f >= origin.y - 0.01f;
+            //valid = normal.y > -0.5f && notUnderFloor && IsFree(center, size);
+
             bool notUnderFloor = center.y - size.y * 0.5f >= origin.y - 0.01f;
-            valid = normal.y > -0.5f && notUnderFloor && IsFree(center, size);
+            bool baseValid = normal.y > -0.5f && notUnderFloor && IsFree(center, size);
+
+            // Проверяем тип элемента из компонента BuildElement
+            BuildElement currentElement = prefab != null ? prefab.GetComponent<BuildElement>() : null;
+
+            if (currentElement != null && currentElement.type == BuildElementType.Foundation)
+            {
+                // 1. Проверяем, что фундамент строго внутри границ Plane
+                bool isOnPlane = BuildingSnapper.IsInsideBuildPlane(center, size, grid.buildPlane);
+
+                // 2. Проверяем, куда именно попал луч (через Physics.Raycast)
+                bool hitValidSurface = false;
+                if (Physics.Raycast(ray, out RaycastHit hitInfo, maxDistance, rayMask, QueryTriggerInteraction.Ignore))
+                {
+                    // Разрешаем ставить фундамент ТОЛЬКО на объект со слоем "Ground" (наш Plane)
+                    if (hitInfo.collider.gameObject.layer == LayerMask.NameToLayer("Ground"))
+                    {
+                        hitValidSurface = true;
+                    }
+                }
+                // Фундамент зелёный только если он на Plane, внутри границ и на правильной поверхности
+                valid = baseValid && isOnPlane && hitValidSurface;
+            }
+            else if (currentElement != null && currentElement.type == BuildElementType.Wall)
+            {
+                // Логика для Стены: может крепиться ТОЛЬКО к Foundation или другой Wall через CanAttach
+                bool hitValidParent = false;
+                if (Physics.Raycast(ray, out RaycastHit hitInfo, maxDistance, rayMask, QueryTriggerInteraction.Ignore))
+                {
+                    BuildElement hitElement = hitInfo.collider.GetComponentInParent<BuildElement>();
+                    if (hitElement != null)
+                    {
+                        if (BuildingSnapper.CanAttach(hitElement.type, currentElement.type))
+                        {
+                            hitValidParent = true;
+                        }
+                    }
+                }
+
+                valid = baseValid && hitValidParent;
+            }
+            else if (currentElement != null && currentElement.type == BuildElementType.Wall)
+            {
+                // Логика для Стены: может крепиться ТОЛЬКО к Foundation или другой Wall через CanAttach
+                bool hitValidParent = false;
+                if (Physics.Raycast(ray, out RaycastHit hitInfo, maxDistance, rayMask, QueryTriggerInteraction.Ignore))
+                {
+                    BuildElement hitElement = hitInfo.collider.GetComponentInParent<BuildElement>();
+                    if (hitElement != null)
+                    {
+                        if (BuildingSnapper.CanAttach(hitElement.type, currentElement.type))
+                        {
+                            hitValidParent = true;
+                        }
+                    }
+                }
+
+                valid = baseValid && hitValidParent;
+            }
+            else if (currentElement != null && currentElement.type == BuildElementType.Window)
+            {
+                // Логика для Окна: может крепиться ТОЛЬКО к Wall через CanAttach
+                bool hitValidParent = false;
+                if (Physics.Raycast(ray, out RaycastHit hitInfo, maxDistance, rayMask, QueryTriggerInteraction.Ignore))
+                {
+                    BuildElement hitElement = hitInfo.collider.GetComponentInParent<BuildElement>();
+                    if (hitElement != null)
+                    {
+                        if (BuildingSnapper.CanAttach(hitElement.type, currentElement.type))
+                        {
+                            hitValidParent = true;
+                        }
+                    }
+                }
+
+                valid = baseValid && hitValidParent;
+            }
+            else if (currentElement != null && currentElement.type == BuildElementType.Overlap)
+            {
+                // Логика для Перекрытия (Overlab): может крепиться ТОЛЬКО к Wall через CanAttach
+                bool hitValidParent = false;
+                if (Physics.Raycast(ray, out RaycastHit hitInfo, maxDistance, rayMask, QueryTriggerInteraction.Ignore))
+                {
+                    BuildElement hitElement = hitInfo.collider.GetComponentInParent<BuildElement>();
+                    if (hitElement != null)
+                    {
+                        if (BuildingSnapper.CanAttach(hitElement.type, currentElement.type))
+                        {
+                            hitValidParent = true;
+                        }
+                    }
+                }
+
+                valid = baseValid && hitValidParent;
+            }
+            else
+            {
+                // Для остальных моделей (стен и т.д.) пока оставляем базовую проверку
+                valid = baseValid;
+            }
         }
         else
         {

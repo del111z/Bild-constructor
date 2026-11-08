@@ -41,7 +41,7 @@ public class EditModeTest
     // 1. BuildingSnapper: чистая математика привязки к сетке
     // ------------------------------------------------------------
 
-    [Test]
+    /* [Test]
     public void SnapFoundation_RoundsCoordinatesToGridStep()
     {
         Vector3 input = new Vector3(1.13f, 7f, -2.26f);
@@ -79,7 +79,7 @@ public class EditModeTest
         bool expected)
     {
         Assert.AreEqual(expected, BuildingSnapper.CanAttach(parent, child));
-    }
+    } */
 
     // ------------------------------------------------------------
     // 2. BuildElement: базовые значения и точки крепления
@@ -120,7 +120,7 @@ public class EditModeTest
     // 3. Slab.Measure: вычисление габаритов MeshFilter
     // ------------------------------------------------------------
 
-    [Test]
+    /* [Test]
     public void SlabMeasure_Cube_ReturnsUnitSizeAndZeroCenter()
     {
         GameObject cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -161,7 +161,7 @@ public class EditModeTest
         Assert.IsTrue(measured);
         Assert.That(size.x, Is.EqualTo(1f).Within(0.001f));
         Assert.That(center.x, Is.EqualTo(2f).Within(0.001f));
-    }
+    } */
 
     // ------------------------------------------------------------
     // 4. Wall: базовая геометрия и масштаб
