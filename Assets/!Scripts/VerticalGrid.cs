@@ -10,6 +10,9 @@ public class VerticalGrid : MonoBehaviour
     [Tooltip("Сдвиг сетки от стены, чтобы не было мерцания (Z-fighting)")]
     public float offsetZ = 0.01f;
 
+    [Header("Состояние")]
+    [SerializeField] private bool isGridVisible = false;
+
     private Mesh gridMesh;
     private Material gridMaterial;
 
@@ -28,6 +31,18 @@ public class VerticalGrid : MonoBehaviour
         RebuildGrid();
     }
 
+    // Метод, с помощью которого BuildingManager будет включать и выключать сетку
+    public void SetGridActive(bool active)
+    {
+        isGridVisible = active;
+
+        // Если сетку включили, можно принудительно обновить её под текущие размеры стены
+        if (active)
+        {
+            RebuildGrid();
+        }
+    }
+
     // Метод для перестроения сетки под размеры стены
     public void RebuildGrid()
     {
@@ -37,6 +52,7 @@ public class VerticalGrid : MonoBehaviour
         BoxCollider col = GetComponent<BoxCollider>();
         float width = 2f; // Значения по умолчанию, если нет коллайдера
         float height = 2.4f;
+        Vector3 centerOffset = Vector3.zero;
 
         if (col != null)
         {
@@ -44,6 +60,8 @@ public class VerticalGrid : MonoBehaviour
             // Умножаем на масштаб, чтобы сетка тянулась вместе со стеной
             width = col.size.x * transform.localScale.x;
             height = col.size.y * transform.localScale.y;
+            // Учитываем смещение коллайдера, если оно задано в инспекторе
+            centerOffset = col.center;
         }
 
         float halfW = width / 2f;
@@ -90,7 +108,7 @@ public class VerticalGrid : MonoBehaviour
         if (gridMesh != null && gridMaterial != null)
         {
             // Рисуем сетку в локальных координатах стены (чтобы она повторяла её поворот)
-            Matrix4x4 matrix = transform.localToWorldMatrix * Matrix4x4.Translate(new Vector3(0, 0, -offsetZ));
+            Matrix4x4 matrix = transform.localToWorldMatrix * Matrix4x4.Translate(new Vector3(0, 0, offsetZ)); // попробуй с плюсом или минусом
             Graphics.DrawMesh(gridMesh, matrix, gridMaterial, 0);
         }
     }

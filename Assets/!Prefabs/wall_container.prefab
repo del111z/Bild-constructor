@@ -123,6 +123,7 @@ GameObject:
   - component: {fileID: 7088033733243965399}
   - component: {fileID: 4801669580264695936}
   - component: {fileID: 2126946685526869390}
+  - component: {fileID: 2902438024618591090}
   m_Layer: 0
   m_Name: wall_container
   m_TagString: Untagged
@@ -236,3 +237,19 @@ MonoBehaviour:
   wallAnchors: []
   windowAnchors: []
   topOverlapAnchors: []
+--- !u!114 &2902438024618591090
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5059513626367144768}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f3bd9be491f8794096ed3dfac3a1282, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::VerticalGrid
+  gridStep: 0.2
+  gridColor: {r: 1, g: 1, b: 1, a: 0.5}
+  offsetZ: 0.01
+  isGridVisible: 0
