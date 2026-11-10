@@ -55,6 +55,45 @@ public class Cornice : MonoBehaviour
         }
     }
 
+    [Header("Поиск стены")]
+    [Tooltip("Префаб стены. Стеной считается только объект, созданный из этого префаба (его имя начинается с имени префаба, например 'Имя(Clone)')")]
+    public GameObject wallPrefab;
+
+    [Tooltip("Насколько далеко от точки прицеливания (в метрах) искать стену")]
+    public float searchDistance = 0.5f;
+
+    [Tooltip("Целиться нужно в верх стены: точка прицеливания по высоте не дальше этого числа (в метрах) от верха стены")]
+    public float topZone = 0.3f;
+
+    [Tooltip("Карниз ставится только у конца стены: точка прицеливания не дальше этого числа (в метрах) от конца стены. Посередине стены карниз не ставится")]
+    public float endZone = 0.5f;
+
+    [Header("Модель")]
+    [Tooltip("Какой стороной карниз прижимается к стене. Выключено: задняя сторона — в сторону минуса глубинной оси модели (лицевая — плюса). " +
+             "Если карниз ставится лицом к стене (спиной наружу) — включите")]
+    public bool backIsPositive = false;
+
+
+    private bool measured;
+    private Vector3 baseScale = Vector3.one;// масштаб префаба
+    private Vector3 meshSize = Vector3.one;// размер меша при масштабе 1 (в осях контейнера)
+    private Vector3 meshCenter = Vector3.zero;
+    private int lengthAxis;// ось контейнера, вдоль которой карниз длинный: 0 — X, 2 — Z
+    private int depthAxis;// ось контейнера, по которой карниз «выступает» от стены: другая горизонтальная ось
+
+    private Transform candidateWall;// стена, грань и конец, найденные в Awake (привязка — в Start)
+    private int candidateFace;
+    private int candidateEnd;
+    private Transform supportRoot;// стена, на которой стоит карниз
+    private int supportFace;// у какой длинной грани: 0 — +Across, 1 — −Across
+    private int supportEnd;// у какого конца стены: +1 — конец по направлению Along, −1 — противоположный
+    private bool hadSupport;// карниз уже привязан к стене (чтобы отличить удалённую стену от „стены ещё нет“)
+
+    // последняя измеренная стена: размер меша не меняется при растягивании (меняется только масштаб), поэтому меряем один раз
+    private Transform measuredRoot;
+    private Vector3 measuredSize;
+    private Vector3 measuredCenter;
+    private bool measuredOk;
 
 
 
