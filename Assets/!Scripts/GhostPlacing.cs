@@ -362,7 +362,7 @@ public class GhostPlacing : MonoBehaviour
 
                 valid = baseValid && hitValidParent;
             }
-            else if (currentElement != null && currentElement.type == BuildElementType.Overlap)
+            /* else if (currentElement != null && currentElement.type == BuildElementType.Overlap)
             {
                 // Логика для Перекрытия (Overlab): может крепиться ТОЛЬКО к Wall через CanAttach
                 bool hitValidParent = false;
@@ -379,12 +379,12 @@ public class GhostPlacing : MonoBehaviour
                 }
 
                 valid = baseValid && hitValidParent;
-            }
+            } */
             else
             {
                 // Для остальных моделей (стен и т.д.) пока оставляем базовую проверку
                 valid = baseValid;
-            }
+            } 
         }
         else
         {

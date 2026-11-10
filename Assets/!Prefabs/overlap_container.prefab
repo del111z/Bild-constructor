@@ -9,7 +9,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1661210614627259113}
-  - component: {fileID: -8558598461522685709}
   m_Layer: 0
   m_Name: overlap_container
   m_TagString: Untagged
@@ -33,21 +32,6 @@ Transform:
   - {fileID: 1658035620584813745}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &-8558598461522685709
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4315021556863088177}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8bd72b181727e6543a04e44bbd194315, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::BuildElement
-  type: 4
-  wallAnchors: []
-  windowAnchors: []
 --- !u!1001 &3270330751192800980
 PrefabInstance:
   m_ObjectHideFlags: 0

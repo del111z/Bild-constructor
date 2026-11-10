@@ -1,4 +1,4 @@
-// using UnityEngine;
+using UnityEngine;
 
 /*
  * размеры: 1 х 1 х 0.1
@@ -14,7 +14,7 @@
  * перекрытие помнит стену, на которой оно было установлено. Если эту стену удаляют — перекрытие удаляется вместе с ней
  */
 
-/* public class Slab : MonoBehaviour
+public class Slab : MonoBehaviour
 {
 
     // Геометрия стены, посчитанная по её мешам. Оси определяются по самой модели:
@@ -318,4 +318,4 @@
         transform.position = position;
     }
     #endregion
-} */
+}
