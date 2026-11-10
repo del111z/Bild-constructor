@@ -558,7 +558,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f714533b0ffd1eb41beef89072d831f3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
-  modelPrefab: {fileID: 0}
+  modelPrefab: {fileID: 3003655569756114583, guid: 05515de9686f548cb9f143676cbdcbab, type: 3}
   useGhostPlacement: 1
   spawnDistance: 2
   groundY: 0
@@ -1093,7 +1093,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f714533b0ffd1eb41beef89072d831f3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
-  modelPrefab: {fileID: 0}
+  modelPrefab: {fileID: 6549768893622799428, guid: aa9eb7307f9254fb985c85631bf945b3, type: 3}
   useGhostPlacement: 1
   spawnDistance: 2
   groundY: 0
@@ -3712,7 +3712,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f714533b0ffd1eb41beef89072d831f3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
-  modelPrefab: {fileID: 0}
+  modelPrefab: {fileID: 5757542988463413656, guid: 3ff5e424f302043aeb65ae1dcd868cde, type: 3}
   useGhostPlacement: 1
   spawnDistance: 2
   groundY: 0
@@ -11804,7 +11804,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f714533b0ffd1eb41beef89072d831f3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
-  modelPrefab: {fileID: 0}
+  modelPrefab: {fileID: 4839652726311244809, guid: d9e2a7bc6f34d42d5a5ad466604eba40, type: 3}
   useGhostPlacement: 1
   spawnDistance: 2
   groundY: 0
@@ -11989,7 +11989,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f714533b0ffd1eb41beef89072d831f3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
-  modelPrefab: {fileID: 0}
+  modelPrefab: {fileID: 3125239968729176085, guid: 79832be14a0d949dc815c3993164caec, type: 3}
   useGhostPlacement: 1
   spawnDistance: 2
   groundY: 0
@@ -12415,7 +12415,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f714533b0ffd1eb41beef89072d831f3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
-  modelPrefab: {fileID: 0}
+  modelPrefab: {fileID: 5965420407079974581, guid: 870dead3703c94be9a8ac54e1c9b0eef, type: 3}
   useGhostPlacement: 1
   spawnDistance: 2
   groundY: 0
@@ -13787,7 +13787,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f714533b0ffd1eb41beef89072d831f3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
-  modelPrefab: {fileID: 0}
+  modelPrefab: {fileID: 8622678414949015358, guid: 0f823f34f94ce45aa8a2761cecb00127, type: 3}
   useGhostPlacement: 1
   spawnDistance: 2
   groundY: 0
@@ -14305,7 +14305,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f714533b0ffd1eb41beef89072d831f3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
-  modelPrefab: {fileID: 0}
+  modelPrefab: {fileID: 5895199301565022229, guid: 39af0380339544ed989372447f7c0b6d, type: 3}
   useGhostPlacement: 1
   spawnDistance: 2
   groundY: 0
@@ -14473,7 +14473,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f714533b0ffd1eb41beef89072d831f3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
-  modelPrefab: {fileID: 0}
+  modelPrefab: {fileID: 7293113453111722473, guid: 7b45dd60f132e4cc0b35757e0236d9e2, type: 3}
   useGhostPlacement: 1
   spawnDistance: 2
   groundY: 0
@@ -15798,7 +15798,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f714533b0ffd1eb41beef89072d831f3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
-  modelPrefab: {fileID: 0}
+  modelPrefab: {fileID: 5210698242727056550, guid: b79e7e1bb31744d78921aff924a04da5, type: 3}
   useGhostPlacement: 1
   spawnDistance: 2
   groundY: 0
@@ -16562,7 +16562,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f714533b0ffd1eb41beef89072d831f3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
-  modelPrefab: {fileID: 0}
+  modelPrefab: {fileID: 8917978547304887406, guid: fd853a37ba027483381ca805ef60b8ce, type: 3}
   useGhostPlacement: 1
   spawnDistance: 2
   groundY: 0
@@ -17561,7 +17561,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f714533b0ffd1eb41beef89072d831f3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ModelSpawner
-  modelPrefab: {fileID: 0}
+  modelPrefab: {fileID: 1913765596443621579, guid: 10cb2d0df478042afbe34ea72f64be8c, type: 3}
   useGhostPlacement: 1
   spawnDistance: 2
   groundY: 0
