@@ -381,5 +381,20 @@ public class UI : MonoBehaviour
         }
     }
 
+    // Вызывается при нажатии на кнопку с текстурой
+    public void ApplyMaterialToSelectedModel(Material mat, int index)
+    {
+        PlacedBlock block = GetSelectedBlock();
+        if (block != null)
+        {
+            // Вызываем метод сокомандника
+            block.SetMaterial(mat, index);
+        }
+        else
+        {
+            Debug.LogWarning("Модель не выбрана, некуда применять материал!");
+        }
+    }
+
 
 }
