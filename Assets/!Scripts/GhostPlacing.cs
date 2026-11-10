@@ -32,6 +32,8 @@ public class GhostPlacing : MonoBehaviour
     private const float StickRelease = 0.3f;
 
     private GameObject prefab;
+
+    private Slab slabRules;// правила плиты, если ставим плиту (иначе null)
     private GameObject ghost;
     private Renderer[] ghostRenderers;
 
@@ -96,6 +98,7 @@ public class GhostPlacing : MonoBehaviour
         }
 
         prefab = blockPrefab;
+        slabRules = blockPrefab.GetComponent<Slab>();
         ghost = Instantiate(blockPrefab);
         MakeGhost(ghost);
         Measure();
@@ -116,6 +119,7 @@ public class GhostPlacing : MonoBehaviour
         active = false;
         valid = false;
         prefab = null;
+        slabRules = null;
         if (ghost != null) Destroy(ghost);
         ghost = null;
         ghostRenderers = null;
@@ -303,7 +307,7 @@ public class GhostPlacing : MonoBehaviour
             //valid = normal.y > -0.5f && notUnderFloor && IsFree(center, size);
 
             bool notUnderFloor = center.y - size.y * 0.5f >= origin.y - 0.01f;
-            bool baseValid = normal.y > -0.5f && notUnderFloor && IsFree(center, size);
+            bool baseValid = normal.y > -0.5f && notUnderFloor && IsFree(center, size) && AllowedByBlock(center, size);
 
             // Проверяем тип элемента из компонента BuildElement
             BuildElement currentElement = prefab != null ? prefab.GetComponent<BuildElement>() : null;
@@ -417,13 +421,20 @@ public class GhostPlacing : MonoBehaviour
         return true;
     }
 
+    // Блоки со своими правилами могут запретить установку
+    private bool AllowedByBlock(Vector3 center, Vector3 size)
+    {
+        if (slabRules == null) return true;
+        return slabRules.CanPlaceAt(new Bounds(center, size));
+    }
+
     private void Place()
     {
         GameObject block = Instantiate(prefab, targetPos, targetRot);
 
         // Добавляем наш компонент PlacedBlock, если его нет в префабе
         PlacedBlock pb = block.GetComponent<PlacedBlock>();
-        if (pb == null)
+        if (pb == null && slabRules == null)
         {
             pb = block.AddComponent<PlacedBlock>();
             // Инициализируем базовыми параметрами (моделька, дефолтный якорь и т.д.)
