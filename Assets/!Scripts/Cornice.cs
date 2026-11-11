@@ -206,16 +206,50 @@ public class Cornice : MonoBehaviour
     }
 
 
+    private void Awake()
+    {
+        // дополнительная чистка лишних камер и света
+        foreach (Camera extra in GetComponentsInChildren<Camera>()) if (extra.gameObject != gameObject) Destroy(extra.gameObject);
+        foreach (Light extra in GetComponentsInChildren<Light>()) if (extra.gameObject != gameObject) Destroy(extra.gameObject);
+
+        EnsureMeasured();
+
+        if (GetComponentInChildren<Collider>() == null)// без коллайдера карниз не выбрать лучом и он не мешал бы другим блокам
+        {
+            BoxCollider box = gameObject.AddComponent<BoxCollider>();
+            box.center = meshCenter;
+            box.size = meshSize;
+        }
+
+        // Призрак GhostPlacing создаёт, когда режим установки ещё выключен (IsActive == false), а настоящий карниз — когда он включён.
+        // Значит, IsActive в Awake: это настоящий карниз, который только что поставили. Ставить его можно только у конца стены
+        if (GhostPlacing.Instance != null && GhostPlacing.Instance.IsActive
+            && !TryGetPlacement(TopCenter(), false, out candidateWall, out candidateFace, out candidateEnd, out _, out _))
+        {
+            if (wallPrefab == null) Debug.LogWarning($"Карниз '{name}': не назначен Wall Prefab — карниз поставить нельзя");
+            else Debug.Log($"Карниз нельзя поставить сюда: рядом нет верха стены из префаба '{wallPrefab.name}' или стена короче карниза ({CorniceLength:0.##} м)");
+            Destroy(gameObject);// удаление откладывается до конца кадра, карниз ни разу не успеет отрисоваться
+        }
+    }
+
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        
+        TryAttachToWall();
     }
 
     // Update is called once per frame
     void Update()
     {
-        
+        if (!hadSupport) return;
+
+        // стену, на которой стоял карниз, удалили — карниз удаляется вместе с ней
+        if (supportRoot == null)
+        {
+            Destroy(gameObject);
+            return;
+        }
+        FollowSupport();
     }
 
     #region Стена
