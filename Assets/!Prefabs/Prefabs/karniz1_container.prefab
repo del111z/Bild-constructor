@@ -9,6 +9,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2065247252251217036}
+  - component: {fileID: 7662859156388497115}
   m_Layer: 0
   m_Name: karniz1_container
   m_TagString: Untagged
@@ -32,6 +33,23 @@ Transform:
   - {fileID: 2859961618467712257}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7662859156388497115
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4839652726311244809}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cadab00b0868afb4a85cf8eabf467be1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Cornice
+  wallPrefab: {fileID: 5059513626367144768, guid: 565ffc7898a021941b50e7c41809ff33, type: 3}
+  searchDistance: 0.5
+  topZone: 0.3
+  endZone: 0.5
+  backIsPositive: 0
 --- !u!1001 &7679503415045000729
 PrefabInstance:
   m_ObjectHideFlags: 0
