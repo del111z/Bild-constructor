@@ -5,31 +5,21 @@ using CommonUsages = UnityEngine.XR.CommonUsages;
 
 public class InputManager : MonoBehaviour
 {
-    
     public static InputManager Instance { get; private set; }
 
     [Header("Настройки режимов (AppMode)")]
-    public AppModeManager modeManager; //  сюда объект из Hierarchy
-    private bool wasSecondaryButtonPressed = false; // Для отслеживания нажатия кнопки B
+    public AppModeManager modeManager;
 
     public enum InputMode { Desktop, VR }
-
     private InputMode currentMode = InputMode.Desktop;
 
-    private MouseLook mouseLook;
+    [Header("Ссылки на компоненты (назначаются автоматически, если не указаны)")]
+    [SerializeField] private MouseLook mouseLook;
+    [SerializeField] private Behaviour cameraTrackedPoseDriver;
+    [SerializeField] private VRHandRay rightHandRay;
+    [SerializeField] private VRHandRay leftHandRay;
 
-    private Behaviour cameraTrackedPoseDriver;
-
-    private VRHandRay rightHandRay;
-
-    private VRHandRay leftHandRay;
-
-    private float mouseThreshold = 0.5f;
-    private float vrMovementThreshold = 0.05f; // 5 �� ��� ��������� ������
-    private float stickDeadzone = 0.15f;
-
-    private Vector3 prevLeftPos, prevRightPos;
-    private bool leftPosInit, rightPosInit;
+    private bool wasSecondaryButtonPressed;
 
     private void Awake()
     {
@@ -38,110 +28,76 @@ public class InputManager : MonoBehaviour
             Destroy(gameObject);
             return;
         }
+
         Instance = this;
+        ResolveReferences();
     }
 
     private void Start()
     {
+        ResolveReferences();
+        currentMode = HasXRDevice() ? InputMode.VR : InputMode.Desktop;
         ApplyMode(currentMode, force: true);
     }
 
     private void Update()
     {
-        CheckModeToggleButton(); 
-        if (HasVRInput())
-        {
+        // Наличие подключённого XR-устройства важнее того, двигаются ли сейчас руки.
+        // Иначе луч выключался бы, когда контроллеры находятся в покое.
+        if (HasXRDevice())
             SetVRMode();
-            return;
-        }
-        if (HasDesktopInput())
-        {
+        else
             SetDesktopMode();
-        }
+
+        CheckModeToggleButton();
     }
 
-    private bool HasDesktopInput()
+    private void ResolveReferences()
     {
-    
-        if (Mouse.current != null)
-        {
-            if (Mouse.current.delta.ReadValue().sqrMagnitude > mouseThreshold * mouseThreshold)
-                return true;
+        if (mouseLook == null)
+            mouseLook = FindFirstObjectByType<MouseLook>();
 
-            if (Mouse.current.leftButton.wasPressedThisFrame || Mouse.current.rightButton.wasPressedThisFrame)
-                return true;
-        }
-        if (Keyboard.current != null)
+        VRHandRay[] rays = FindObjectsByType<VRHandRay>(FindObjectsSortMode.None);
+        foreach (VRHandRay ray in rays)
         {
-            if (Keyboard.current.wKey.isPressed || Keyboard.current.sKey.isPressed ||
-                Keyboard.current.aKey.isPressed || Keyboard.current.dKey.isPressed ||
-                Keyboard.current.spaceKey.isPressed || Keyboard.current.leftShiftKey.isPressed)
+            if (ray == null) continue;
+            if (ray.handSide == VRHandRay.Handside.Right && rightHandRay == null)
+                rightHandRay = ray;
+            else if (ray.handSide == VRHandRay.Handside.Left && leftHandRay == null)
+                leftHandRay = ray;
+        }
+
+        if (cameraTrackedPoseDriver == null && Camera.main != null)
+        {
+            foreach (Behaviour behaviour in Camera.main.GetComponents<Behaviour>())
             {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private bool HasVRInput()
-    {
-        return CheckNodeVRInput(XRNode.RightHand, ref prevRightPos, ref rightPosInit) ||
-               CheckNodeVRInput(XRNode.LeftHand, ref prevLeftPos, ref leftPosInit);
-    }
-
-    private bool CheckNodeVRInput(XRNode node, ref Vector3 prevPos, ref bool initialized)
-    {
-        UnityEngine.XR.InputDevice device = InputDevices.GetDeviceAtXRNode(node);
-        if (!device.isValid) return false;
-        if (device.TryGetFeatureValue(CommonUsages.primaryButton, out bool b1) && b1) return true;
-        if (device.TryGetFeatureValue(CommonUsages.secondaryButton, out bool b2) && b2) return true;
-        if (device.TryGetFeatureValue(CommonUsages.triggerButton, out bool trig) && trig) return true;
-        if (device.TryGetFeatureValue(CommonUsages.gripButton, out bool grip) && grip) return true;
-
-        if (device.TryGetFeatureValue(CommonUsages.primary2DAxis, out Vector2 stick) && stick.sqrMagnitude > stickDeadzone * stickDeadzone)
-            return true;
-        if (device.TryGetFeatureValue(CommonUsages.devicePosition, out Vector3 currentPos))
-        {
-            if (initialized)
-            {
-                if (Vector3.Distance(currentPos, prevPos) > vrMovementThreshold)
+                if (behaviour == null || behaviour == this) continue;
+                if (behaviour.GetType().Name.Contains("TrackedPoseDriver"))
                 {
-                    prevPos = currentPos;
-                    return true;
+                    cameraTrackedPoseDriver = behaviour;
+                    break;
                 }
             }
-            prevPos = currentPos;
-            initialized = true;
         }
-
-        return false;
     }
-        // новый метод:  проверка кнопки B для переключения режимов
+
+    private static bool HasXRDevice()
+    {
+        return InputDevices.GetDeviceAtXRNode(XRNode.Head).isValid ||
+               InputDevices.GetDeviceAtXRNode(XRNode.RightHand).isValid ||
+               InputDevices.GetDeviceAtXRNode(XRNode.LeftHand).isValid;
+    }
+
     private void CheckModeToggleButton()
     {
-        
         UnityEngine.XR.InputDevice rightDevice = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
-        if (!rightDevice.isValid) return;
+        bool secondaryPressed = rightDevice.isValid &&
+                                rightDevice.TryGetFeatureValue(CommonUsages.secondaryButton, out bool value) && value;
 
-        // 
-        if (rightDevice.TryGetFeatureValue(CommonUsages.secondaryButton, out bool secondaryPressed))
-        {
-            
-            if (secondaryPressed && !wasSecondaryButtonPressed)
-            {
-                if (modeManager != null)
-                {
-                    modeManager.ToggleMode(); 
-                }
-                wasSecondaryButtonPressed = true; 
-            }
-            
-            else if (!secondaryPressed)
-            {
-                wasSecondaryButtonPressed = false; 
-            }
-        }
+        if (secondaryPressed && !wasSecondaryButtonPressed && modeManager != null)
+            modeManager.ToggleMode();
+
+        wasSecondaryButtonPressed = secondaryPressed;
     }
 
     public void SetDesktopMode()
@@ -162,12 +118,15 @@ public class InputManager : MonoBehaviour
 
     private void ApplyMode(InputMode mode, bool force = false)
     {
-        bool isVR = (mode == InputMode.VR);
+        ResolveReferences();
+        bool isVR = mode == InputMode.VR;
+
         if (mouseLook != null) mouseLook.enabled = !isVR;
         if (cameraTrackedPoseDriver != null) cameraTrackedPoseDriver.enabled = isVR;
 
         if (rightHandRay != null) rightHandRay.SetRayActive(isVR);
-        if (leftHandRay != null) leftHandRay.SetRayActive(isVR);
+        // Левый луч намеренно всегда выключен; кнопка X при этом продолжает читаться.
+        if (leftHandRay != null) leftHandRay.SetRayActive(false);
 
         if (!isVR)
         {
@@ -182,5 +141,9 @@ public class InputManager : MonoBehaviour
     }
 
     public bool IsVRMode() => currentMode == InputMode.VR;
-    
+
+    private void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
+    }
 }

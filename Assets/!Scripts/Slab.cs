@@ -1,28 +1,21 @@
 using UnityEngine;
-using System.Collections.Generic;
-using UnityEngine.InputSystem;
 
 /*
  * размеры: 1 х 1 х 0.1
- * перекрытие появляется через model spawner (зеленое - поставить можно, красное - нельзя)
+ * перекрытие появляется через model spawner и устанавливается через ghost placing (зеленое - поставить можно, красное - нельзя)
  * курок правого контроллера ставит перекрытие (VR) или ЛКМ для пк
  * кнопка B (VR) или esc для пк - отмена установки на этапе призрака (временно отключено)
  * стену перекрытие ищет само: стена — это только объект, созданный из префаба стены (поле wallPrefab). Скрипты Wall и WallEditor не нужны.
  *   У стены должен быть коллайдер
  * положение: верхняя грань плиты на уровне верха стены (плита не выше стены), ребро плиты прижато к боковой грани стены
  * длина плиты всегда равна длине стены: плита растягивается и двигается вслед за стеной
+ * у торца ширина плиты (ось X) равна толщине стены, а длина (ось Z, от стены) не меняется; плита идёт за концом стены
  * пока перекрытие ставится, Slab.IsPlacing == true (другие скрипты могут по нему не реагировать на тот же курок)
  * перекрытие помнит стену, на которой оно было установлено. Если эту стену удаляют — перекрытие удаляется вместе с ней
  */
 
 public class Slab : MonoBehaviour
 {
-    private enum Phase
-    {
-        Placing, // призрак
-        WaitingRelease,  // плита поставлена, ждём пока отпустят курок
-        Placed // плита стоит на месте
-    }
 
     // Геометрия стены, посчитанная по её мешам. Оси определяются по самой модели:
     // вертикальная — та, что ближе к «вверх», длина — большая из двух горизонтальных, толщина — меньшая
@@ -60,44 +53,28 @@ public class Slab : MonoBehaviour
         }
     }
 
-    [Header("Призрак (зеленый, красный)")]
-    public Material validMaterial;
-    public Material invalidMaterial;
+    
 
-    [Tooltip("На каком расстоянии от руки висит призрак, пока луч не смотрит на стену")]
-    public float holdDistance = 1.2f;
 
     [Header("Поиск стены")]
     [Tooltip("Префаб стены. Стеной считается только объект, созданный из этого префаба (его имя начинается с имени префаба, например 'Имя(Clone)')")]
     public GameObject wallPrefab;
 
-    private static readonly List<Slab> slabs = new List<Slab>();// все плиты на сцене, для проверки пересечений
-    private static Slab active;// плита, которая сейчас ставится
+    [Tooltip("Насколько далеко от плиты (в метрах) искать стену сразу после установки")]
+    public float searchDistance = 0.5f;
 
-    // true, пока плита ставится (призрак и момент, пока не отпустили курок)
-    public static bool IsPlacing => active != null;
+    [Tooltip("Плиту можно ставить, только если верх плиты отличается по высоте от верха стены не больше, чем на это число (в метрах)")]
+    public float topZone = 0.3f;
+
 
     private Vector3 baseScale = Vector3.one;// масштаб префаба: длина плиты потом подгоняется под стену, остальное не трогаем
     private Vector3 meshSize = Vector3.one;// размер меша при масштабе 1
     private Vector3 meshCenter = Vector3.zero;
     private Transform supportRoot;// стена, на которой стоит плита
-    private float supportSide = 1f;// с какой стороны стены лежит плита: +1 или -1 (вдоль WallBox.Across)
-    private bool hadSupport;// плита уже была поставлена на стену (чтобы отличить удалённую стену от «стены ещё нет»)
+    private int supportFace;// у какой стороны стены лежит плита: 0 — длинная грань +Across, 1 — длинная грань −Across, 2 — торец +Along, 3 — торец −Along
+    private bool hadSupport;// плита уже привязана к стене (чтобы отличить удалённую стену от „стены ещё нет“)
 
-    private Phase phase = Phase.Placed;
-    private Transform targetWall;
-    private float ghostSide = 1f;
-    private bool isValid;
-    private bool wasPressed;
-    private bool warnedNoPointer;// предупреждение «нет луча» пишем в консоль один раз
-    private int appliedState = -1;// какой цвет сейчас на призраке: 1 — зелёный, 0 — красный
-    private Renderer[] renderers;
-    private Material[][] originalMaterials;
-    private Collider[] colliders;
-    private AppModeManager appMode;
-    private VRHandRay rightHand;
-    private Material fallbackValid;
-    private Material fallbackInvalid;
+
 
     // последняя измеренная стена: размер меша не меняется при растягивании (меняется только масштаб), поэтому меряем один раз
     private Transform measuredRoot;
@@ -108,6 +85,23 @@ public class Slab : MonoBehaviour
     public Vector3 Size => Vector3.Scale(meshSize, transform.localScale);
     public Transform Support => supportRoot;
 
+    // Для GhostPlacing: можно ли поставить плиту с такими габаритами в этом месте.
+    // Можно, если рядом есть стена из wallPrefab и верх плиты на уровне верха этой стены (в пределах topZone)
+    public bool CanPlaceAt(Bounds slabBounds)
+    {
+        if (wallPrefab == null) return false;
+
+        float slabTop = slabBounds.max.y;
+        slabBounds.Expand(searchDistance * 2f);
+
+        foreach (Collider hit in Physics.OverlapBox(slabBounds.center, slabBounds.extents, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore))
+        {
+            Transform root = FindWallRoot(hit);
+            if (root == null || !TryGetWallBox(root, out WallBox wall)) continue;
+            if (Mathf.Abs(slabTop - wall.Top) <= topZone) return true;
+        }
+        return false;
+    }
 
     // Габариты всех мешей внутри объекта в его собственных осях. Возвращает false, если мешей нет
     public static bool Measure(Transform root, out Vector3 size, out Vector3 center)
@@ -133,16 +127,6 @@ public class Slab : MonoBehaviour
         return hasMesh;
     }
 
-    // Пересекается ли область с какой-нибудь плитой. Касание гранями не считается пересечением
-    private static bool OverlapsOtherSlab(Bounds area, Slab ignore)
-    {
-        area.Expand(-0.02f);
-        foreach (Slab other in slabs)
-        {
-            if (other != ignore && other.WorldBounds().Intersects(area)) return true;
-        }
-        return false;
-    }
 
     // Точка на плите: x и z от -1 до 1 по осям плиты, y от -1 (низ) до 1 (верх)
     public Vector3 GetPoint(float x, float y, float z)
@@ -173,32 +157,83 @@ public class Slab : MonoBehaviour
             box.center = meshCenter;
             box.size = meshSize;
         }
-
-        BeginPlacing();
     }
-
-    private void OnEnable()
+    private void Start()
     {
-        slabs.Add(this);
+        TryAttachToWall();
     }
-
-    private void OnDisable()
+    private void Update()
     {
-        slabs.Remove(this);
+        if (!hadSupport) return;
+
+        // стену, на которой стояла плита, удалили — плита удаляется вместе с ней
+        if (supportRoot == null)
+        {
+            Destroy(gameObject);
+            return;
+        }
+        FollowSupport();
     }
 
-    private void OnDestroy()
-    {
-        if (active == this) active = null;
-        if (fallbackValid != null) Destroy(fallbackValid);
-        if (fallbackInvalid != null) Destroy(fallbackInvalid);
-    }
-
-    #region поиск стены
+    #region стена
     // Стена ли этот объект: только созданный из префаба стены (имя совпадает с именем префаба, у копии добавляется '(Clone)')
     private bool IsWallObject(GameObject candidate)
     {
         return wallPrefab != null && candidate.name.StartsWith(wallPrefab.name, System.StringComparison.Ordinal);
+    }
+
+    // Сразу после установки: ищем ближайшую стену рядом с плитой и прилипаем к ней
+    private void TryAttachToWall()
+    {
+        if (wallPrefab == null)
+        {
+            Debug.LogWarning($"Перекрытие '{name}': не назначен Wall Prefab — стена не будет найдена, плита останется где стоит");
+            return;
+        }
+
+        Bounds area = WorldBounds();
+        Vector3 slabCenter = area.center;
+        area.Expand(searchDistance * 2f);
+
+        Transform best = null;
+        float bestDistance = float.MaxValue;
+        foreach (Collider hit in Physics.OverlapBox(area.center, area.extents, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore))
+        {
+            Transform root = FindWallRoot(hit);
+            if (root == null) continue;
+
+            float distance = (hit.bounds.ClosestPoint(slabCenter) - slabCenter).sqrMagnitude;
+            if (distance < bestDistance)
+            {
+                bestDistance = distance;
+                best = root;
+            }
+        }
+
+        if (best == null || !TryGetWallBox(best, out WallBox wall))
+        {
+            Debug.Log($"Перекрытие '{name}': рядом нет стены из префаба '{wallPrefab.name}' (в радиусе {searchDistance} м), плита остаётся где стоит");
+            return;
+        }
+
+        // у какой стороны стены лежит плита: на сколько центр плиты «вылез» за каждую пару граней, ту сторону и берём.
+        // Торец выбирается, только если центр плиты правда за концом стены; иначе (в том числе плита на верху стены) — длинная грань
+        Vector3 offset = slabCenter - wall.Center;
+        float along = Vector3.Dot(offset, wall.Along);
+        float across = Vector3.Dot(offset, wall.Across);
+        float overAlong = Mathf.Abs(along) - wall.Length * 0.5f;
+        float overAcross = Mathf.Abs(across) - wall.Thickness * 0.5f;
+
+        int face;
+        if (overAlong > 0f && overAlong > overAcross) face = along >= 0f ? 2 : 3;
+        else face = across >= 0f ? 0 : 1;
+
+        supportRoot = best;
+        supportFace = face;
+        hadSupport = true;
+        FollowSupport();
+        string[] faceNames = { "длинной грани (+)", "длинной грани (−)", "торцу (+)", "торцу (−)" };
+        Debug.Log($"Перекрытие '{name}' привязано к стене '{best.name}', к {faceNames[face]}");
     }
 
     // Корень стены, которой принадлежит коллайдер: самый верхний родитель, подходящий под IsWallObject.
@@ -245,36 +280,25 @@ public class Slab : MonoBehaviour
         return true;
     }
 
-    // Положение плиты на стене.
-    // Верхняя грань плиты — на уровне верха стены. Ребро плиты прижато к боковой грани стены (плита не заходит в стену).
-    // Длина плиты (ось X) равна длине стены, ширина (ось Z) — поперёк стены в сторону side (+1 или -1)
-    private void GetWallPose(WallBox wall, float side, out Vector3 center, out Quaternion rotation, out Vector3 scale)
+    // Положение плиты у выбранной стороны стены (face: 0/1 — длинные грани, 2/3 — торцы).
+    // Верхняя грань плиты — на уровне верха стены. Ребро плиты прижато к грани стены (плита не заходит в стену).
+    // Ось Z плиты направлена от стены. У длинной грани длина плиты (ось X) равна длине стены.
+    // У торца ширина плиты (ось X) равна толщине стены, а длина (ось Z) не меняется: плита лежит по центру торца и уходит продолжением стены
+    private void GetWallPose(WallBox wall, int face, out Vector3 center, out Quaternion rotation, out Vector3 scale)
     {
         Vector3 size = Vector3.Scale(meshSize, baseScale);// толщина (Y) и ширина (Z) плиты не меняются
-        Vector3 across = wall.Across;
+        bool endFace = face >= 2;
+        float sign = face % 2 == 0 ? 1f : -1f;
+        Vector3 outward = (endFace ? wall.Along : wall.Across) * sign;// от стены наружу
         Vector3 wallCenter = wall.Center;
 
-        float offset = wall.Thickness * 0.5f + size.z * 0.5f;// от оси стены до центра плиты: половина стены + половина плиты
-        center = new Vector3(wallCenter.x, wall.Top - size.y * 0.5f, wallCenter.z) + across * (side * offset);
-        rotation = Quaternion.LookRotation(across, Vector3.up);// ось X плиты идёт вдоль стены
+        float wallHalf = endFace ? wall.Length * 0.5f : wall.Thickness * 0.5f;
+        float offset = wallHalf + size.z * 0.5f;// от оси стены до центра плиты: половина стены + половина плиты
+        center = new Vector3(wallCenter.x, wall.Top - size.y * 0.5f, wallCenter.z) + outward * offset;
+        rotation = Quaternion.LookRotation(outward, Vector3.up);
 
         scale = baseScale;
-        if (meshSize.x > 0.0001f) scale.x = wall.Length / meshSize.x;
-    }
-
-    private void ApplyPose(Vector3 center, Quaternion rotation, Vector3 scale)
-    {
-        transform.localScale = scale;
-        transform.rotation = rotation;
-        transform.position = center - rotation * Vector3.Scale(meshCenter, scale);
-    }
-
-    // Плита поставлена на стену: запоминаем её и сторону, с которой плита лежит
-    private void Attach(Transform wallRoot, float side)
-    {
-        supportRoot = wallRoot;
-        supportSide = side;
-        hadSupport = supportRoot != null;
+        if (meshSize.x > 0.0001f) scale.x = (endFace ? wall.Thickness : wall.Length) / meshSize.x;// ось X плиты подгоняем под грань, к которой она прижата
     }
 
     // Стену растянули или подвинули — плита идёт за ней: длина равна длине стены, верх плиты на уровне верха стены
@@ -282,234 +306,16 @@ public class Slab : MonoBehaviour
     {
         if (supportRoot == null || !TryGetWallBox(supportRoot, out WallBox wall)) return;
 
-        GetWallPose(wall, supportSide, out Vector3 center, out Quaternion rotation, out Vector3 scale);
+        GetWallPose(wall, supportFace, out Vector3 center, out Quaternion rotation, out Vector3 scale);
         Vector3 position = center - rotation * Vector3.Scale(meshCenter, scale);
         bool same = (position - transform.position).sqrMagnitude < 1e-8f
             && Mathf.Abs(scale.x - transform.localScale.x) < 1e-5f
             && Quaternion.Angle(rotation, transform.rotation) < 0.01f;
-        if (!same) ApplyPose(center, rotation, scale);
+        if (same) return;
+
+        transform.localScale = scale;
+        transform.rotation = rotation;
+        transform.position = position;
     }
     #endregion
-
-    #region установка (режим призрака)
-    // Установка
-
-    private void BeginPlacing()
-    {
-        // если прошлая плита так и не поставлена (нажали кнопку меню ещё раз), убираем её
-        if (active != null && active != this && active.phase == Phase.Placing) Destroy(active.gameObject);
-        active = this;
-
-        phase = Phase.Placing;
-        wasPressed = true;// ждём, пока отпустят кнопку, которой выбрали плиту в меню
-        appliedState = -1;
-        isValid = false;
-        targetWall = null;
-
-        appMode = FindFirstObjectByType<AppModeManager>();
-        rightHand = null;
-        foreach (VRHandRay hand in FindObjectsByType<VRHandRay>(FindObjectsSortMode.None))
-        {
-            if (hand.handSide == VRHandRay.Handside.Right) rightHand = hand;
-        }
-
-        // призрак: запоминаем материалы и выключаем коллайдеры, чтобы собственный луч не упирался в плиту
-        renderers = GetComponentsInChildren<Renderer>();
-        originalMaterials = new Material[renderers.Length][];
-        for (int i = 0; i < renderers.Length; i++) originalMaterials[i] = renderers[i].sharedMaterials;
-        colliders = GetComponentsInChildren<Collider>();
-        foreach (Collider part in colliders) part.enabled = false;
-
-        if (meshSize.y > meshSize.x || meshSize.y > meshSize.z)
-        {
-            Debug.LogWarning("Перекрытие: тонкая сторона модели должна быть по оси Y (1 x 0.1 x 1), иначе плита ляжет на бок");
-        }
-
-        if (wallPrefab == null) Debug.LogWarning($"Перекрытие '{name}': не назначен Wall Prefab — стены не будут находиться");
-        else Debug.Log($"Перекрытие '{name}': режим призрака включён, стена — объект из префаба '{wallPrefab.name}'");
-    }
-
-    private void FinishPlacing() // плита поставлена и курок отпущен: другие скрипты снова могут реагировать на курок
-    {
-        if (active == this) active = null;
-        phase = Phase.Placed;
-    }
-
-
-    #endregion
-
-    // Update is called once per frame
-    void Update()
-    {
-        // стену, на которой стояла плита, удалили — плита удаляется вместе с ней
-        if (hadSupport && supportRoot == null)
-        {
-            Destroy(gameObject);
-            return;
-        }
-        if (hadSupport) FollowSupport();
-
-        if (phase == Phase.Placed) return;
-        bool hasPointer = GetPointer(out Ray ray, out bool isPressed);
-
-        if (phase == Phase.WaitingRelease)
-        {
-            if (active != this) phase = Phase.Placed;// уже ставится другая плита
-            else if (!hasPointer || !isPressed) FinishPlacing();
-            return;
-        }
-
-        // в режиме наблюдения плиты не ставим
-        if ((appMode != null && appMode.currentMode != AppMode.Build) || CancelPressed())
-        {
-            Debug.Log("Перекрытие: установка отменена (режим наблюдения или отмена)");
-            Destroy(gameObject);
-            return;
-        }
-        if (!hasPointer)
-        {
-            if (!warnedNoPointer) Debug.LogWarning("Перекрытие: нет луча (нет камеры с тегом MainCamera, мыши и правого контроллера)");
-            warnedNoPointer = true;
-            return;
-        }
-
-        bool pressedThisFrame = isPressed && !wasPressed;
-        wasPressed = isPressed;
-
-        UpdateGhost(ray);
-        if (pressedThisFrame && isValid) Place();
-    }
-
-    private void Place()
-    {
-        for (int i = 0; i < renderers.Length; i++) renderers[i].sharedMaterials = originalMaterials[i];
-        foreach (Collider part in colliders) part.enabled = true;
-        Attach(targetWall, ghostSide);
-        Debug.Log($"Перекрытие поставлено на стену '{targetWall.name}'");
-        phase = Phase.WaitingRelease;// пока не отпустили курок, IsPlacing остаётся true, иначе этот же курок сработает у других скриптов
-    }
-
-    // Луч и курок: в VR — видимый луч правого контроллера и курок, без шлема — центр экрана и ЛКМ
-    private bool GetPointer(out Ray ray, out bool isPressed)
-    {
-        UnityEngine.XR.InputDevice device = UnityEngine.XR.InputDevices.GetDeviceAtXRNode(UnityEngine.XR.XRNode.RightHand);
-        if (device.isValid && rightHand != null)
-        {
-            device.TryGetFeatureValue(UnityEngine.XR.CommonUsages.triggerButton, out isPressed);
-            ray = rightHand.GetPointerRay();
-            return true;
-        }
-
-        ray = default;
-        isPressed = false;
-        if (Camera.main == null || Mouse.current == null) return false;
-
-        ray = Camera.main.ScreenPointToRay(new Vector2(Screen.width * 0.5f, Screen.height * 0.5f));// MouseLook держит курсор в центре
-        isPressed = Mouse.current.leftButton.isPressed;
-        return true;
-    }
-
-    //ФУНУЦИЯ ОТКЛЮЧЕНА
-    private static bool CancelPressed()
-    {
-#if false
-        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) return true;
-        UnityEngine.XR.InputDevice device = UnityEngine.XR.InputDevices.GetDeviceAtXRNode(UnityEngine.XR.XRNode.RightHand);
-        return device.isValid && device.TryGetFeatureValue(UnityEngine.XR.CommonUsages.secondaryButton, out bool pressed) && pressed;
-#else
-        return false; //временное отключение
-#endif
-
-    }
-
-    // Двигает призрак: к стене, в которую целится игрок, иначе — в руку
-    private void UpdateGhost(Ray ray)
-    {
-        targetWall = null;
-        isValid = false;
-        Vector3 center = Vector3.zero;
-        Quaternion rotation = Quaternion.identity;
-        Vector3 scale = baseScale;
-
-        // Целиться можно в любое место стены, не только в верхнюю грань: плита всё равно встаёт по верху стены.
-        // Стена выше уровня глаз, и без этого верх пришлось бы искать, взлетев над стеной
-        if (Physics.Raycast(ray, out RaycastHit hit, 30f))
-        {
-            Transform wallRoot = FindWallRoot(hit.collider);
-            if (wallRoot != null && TryGetWallBox(wallRoot, out WallBox wall))
-            {
-                targetWall = wallRoot;
-                // плита ложится с той стороны стены, откуда целится игрок
-                ghostSide = Vector3.Dot(ray.origin - wall.Center, wall.Across) >= 0f ? 1f : -1f;
-                GetWallPose(wall, ghostSide, out center, out rotation, out scale);
-                isValid = IsFree(wallRoot, center, rotation, Vector3.Scale(meshSize, scale));
-            }
-        }
-
-        if (targetWall == null)// не на стене — призрак висит в руке, повёрнутый по взгляду
-        {
-            Vector3 flat = Vector3.ProjectOnPlane(ray.direction, Vector3.up);
-            if (flat.sqrMagnitude < 0.0001f) flat = Vector3.forward;
-            rotation = Quaternion.LookRotation(flat.normalized);
-            center = ray.origin + ray.direction * holdDistance;
-        }
-
-        ApplyPose(center, rotation, scale);
-        ApplyGhostMaterial(isValid);
-    }
-
-    // Место свободно: нет другой плиты и нет другой стены, которая мешает плите (опорная стена не считается)
-    private bool IsFree(Transform supportWall, Vector3 center, Quaternion rotation, Vector3 slabSize)
-    {
-        Vector3 size = rotation * slabSize;
-        size = new Vector3(Mathf.Abs(size.x), Mathf.Abs(size.y), Mathf.Abs(size.z));
-        if (OverlapsOtherSlab(new Bounds(center, size), this)) return false;
-
-        Vector3 half = Vector3.Max(slabSize * 0.5f - Vector3.one * 0.01f, Vector3.zero);
-        foreach (Collider other in Physics.OverlapBox(center, half, rotation))
-        {
-            Transform otherWall = FindWallRoot(other);
-            if (otherWall != null && otherWall != supportWall) return false;
-        }
-        return true;
-    }
-
-    private void ApplyGhostMaterial(bool valid) //перекрашивает гост в нужный цвет
-    {
-        int state = valid ? 1 : 0;
-        if (state == appliedState) return;
-        appliedState = state;
-
-        Material material = GetGhostMaterial(valid);
-        foreach (Renderer part in renderers)
-        {
-            Material[] materials = new Material[Mathf.Max(part.sharedMaterials.Length, 1)];
-            for (int i = 0; i < materials.Length; i++) materials[i] = material;
-            part.sharedMaterials = materials;
-        }
-    }
-
-    private Material GetGhostMaterial(bool valid)
-    {
-        Material given = valid ? validMaterial : invalidMaterial;
-        if (given != null) return given; //если материалы явно назначены - используем их
-
-        if (valid)
-        {
-            if (fallbackValid == null) fallbackValid = CreateGhostMaterial(new Color(0.2f, 0.9f, 0.3f, 0.5f)); //зеленый
-            return fallbackValid;
-        }
-        if (fallbackInvalid == null) fallbackInvalid = CreateGhostMaterial(new Color(0.95f, 0.2f, 0.2f, 0.5f)); //красный
-        return fallbackInvalid;
-    }
-
-    private static Material CreateGhostMaterial(Color color) // если не назначены материалы, создаёт сам
-    {
-        Shader shader = Shader.Find("Sprites/Default");// полупрозрачный без настройки URP
-        if (shader == null) shader = Shader.Find("Unlit/Color");
-        Material material = new Material(shader);
-        material.color = color;
-        return material;
-    }
-
 }

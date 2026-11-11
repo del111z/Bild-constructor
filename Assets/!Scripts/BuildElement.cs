@@ -4,7 +4,8 @@ public enum BuildElementType
     Foundation, // Фундамент
     Wall,       // Стена
     Window,     // Окно
-    Balcony     // Балкон
+    Balcony,     // Балкон
+    Overlap     // Перекрытие
 }
 
 
@@ -19,4 +20,7 @@ public class BuildElement : MonoBehaviour
 
     [Tooltip("Для стены: куда ставить окна и балконы (дочерние объекты)")]
     public Transform[] windowAnchors;
+
+    [Tooltip("Для стены: верхние якоря для привязки перекрытий (Overlap)")]
+    public Transform[] topOverlapAnchors;
 }

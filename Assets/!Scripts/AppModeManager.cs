@@ -52,6 +52,15 @@ public class AppModeManager : MonoBehaviour
         {
             gridSystem.SetGridActive(currentMode == AppMode.Build);
         }
+        // 1.1. Включаем/выключаем вертикальные сетки на всех стенах на сцене
+        VerticalGrid[] verticalGrids = FindObjectsByType<VerticalGrid>(FindObjectsSortMode.None);
+        foreach (VerticalGrid vGrid in verticalGrids)
+        {
+            if (vGrid != null)
+            {
+                vGrid.SetGridActive(currentMode == AppMode.Build);
+            }
+        }
 
         // 2. Включаем/выключаем меню (появляется только в режиме редактора)
         if (buildMenu != null)

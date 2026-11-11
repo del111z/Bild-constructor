@@ -4,17 +4,20 @@ using UnityEngine.UI;
 [RequireComponent(typeof(Button))]
 public class ModelSpawner : MonoBehaviour
 {
-    [Header("Настройки спавна модели")]
-    [Tooltip("Префаб 3D-объекта, который появится")]
+    [Header("РќР°СЃС‚СЂРѕР№РєРё СЃРїР°РІРЅР° РјРѕРґРµР»Рё")]
+    [Tooltip("РџСЂРµС„Р°Р± 3D-РѕР±СЉРµРєС‚Р°, РєРѕС‚РѕСЂС‹Р№ РїРѕСЏРІРёС‚СЃСЏ")]
     [SerializeField] private GameObject modelPrefab;
 
-    [Tooltip("На каком расстоянии перед игроком спавнить объект")]
+    [Tooltip("РЎС‚Р°РІРёС‚СЊ С‡РµСЂРµР· РїСЂРёР·СЂР°Рє (BuildPlacer). Р’С‹РєР»СЋС‡Рё РґР»СЏ РїР»РёС‚ (Slab) вЂ” Сѓ РЅРёС… СЃРІРѕР№ РїСЂРёР·СЂР°Рє")]
+    [SerializeField] private bool useGhostPlacement = true;
+
+    [Tooltip("РќР° РєР°РєРѕРј СЂР°СЃСЃС‚РѕСЏРЅРёРё РїРµСЂРµРґ РёРіСЂРѕРєРѕРј СЃРїР°РІРЅРёС‚СЊ РѕР±СЉРµРєС‚ (СЃС‚Р°СЂС‹Р№ СЂРµР¶РёРј, Р±РµР· РїСЂРёР·СЂР°РєР°)")]
     [SerializeField] private float spawnDistance = 2.0f;
 
-    [Tooltip("Y-координата пола в сцене")]
+    [Tooltip("Y-РєРѕРѕСЂРґРёРЅР°С‚Р° РїРѕР»Р° РІ СЃС†РµРЅРµ")]
     [SerializeField] private float groundY = 0f;
 
-    [Tooltip("Закрывать меню после спавна?")]
+    [Tooltip("Р—Р°РєСЂС‹РІР°С‚СЊ РјРµРЅСЋ РїРѕСЃР»Рµ СЃРїР°РІРЅР°?")]
     [SerializeField] private bool closeMenuOnSpawn = true;
 
     private Button button;
@@ -29,12 +32,39 @@ public class ModelSpawner : MonoBehaviour
     {
         if (modelPrefab == null)
         {
-            Debug.LogWarning($"На кнопке {gameObject.name} не назначен префаб модели!");
+            Debug.LogWarning($"РќР° РєРЅРѕРїРєРµ {gameObject.name} РЅРµ РЅР°Р·РЅР°С‡РµРЅ РїСЂРµС„Р°Р± РјРѕРґРµР»Рё!");
             return;
         }
 
+        // РќРѕРІС‹Р№ СЂРµР¶РёРј: РїСЂРёР·СЂР°Рє РЅР° Р»СѓС‡Рµ/РєСѓСЂСЃРѕСЂРµ, СѓСЃС‚Р°РЅРѕРІРєР° РїРѕРІС‚РѕСЂРЅС‹Рј РЅР°Р¶Р°С‚РёРµРј
+        // Р•СЃР»Рё РІРєР»СЋС‡РµРЅРѕ РїСЂРёР·СЂР°С‡РЅРѕРµ СЂР°Р·РјРµС‰РµРЅРёРµ, РЅРµ РїРѕРґРјРµРЅСЏРµРј РµРіРѕ РјРѕР»С‡Р° РјРіРЅРѕРІРµРЅРЅС‹Рј СЃРїР°РІРЅРѕРј.
+        if (useGhostPlacement)
+        {
+            GhostPlacing placer = GhostPlacing.Instance;
+            if (placer == null || !placer.isActiveAndEnabled)
+                placer = FindFirstObjectByType<GhostPlacing>();
+
+            if (placer == null || !placer.isActiveAndEnabled)
+            {
+                Debug.LogError($"[ModelSpawner] Р”Р»СЏ РєРЅРѕРїРєРё '{gameObject.name}' РІРєР»СЋС‡РµРЅРѕ РїСЂРёР·СЂР°С‡РЅРѕРµ СЂР°Р·РјРµС‰РµРЅРёРµ, РЅРѕ РІ СЃС†РµРЅРµ РЅРµС‚ Р°РєС‚РёРІРЅРѕРіРѕ РєРѕРјРїРѕРЅРµРЅС‚Р° GhostPlacing. РњРіРЅРѕРІРµРЅРЅС‹Р№ СЃРїР°РІРЅ РѕС‚РјРµРЅС‘РЅ.");
+                return;
+            }
+
+            placer.BeginPlacement(modelPrefab);
+            if (!placer.IsActive)
+            {
+                Debug.LogError($"[ModelSpawner] GhostPlacing РЅРµ РЅР°С‡Р°Р» СЂР°Р·РјРµС‰РµРЅРёРµ РґР»СЏ '{modelPrefab.name}'. РџСЂРѕРІРµСЂСЊС‚Рµ BuildGrid Рё РЅР°Р·РЅР°С‡РµРЅРЅС‹Р№ Build Plane.");
+                return;
+            }
+
+            if (closeMenuOnSpawn && UI.Instance != null)
+                UI.Instance.CloseMenuAfterSelection();
+            return;
+        }
+
+        // РњРіРЅРѕРІРµРЅРЅС‹Р№ СЃРїР°РІРЅ РѕСЃС‚Р°С‘С‚СЃСЏ С‚РѕР»СЊРєРѕ РґР»СЏ РєРЅРѕРїРѕРє, РіРґРµ useGhostPlacement РЅР°РјРµСЂРµРЅРЅРѕ РІС‹РєР»СЋС‡РµРЅ.
         if (modelPrefab.GetComponentInChildren<Collider>() == null)
-            Debug.LogWarning($"У префаба {modelPrefab.name} нет Collider — объект может проваливаться.");
+            Debug.LogWarning($"РЈ РїСЂРµС„Р°Р±Р° {modelPrefab.name} РЅРµС‚ Collider вЂ” РѕР±СЉРµРєС‚ РјРѕР¶РµС‚ РїСЂРѕРІР°Р»РёРІР°С‚СЊСЃСЏ.");
 
         Camera mainCam = Camera.main;
         Vector3 spawnPosition;
@@ -42,25 +72,21 @@ public class ModelSpawner : MonoBehaviour
 
         if (mainCam != null)
         {
-            // Направление "вперёд" без наклона (проекция на горизонталь)
             Vector3 forwardFlat = mainCam.transform.forward;
             forwardFlat.y = 0f;
             if (forwardFlat.sqrMagnitude < 0.0001f)
-                forwardFlat = mainCam.transform.up; // fallback: камера смотрит строго вниз
+                forwardFlat = mainCam.transform.up;
             forwardFlat.Normalize();
 
             spawnPosition = mainCam.transform.position + forwardFlat * spawnDistance;
             spawnPosition.y = groundY;
 
-            // --- ЗАКОММЕНТИРОВАНО ДЛЯ ТЕСТА
-            // Разворачиваем объект лицом к игроку (по горизонтали)
-            //Vector3 lookDir = mainCam.transform.position - spawnPosition;
-            //lookDir.y = 0f;
-            //if (lookDir.sqrMagnitude > 0.0001f)
-            //spawnRotation = Quaternion.LookRotation(lookDir.normalized);
-            //else
-            //spawnRotation = Quaternion.LookRotation(forwardFlat);
-            // -------------------------------------------------------------
+            Vector3 lookDir = mainCam.transform.position - spawnPosition;
+            lookDir.y = 0f;
+            if (lookDir.sqrMagnitude > 0.0001f)
+                spawnRotation = Quaternion.LookRotation(lookDir.normalized);
+            else
+                spawnRotation = Quaternion.LookRotation(forwardFlat);
         }
         else
         {
@@ -68,25 +94,9 @@ public class ModelSpawner : MonoBehaviour
         }
 
         GameObject spawnedObject = Instantiate(modelPrefab, spawnPosition, spawnRotation);
-        Debug.Log($"Создан объект: {spawnedObject.name} перед игроком.");
+        Debug.Log($"РЎРѕР·РґР°РЅ РѕР±СЉРµРєС‚: {spawnedObject.name} РїРµСЂРµРґ РёРіСЂРѕРєРѕРј.");
 
         if (closeMenuOnSpawn && UI.Instance != null)
             UI.Instance.CloseMenuAfterSelection();
-
-
-        // --- ВРЕМЕННАЯ ПРОВЕРКА ПРИВЯЗКИ (УДАЛИТЬ, КОГДА ПОЯВИТСЯ ПРИЗРАК) ---
-        BuildGrid grid = FindFirstObjectByType<BuildGrid>();
-        BuildElement element = spawnedObject.GetComponent<BuildElement>();
-
-        if (grid != null && element != null)
-        {
-            if (element.type == BuildElementType.Foundation)
-            {
-                spawnedObject.transform.position = BuildingSnapper.SnapFoundation(spawnedObject.transform.position, grid.gridStep);
-                Debug.Log("Фундамент привязан к сетке!");
-            }
-        }
-        // ----------------------------------------------------------------------
-
     }
 }
