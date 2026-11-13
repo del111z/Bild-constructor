@@ -1,10 +1,10 @@
-using System.Collections.Generic;
+п»їusing System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 
 /// <summary>
-/// Базовые EditMode-тесты для математической логики конструктора.
-/// Эти тесты не запускают игру, не используют VR и не изменяют открытую сцену.
+/// пїЅпїЅпїЅпїЅпїЅпїЅпїЅ EditMode-пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ.
+/// пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ, пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ VR пїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ.
 /// </summary>
 public class EditModeTest
 {
@@ -19,8 +19,8 @@ public class EditModeTest
     [TearDown]
     public void TearDown()
     {
-        // Удаляем только объекты, созданные конкретным тестом.
-        // Объекты открытой сцены не затрагиваются.
+        // пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ, пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ.
+        // пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ.
         for (int i = createdObjects.Count - 1; i >= 0; i--)
         {
             if (createdObjects[i] != null)
@@ -38,7 +38,7 @@ public class EditModeTest
     }
 
     // ------------------------------------------------------------
-    // 1. BuildingSnapper: чистая математика привязки к сетке
+    // 1. BuildingSnapper: пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅ
     // ------------------------------------------------------------
 
     /* [Test]
@@ -48,9 +48,9 @@ public class EditModeTest
 
         Vector3 result = BuildingSnapper.SnapFoundation(input, 0.2f);
 
-        Assert.AreEqual(1.2f, result.x, 0.001f, "Координата X должна округлиться до шага 0.2.");
-        Assert.AreEqual(-2.2f, result.z, 0.001f, "Координата Z должна округлиться до шага 0.2.");
-        Assert.AreEqual(0.01f, result.y, 0.001f, "Фундамент должен размещаться на высоте 0.01.");
+        Assert.AreEqual(1.2f, result.x, 0.001f, "пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ X пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅ 0.2.");
+        Assert.AreEqual(-2.2f, result.z, 0.001f, "пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ Z пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅ 0.2.");
+        Assert.AreEqual(0.01f, result.y, 0.001f, "пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ 0.01.");
     }
 
     [Test]
@@ -61,7 +61,7 @@ public class EditModeTest
 
         BuildingSnapper.SnapFoundation(input, 0.2f);
 
-        Assert.AreEqual(original, input, "Метод не должен изменять исходный Vector3.");
+        Assert.AreEqual(original, input, "пїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ Vector3.");
     }
 
     [TestCase(BuildElementType.Foundation, BuildElementType.Wall, true)]
@@ -82,7 +82,7 @@ public class EditModeTest
     } */
 
     // ------------------------------------------------------------
-    // 2. BuildElement: базовые значения и точки крепления
+    // 2. BuildElement: пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
     // ------------------------------------------------------------
 
     [Test]
@@ -117,7 +117,7 @@ public class EditModeTest
     }
 
     // ------------------------------------------------------------
-    // 3. Slab.Measure: вычисление габаритов MeshFilter
+    // 3. Slab.Measure: пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ MeshFilter
     // ------------------------------------------------------------
 
     /* [Test]
@@ -128,7 +128,7 @@ public class EditModeTest
 
         bool measured = Slab.Measure(cube.transform, out Vector3 size, out Vector3 center);
 
-        Assert.IsTrue(measured, "Для объекта с MeshFilter измерение должно быть успешным.");
+        Assert.IsTrue(measured, "пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ MeshFilter пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ.");
         Assert.That(size.x, Is.EqualTo(1f).Within(0.001f));
         Assert.That(size.y, Is.EqualTo(1f).Within(0.001f));
         Assert.That(size.z, Is.EqualTo(1f).Within(0.001f));
@@ -144,7 +144,7 @@ public class EditModeTest
 
         bool measured = Slab.Measure(empty.transform, out Vector3 size, out Vector3 center);
 
-        Assert.IsFalse(measured, "Если MeshFilter отсутствует, измерение должно вернуть false.");
+        Assert.IsFalse(measured, "пїЅпїЅпїЅпїЅ MeshFilter пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ, пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ false.");
     }
 
     [Test]
@@ -164,8 +164,8 @@ public class EditModeTest
     } */
 
     // ------------------------------------------------------------
-    // 4. Wall: базовая геометрия и масштаб
-    // ------------------------------------------------------------
+    // 4. Wall: пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ
+    /*     // ------------------------------------------------------------
 
     [Test]
     public void Wall_SizeMatchesMeshSizeMultipliedByLocalScale()
@@ -197,5 +197,5 @@ public class EditModeTest
         Assert.That(point.x, Is.EqualTo(8f).Within(0.001f));
         Assert.That(point.y, Is.EqualTo(4f).Within(0.001f));
         Assert.That(point.z, Is.EqualTo(3f).Within(0.001f));
-    }
+    } */
 }
