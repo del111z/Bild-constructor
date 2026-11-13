@@ -76,8 +76,12 @@ public class Blockselector : MonoBehaviour
 
         if (!triggerDown || rightRay == null) return;
 
-        // Убрали проверки кликов по нашему Mainmenu/EditMenu, оставляем чистый луч
-        if (placer != null && placer.enabled == false) return; // заглушка кадров спавна
+        // Если в этом кадре был клик по кнопке меню — не кликаем по моделям на сцене
+        UI ui = UI.Instance;
+        if (ui != null && ui.LastMenuClickFrame == Time.frameCount) return;
+        if (ui != null && ui.IsOpen && ui.IsPointerOverMenu) return;
+
+        if (placer != null && placer.LastPlaceFrame == Time.frameCount) return;
 
         Ray ray = rightRay.GetPointerRay();
         PlacedBlock hitBlock = null;
@@ -243,7 +247,11 @@ public class Blockselector : MonoBehaviour
     {
         bool held = false;
         InputDevice dev = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
-        if (dev.isValid && dev.TryGetFeatureValue(CommonUsages.triggerButton, out bool b)) held = b;
+        if (dev.isValid)
+        {
+            if (dev.TryGetFeatureValue(CommonUsages.triggerButton, out bool b) && b) held = true;
+            else if (dev.TryGetFeatureValue(CommonUsages.trigger, out float t) && t > 0.5f) held = true;
+        }
         down = held && !prevTrigger;
         prevTrigger = held;
     }

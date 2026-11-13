@@ -81,8 +81,6 @@ public class VRHandRay : MonoBehaviour
         SetRayActive(true);
 
         bool triggerPressed = IsTriggerPressed(device);
-        if (triggerPressed && !wasTriggerPressed)
-            TryClickWorldSpaceUI(GetPointerRay());
         wasTriggerPressed = triggerPressed;
     }
 
@@ -93,6 +91,19 @@ public class VRHandRay : MonoBehaviour
         if (rayInteractor != null) rayInteractor.enabled = visible;
         if (lineVisual != null) lineVisual.enabled = visible;
         if (lineRenderer != null) lineRenderer.enabled = visible;
+    }
+
+    public void SetLineLength(float length)
+    {
+        if (lineVisual == null) return;
+        lineVisual.overrideInteractorLineLength = true;
+        lineVisual.lineLength = length;
+    }
+
+    public void ClearLineLength()
+    {
+        if (lineVisual != null)
+            lineVisual.overrideInteractorLineLength = false;
     }
 
     public void SetRayTilt(float pitchDegrees, float yawDegrees = 0f)
@@ -169,56 +180,5 @@ public class VRHandRay : MonoBehaviour
         lineRenderer.endColor = new Color(rayColor.r, rayColor.g, rayColor.b, 0.1f);
     }
 
-    private void TryClickWorldSpaceUI(Ray pointerRay)
-    {
-        EventSystem eventSystem = EventSystem.current;
-        if (eventSystem == null) return;
-
-        Canvas[] canvases = FindObjectsByType<Canvas>(FindObjectsSortMode.None);
-        Button nearestButton = null;
-        float nearestDistance = maxDistance;
-
-        foreach (Canvas canvas in canvases)
-        {
-            if (canvas == null || !canvas.isActiveAndEnabled || !canvas.gameObject.activeInHierarchy)
-                continue;
-            if (canvas.renderMode != RenderMode.WorldSpace)
-                continue;
-
-            Plane canvasPlane = new Plane(canvas.transform.forward, canvas.transform.position);
-            if (!canvasPlane.Raycast(pointerRay, out float distance) || distance < 0f || distance >= nearestDistance)
-                continue;
-
-            Camera uiCamera = canvas.worldCamera != null ? canvas.worldCamera : Camera.main;
-            if (uiCamera == null) continue;
-
-            GraphicRaycaster graphicRaycaster = canvas.GetComponent<GraphicRaycaster>();
-            if (graphicRaycaster == null)
-                graphicRaycaster = canvas.gameObject.AddComponent<GraphicRaycaster>();
-
-            Vector3 worldHitPoint = pointerRay.GetPoint(distance);
-            Vector2 screenPoint = RectTransformUtility.WorldToScreenPoint(uiCamera, worldHitPoint);
-            PointerEventData pointerData = new PointerEventData(eventSystem) { position = screenPoint };
-
-            uiResults.Clear();
-            graphicRaycaster.Raycast(pointerData, uiResults);
-
-            foreach (RaycastResult result in uiResults)
-            {
-                Button button = result.gameObject.GetComponentInParent<Button>();
-                if (button == null || !button.isActiveAndEnabled || !button.interactable)
-                    continue;
-
-                nearestButton = button;
-                nearestDistance = distance;
-                break;
-            }
-        }
-
-        if (nearestButton != null)
-        {
-            Debug.Log($"[VRHandRay] Trigger clicked UI button: {nearestButton.name}");
-            nearestButton.onClick.Invoke();
-        }
-    }
+    
 }
