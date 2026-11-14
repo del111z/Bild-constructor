@@ -15,6 +15,10 @@ public class UI : MonoBehaviour
         public GameObject panel;
     }
 
+    [Header("Префаб доп. меню (перетащи ActionCanvas)")]
+    [SerializeField] private GameObject actionCanvasPrefab;
+    private GameObject spawnedActionCanvas;
+
     [Header("Управление главным меню")]
     [SerializeField] private GameObject mainPanelObject;
 
@@ -428,10 +432,48 @@ public class UI : MonoBehaviour
 
     public void OpenModelActionPanel()
     {
-        if (modelActionPanel != null)
+        // Если панели нет — создаем
+        if (spawnedActionCanvas == null && actionCanvasPrefab != null)
         {
-            modelActionPanel.SetActive(true);
-            MoveMenuToPlayer();
+            spawnedActionCanvas = Instantiate(actionCanvasPrefab);
+
+            // Передаем модель в панель
+            var actionUI = spawnedActionCanvas.GetComponent<ActionPanelUI>();
+            if (actionUI != null && currentlySelectedModel != null)
+            {
+                actionUI.Setup(currentlySelectedModel);
+            }
+        }
+        else if (spawnedActionCanvas != null)
+        {
+            // Если панель уже есть — обновляем на неё данные и включаем
+            var actionUI = spawnedActionCanvas.GetComponent<ActionPanelUI>();
+            if (actionUI != null && currentlySelectedModel != null)
+            {
+                actionUI.Setup(currentlySelectedModel);
+            }
+        }
+
+        // Двигаем Canvas к игроку (оставляем код перемещения как был)
+        if (spawnedActionCanvas != null)
+        {
+            Camera mainCam = Camera.main;
+            if (mainCam != null)
+            {
+                Vector3 forwardFlat = mainCam.transform.forward;
+                forwardFlat.y = 0f;
+                forwardFlat.Normalize();
+
+                Vector3 spawnPos = mainCam.transform.position + forwardFlat * 1.5f;
+                spawnPos.y -= 0.3f;
+
+                Vector3 lookDir = mainCam.transform.position - spawnPos;
+                lookDir.y = 0f;
+                Quaternion spawnRot = Quaternion.LookRotation(lookDir.normalized);
+
+                spawnedActionCanvas.transform.position = spawnPos;
+                spawnedActionCanvas.transform.rotation = spawnRot;
+            }
         }
     }
 
