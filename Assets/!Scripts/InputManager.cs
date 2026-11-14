@@ -20,7 +20,7 @@ public class InputManager : MonoBehaviour
     private VRHandRay leftHandRay;
 
     private float mouseThreshold = 0.5f;
-    private float vrMovementThreshold = 0.05f; // 5 �� ��� ��������� ������
+    private float vrMovementThreshold = 0.05f; // 5 см для отсечения дрейфа
     private float stickDeadzone = 0.15f;
 
     private Vector3 prevLeftPos, prevRightPos;
@@ -38,6 +38,8 @@ public class InputManager : MonoBehaviour
 
     private void Start()
     {
+        // раньше эта ссылка нигде не назначалась, и MouseLook никогда не выключался в VR
+        if (mouseLook == null) mouseLook = FindFirstObjectByType<MouseLook>();
         ApplyMode(currentMode, force: true);
     }
 

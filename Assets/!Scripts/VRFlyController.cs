@@ -14,7 +14,7 @@ public class VRFlyController : MonoBehaviour
     public float minH = 0.1f;
     public float maxH = 50.0f;
 
-    [Header("VR Input Actions (Опционально)")]
+    [Header("VR Input Actions (РћРїС†РёРѕРЅР°Р»СЊРЅРѕ)")]
     public InputActionProperty moveAction;
     public InputActionProperty upTriggerAction;
     public InputActionProperty downGripAction;
@@ -47,7 +47,7 @@ public class VRFlyController : MonoBehaviour
     {
         if (moveAction.action != null) moveAction.action.Enable();
         if (upTriggerAction.action != null) upTriggerAction.action.Enable();
-        if (downGripAction.action != null) downGripAction.action.Disable();
+        if (downGripAction.action != null) downGripAction.action.Enable();
     }
 
     private void OnDisable()
@@ -73,13 +73,13 @@ public class VRFlyController : MonoBehaviour
     {
         Vector2 vrInput = Vector2.zero;
 
-        // 1. Проверяем InputActionProperty
+        // 1. РџСЂРѕРІРµСЂСЏРµРј InputActionProperty
         if (moveAction.action != null && moveAction.action.enabled)
         {
             vrInput = moveAction.action.ReadValue<Vector2>();
         }
 
-        // 2. Читаем напрямую с джойстика левого контроллера
+        // 2. Р§РёС‚Р°РµРј РЅР°РїСЂСЏРјСѓСЋ СЃ РґР¶РѕР№СЃС‚РёРєР° Р»РµРІРѕРіРѕ РєРѕРЅС‚СЂРѕР»Р»РµСЂР°
         if (vrInput.sqrMagnitude < stickDeadzone * stickDeadzone)
         {
             InputDevice leftDevice = InputDevices.GetDeviceAtXRNode(XRNode.LeftHand);
@@ -99,7 +99,7 @@ public class VRFlyController : MonoBehaviour
             return vrInput;
         }
 
-        // 3. Fallback на клавиатуру (WASD / стрелочки)
+        // 3. Fallback РЅР° РєР»Р°РІРёР°С‚СѓСЂСѓ (WASD / СЃС‚СЂРµР»РѕС‡РєРё)
         float keyboardX = 0f;
         float keyboardY = 0f;
         if (Keyboard.current != null)
@@ -118,23 +118,23 @@ public class VRFlyController : MonoBehaviour
         float up = 0f;
         float down = 0f;
 
-        // 1. Проверяем InputActionProperty
+        // 1. РџСЂРѕРІРµСЂСЏРµРј InputActionProperty
         if (upTriggerAction.action != null && upTriggerAction.action.enabled)
             up = upTriggerAction.action.ReadValue<float>();
         if (downGripAction.action != null && downGripAction.action.enabled)
             down = downGripAction.action.ReadValue<float>();
 
-        // 2. Читаем напрямую с левого контроллера (Trigger = вверх, Grip = вниз)
+        // 2. Р§РёС‚Р°РµРј РЅР°РїСЂСЏРјСѓСЋ СЃ Р»РµРІРѕРіРѕ РєРѕРЅС‚СЂРѕР»Р»РµСЂР° (Trigger = РІРІРµСЂС…, Grip = РІРЅРёР·)
         InputDevice leftDevice = InputDevices.GetDeviceAtXRNode(XRNode.LeftHand);
         if (leftDevice.isValid)
         {
-            // Подъём на курок (Trigger)
+            // РџРѕРґСЉС‘Рј РЅР° РєСѓСЂРѕРє (Trigger)
             if (leftDevice.TryGetFeatureValue(CommonUsages.trigger, out float trigVal))
                 up = Mathf.Max(up, trigVal);
             else if (leftDevice.TryGetFeatureValue(CommonUsages.triggerButton, out bool trigBtn) && trigBtn)
                 up = Mathf.Max(up, 1f);
 
-            // Спуск на боковую кнопку (Grip)
+            // РЎРїСѓСЃРє РЅР° Р±РѕРєРѕРІСѓСЋ РєРЅРѕРїРєСѓ (Grip)
             if (leftDevice.TryGetFeatureValue(CommonUsages.grip, out float gripVal))
                 down = Mathf.Max(down, gripVal);
             else if (leftDevice.TryGetFeatureValue(CommonUsages.gripButton, out bool gripBtn) && gripBtn)
@@ -143,7 +143,7 @@ public class VRFlyController : MonoBehaviour
 
         float result = up - down;
 
-        // 3. Fallback на клавиатуру (Space = вверх, LeftShift = вниз)
+        // 3. Fallback РЅР° РєР»Р°РІРёР°С‚СѓСЂСѓ (Space = РІРІРµСЂС…, LeftShift = РІРЅРёР·)
         if (Mathf.Abs(result) < 0.05f && Keyboard.current != null)
         {
             if (Keyboard.current.spaceKey.isPressed) result += 1f;

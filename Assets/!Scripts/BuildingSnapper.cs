@@ -2,58 +2,68 @@ using UnityEngine;
 
 public static class BuildingSnapper
 {
-    // Правила совместимости элементов (кто к чему может крепиться)
+    // РџСЂР°РІРёР»Р° СЃРѕРІРјРµСЃС‚РёРјРѕСЃС‚Рё СЌР»РµРјРµРЅС‚РѕРІ (РєС‚Рѕ Рє С‡РµРјСѓ РјРѕР¶РµС‚ РєСЂРµРїРёС‚СЊСЃСЏ)
     public static bool CanAttach(BuildElementType parentType, BuildElementType childType)
     {
         switch (parentType)
         {
             case BuildElementType.Foundation:
-                return childType == BuildElementType.Wall; // На фундамент — только стены
+                return childType == BuildElementType.Wall; // РќР° С„СѓРЅРґР°РјРµРЅС‚ вЂ” С‚РѕР»СЊРєРѕ СЃС‚РµРЅС‹
+
+            case BuildElementType.Overlap:
+                return childType == BuildElementType.Wall; // РќР° РїРµСЂРµРєСЂС‹С‚РёРµ вЂ” С‚РѕР»СЊРєРѕ СЃС‚РµРЅС‹
 
             case BuildElementType.Wall:
-                return childType == BuildElementType.Window || childType == BuildElementType.Balcony || childType == BuildElementType.Overlap; // На стену — окна или балконы
+                // РќР° СЃС‚РµРЅСѓ вЂ” РѕРєРЅР°, Р±Р°Р»РєРѕРЅС‹, РїРµСЂРµРєСЂС‹С‚РёСЏ Рё РІСЃС‘, С‡С‚Рѕ РєСЂРµРїРёС‚СЃСЏ С‚РѕР»СЊРєРѕ РЅР° СЃС‚РµРЅСѓ
+                return childType == BuildElementType.Window
+                    || childType == BuildElementType.Balcony
+                    || childType == BuildElementType.Overlap
+                    || childType == BuildElementType.WallMounted;
+
+            case BuildElementType.Window:
+                return childType == BuildElementType.WindowDecor; // РќР° РѕРєРЅРѕ вЂ” С‚РѕР»СЊРєРѕ РЅР°Р»РёС‡РЅРёРєРё, СЃР°РЅРґСЂРёРєРё, Р°СЂС…РёРІРѕР»СЊС‚С‹
 
             default:
                 return false;
         }
     }
 
-    // Безопасная привязка фундамента строго на плоскость (Plane)
+    // Р‘РµР·РѕРїР°СЃРЅР°СЏ РїСЂРёРІСЏР·РєР° С„СѓРЅРґР°РјРµРЅС‚Р° СЃС‚СЂРѕРіРѕ РЅР° РїР»РѕСЃРєРѕСЃС‚СЊ (Plane)
     public static bool TrySnapFoundation(Ray ray, float maxDistance, Transform buildPlane, float gridStep, out Vector3 snapPosition)
     {
         snapPosition = Vector3.zero;
 
         if (buildPlane == null) return false;
 
-        // Создаем математическую плоскость на основе объекта buildPlane
+        // РЎРѕР·РґР°РµРј РјР°С‚РµРјР°С‚РёС‡РµСЃРєСѓСЋ РїР»РѕСЃРєРѕСЃС‚СЊ РЅР° РѕСЃРЅРѕРІРµ РѕР±СЉРµРєС‚Р° buildPlane
         Plane plane = new Plane(buildPlane.up, buildPlane.position);
 
-        // Проверяем, пересекает ли луч эту плоскость
+        // РџСЂРѕРІРµСЂСЏРµРј, РїРµСЂРµСЃРµРєР°РµС‚ Р»Рё Р»СѓС‡ СЌС‚Сѓ РїР»РѕСЃРєРѕСЃС‚СЊ
         if (plane.Raycast(ray, out float enter) && enter <= maxDistance)
         {
             Vector3 hitPoint = ray.GetPoint(enter);
 
-            // Привязываем координаты к сетке
+            // РџСЂРёРІСЏР·С‹РІР°РµРј РєРѕРѕСЂРґРёРЅР°С‚С‹ Рє СЃРµС‚РєРµ
             float x = Mathf.Round(hitPoint.x / gridStep) * gridStep;
             float z = Mathf.Round(hitPoint.z / gridStep) * gridStep;
 
-            // Высота фиксируется по уровню плоскости (с небольшим отдвигом во избежание Z-fighting)
+            // Р’С‹СЃРѕС‚Р° С„РёРєСЃРёСЂСѓРµС‚СЃСЏ РїРѕ СѓСЂРѕРІРЅСЋ РїР»РѕСЃРєРѕСЃС‚Рё (СЃ РЅРµР±РѕР»СЊС€РёРј РѕС‚РґРІРёРіРѕРј РІРѕ РёР·Р±РµР¶Р°РЅРёРµ Z-fighting)
             snapPosition = new Vector3(x, buildPlane.position.y, z);
             return true;
         }
 
         return false;
     }
-    // Проверка, находится ли фундамент в пределах игровой плоскости (Plane)
+    // РџСЂРѕРІРµСЂРєР°, РЅР°С…РѕРґРёС‚СЃСЏ Р»Рё С„СѓРЅРґР°РјРµРЅС‚ РІ РїСЂРµРґРµР»Р°С… РёРіСЂРѕРІРѕР№ РїР»РѕСЃРєРѕСЃС‚Рё (Plane)
     public static bool IsInsideBuildPlane(Vector3 ghostCenter, Vector3 ghostSize, Transform buildPlane)
     {
         if (buildPlane == null) return false;
 
-        // Переводим мировые координаты центра призрака в локальные координаты плоскости
+        // РџРµСЂРµРІРѕРґРёРј РјРёСЂРѕРІС‹Рµ РєРѕРѕСЂРґРёРЅР°С‚С‹ С†РµРЅС‚СЂР° РїСЂРёР·СЂР°РєР° РІ Р»РѕРєР°Р»СЊРЅС‹Рµ РєРѕРѕСЂРґРёРЅР°С‚С‹ РїР»РѕСЃРєРѕСЃС‚Рё
         Vector3 localPos = buildPlane.InverseTransformPoint(ghostCenter);
 
-        // Стандартный Plane в Unity имеет размер 10х10 юнитов (от -5 до 5 в локальном пространстве)
-        // Учитываем половину размера фундамента, чтобы он не вылезал за края
+        // РЎС‚Р°РЅРґР°СЂС‚РЅС‹Р№ Plane РІ Unity РёРјРµРµС‚ СЂР°Р·РјРµСЂ 10С…10 СЋРЅРёС‚РѕРІ (РѕС‚ -5 РґРѕ 5 РІ Р»РѕРєР°Р»СЊРЅРѕРј РїСЂРѕСЃС‚СЂР°РЅСЃС‚РІРµ)
+        // РЈС‡РёС‚С‹РІР°РµРј РїРѕР»РѕРІРёРЅСѓ СЂР°Р·РјРµСЂР° С„СѓРЅРґР°РјРµРЅС‚Р°, С‡С‚РѕР±С‹ РѕРЅ РЅРµ РІС‹Р»РµР·Р°Р» Р·Р° РєСЂР°СЏ
         float halfW = ghostSize.x * 0.5f;
         float halfD = ghostSize.z * 0.5f;
 
@@ -62,7 +72,7 @@ public static class BuildingSnapper
         float minZ = -5f + halfD;
         float maxZ = 5f - halfD;
 
-        // Проверяем, находится ли центр в пределах сетки Plane
+        // РџСЂРѕРІРµСЂСЏРµРј, РЅР°С…РѕРґРёС‚СЃСЏ Р»Рё С†РµРЅС‚СЂ РІ РїСЂРµРґРµР»Р°С… СЃРµС‚РєРё Plane
         bool insideX = localPos.x >= minX && localPos.x <= maxX;
         bool insideZ = localPos.z >= minZ && localPos.z <= maxZ;
 

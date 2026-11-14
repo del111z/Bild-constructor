@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>Точка, которая остаётся на месте при изменении размера блока в меню редактирования.</summary>
@@ -70,6 +70,10 @@ public class PlacedBlock : MonoBehaviour
         tileX = tx; tileY = ty; tileZ = tz;
         stretchLimit = Mathf.Clamp(limit, 0f, 0.95f);
         mpb = new MaterialPropertyBlock();
+
+        // модель теперь рисуют копии внутри контейнера; собственные рендереры корня префаба прячем, чтобы не было двойника
+        foreach (Renderer rootRenderer in GetComponents<Renderer>())
+            rootRenderer.enabled = false;
 
         foreach (Transform child in transform)
         {

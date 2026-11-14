@@ -28,8 +28,10 @@ public class GhostPlacing : MonoBehaviour
     public float fallbackMaxDistance = 20f;
     public LayerMask rayMask = ~0;
 
-    private const float StickPress = 0.65f;
-    private const float StickRelease = 0.3f;
+    // Поворот призрака - те же настройки, что у выбранного блока (берутся из Blockselector при начале размещения)
+    private float rotateStep = 30f;
+    private float stickPress = 0.6f;
+    private float stickRelease = 0.3f;
 
     private GameObject prefab;
 
@@ -52,8 +54,12 @@ public class GhostPlacing : MonoBehaviour
     private Quaternion targetRot = Quaternion.identity;
 
     private bool wasPressed;
-    private bool wasGrip;
-    private bool stickReady = true;
+    private bool wasCancel;
+    private bool stickArmed = true;
+
+    // Вертикальная сетка вокруг призрака
+    private VerticalGrid ghostGrid;
+    private bool gridPositioned;
 
     private VRHandRay rightHand;
     private Material fallbackValid;
@@ -99,22 +105,31 @@ public class GhostPlacing : MonoBehaviour
             if (hand.handSide == VRHandRay.Handside.Right) rightHand = hand;
         }
 
+        Blockselector selector = FindFirstObjectByType<Blockselector>();
+        if (selector != null)
+        {
+            rotateStep = Mathf.Max(selector.rotateStep, 1f);
+            stickPress = selector.stickPress;
+            stickRelease = selector.stickRelease;
+        }
+
         prefab = blockPrefab;
         slabRules = blockPrefab.GetComponent<Slab>();
         corniceRules = blockPrefab.GetComponent<Cornice>();
         ghost = Instantiate(blockPrefab);
         MakeGhost(ghost);
         Measure();
+        CreateGhostGrid();
 
         yaw = 0f;
         valid = false;
         appliedState = -1;
-        stickReady = true;
+        stickArmed = true;
         active = true;
 
-        ReadInput(IsVR(), out _, out _, out _, out bool pressed, out bool grip, out _);
+        ReadInput(IsVR(), out _, out _, out _, out bool pressed, out bool cancel, out _);
         wasPressed = pressed;
-        wasGrip = grip;
+        wasCancel = cancel;
     }
 
     public void Cancel()
@@ -127,6 +142,9 @@ public class GhostPlacing : MonoBehaviour
         if (ghost != null) Destroy(ghost);
         ghost = null;
         ghostRenderers = null;
+        if (ghostGrid != null) Destroy(ghostGrid.gameObject);
+        ghostGrid = null;
+        gridPositioned = false;
     }
 
 
@@ -149,18 +167,23 @@ public class GhostPlacing : MonoBehaviour
 
         bool vr = IsVR();
         ReadInput(vr, out Ray ray, out float maxDistance, out bool hasRay,
-                  out bool pressed, out bool grip, out int rotateStep);
+                  out bool pressed, out bool cancelHeld, out int rotateDir);
 
-        bool cancelPressed = vr ? (grip && !wasGrip) : CancelPressedDesktop();
-        wasGrip = grip;
+        // Отмена: Y левого контроллера (VR) или ПКМ / Esc (ПК)
+        bool cancelPressed = vr ? (cancelHeld && !wasCancel) : CancelPressedDesktop();
+        wasCancel = cancelHeld;
         if (cancelPressed)
         {
             Cancel();
             return;
         }
 
-        if (rotateStep != 0)
-            yaw = Mathf.Repeat(yaw + 90f * rotateStep, 360f);
+        // Поворот вокруг вертикальной оси - так же, как у выбранного блока: шаг rotateStep, по стику вправо-влево
+        if (rotateDir != 0)
+        {
+            float step = Mathf.Max(rotateStep, 1f);
+            yaw = Mathf.Repeat(Mathf.Round((yaw + rotateDir * step) / step) * step, 360f);
+        }
 
         bool pressedThisFrame = pressed && !wasPressed;
         wasPressed = pressed;
@@ -172,6 +195,8 @@ public class GhostPlacing : MonoBehaviour
         // Если луч над меню — временно прячем призрак, чтобы не загораживать кнопки
         if (ghost != null && ghost.activeSelf == overMenu)
             ghost.SetActive(!overMenu);
+        if (ghostGrid != null && gridPositioned && ghostGrid.gameObject.activeSelf == overMenu)
+            ghostGrid.gameObject.SetActive(!overMenu);
 
         // Если луч смотрит в меню — выходим, не двигаем призрак и не ставим блок
         if (overMenu) return;
@@ -198,13 +223,13 @@ public class GhostPlacing : MonoBehaviour
     }
 
     private void ReadInput(bool vr, out Ray ray, out float maxDistance, out bool hasRay,
-                           out bool pressed, out bool grip, out int rotateStep)
+                           out bool pressed, out bool cancelHeld, out int rotateDir)
     {
         ray = default;
         hasRay = false;
         pressed = false;
-        grip = false;
-        rotateStep = 0;
+        cancelHeld = false;
+        rotateDir = 0;
         maxDistance = rightHand != null ? rightHand.maxDistance : fallbackMaxDistance;
 
         if (vr)
@@ -219,20 +244,12 @@ public class GhostPlacing : MonoBehaviour
             bool triggerAxis = device.TryGetFeatureValue(CommonUsages.trigger, out float triggerValue) && triggerValue >= 0.75f;
             pressed = triggerButton || triggerAxis;
 
-            bool gripButton = device.TryGetFeatureValue(CommonUsages.gripButton, out bool gripDigital) && gripDigital;
-            bool gripAxis = device.TryGetFeatureValue(CommonUsages.grip, out float gripValue) && gripValue >= 0.75f;
-            grip = gripButton || gripAxis;
+            // Отмена размещения: Y левого контроллера (secondaryButton левой руки)
+            InputDevice leftDevice = InputDevices.GetDeviceAtXRNode(XRNode.LeftHand);
+            cancelHeld = leftDevice.isValid &&
+                         leftDevice.TryGetFeatureValue(CommonUsages.secondaryButton, out bool yButton) && yButton;
 
-            if (device.TryGetFeatureValue(CommonUsages.primary2DAxis, out Vector2 stick))
-            {
-                if (Mathf.Abs(stick.x) < StickRelease)
-                    stickReady = true;
-                else if (stickReady && Mathf.Abs(stick.x) > StickPress)
-                {
-                    rotateStep = stick.x > 0f ? 1 : -1;
-                    stickReady = false;
-                }
-            }
+            rotateDir = RightPointer.ReadRotateStep(ref stickArmed, stickPress, stickRelease);
             return;
         }
 
@@ -250,12 +267,7 @@ public class GhostPlacing : MonoBehaviour
         hasRay = true;
         pressed = Mouse.current.leftButton.isPressed;
 
-        if (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame)
-            rotateStep = 1;
-
-        float scroll = Mouse.current.scroll.ReadValue().y;
-        if (scroll > 0.1f) rotateStep = 1;
-        else if (scroll < -0.1f) rotateStep = -1;
+        rotateDir = RightPointer.ReadRotateStep(ref stickArmed, stickPress, stickRelease);
     }
 
     private static bool CancelPressedDesktop()
@@ -269,22 +281,24 @@ public class GhostPlacing : MonoBehaviour
     private void UpdateGhost(Ray ray, float maxDistance)
     {
         Quaternion rot = Quaternion.Euler(0f, yaw, 0f);
-        bool swapXZ = Mathf.RoundToInt(yaw / 90f) % 2 != 0;
-        Vector3 size = swapXZ ? new Vector3(size0.z, size0.y, size0.x) : size0;
+        // габариты в мировых осях (рамка вокруг повёрнутого призрака) - по ним идёт привязка к сетке
+        Vector3 size = RotatedSize(size0, yaw);
 
         float step = Mathf.Max(grid.gridStep, 0.001f);
         Vector3 origin = grid.buildPlane.position;
 
-        // 1) куда смотрит луч: физика, а если коллайдера нет — математическая плоскость сетки
+        // 1) куда смотрит луч: физика, а если коллайдера нет - математическая плоскость сетки
         bool hit = false;
         Vector3 point = default;
         Vector3 normal = Vector3.up;
+        Collider hitCollider = null;
 
         if (Physics.Raycast(ray, out RaycastHit h, maxDistance, rayMask, QueryTriggerInteraction.Ignore))
         {
             hit = true;
             point = h.point;
             normal = h.normal;
+            hitCollider = h.collider;
         }
         else
         {
@@ -297,7 +311,7 @@ public class GhostPlacing : MonoBehaviour
             }
         }
 
-        // Карниз: призрак сам встаёт сбоку у конца стены (правила и поза — в Cornice)
+        // Карниз: призрак сам встаёт сбоку у конца стены (правила и поза - в Cornice)
         if (hit && corniceRules != null)
         {
             UpdateCorniceGhost(point);
@@ -308,112 +322,29 @@ public class GhostPlacing : MonoBehaviour
         if (hit)
         {
             // 2) центр блока: от точки касания выходим наружу на полразмера вдоль нормали
-            //    (на полу блок встаёт на пол, у боковой грани — рядом с соседом)
             Vector3 absN = new Vector3(Mathf.Abs(normal.x), Mathf.Abs(normal.y), Mathf.Abs(normal.z));
             float offset = Vector3.Dot(size * 0.5f, absN);
             center = point + normal * offset;
 
-            // 3) привязка: угол блока ложится на линии сетки (работает для любых размеров блока)
+            // 3) привязка: угол габаритов блока ложится на линии сетки (работает для любых размеров и углов)
             Vector3 local = center - origin;
             float minX = Mathf.Round((local.x - size.x * 0.5f) / step) * step;
             float minZ = Mathf.Round((local.z - size.z * 0.5f) / step) * step;
             center.x = origin.x + minX + size.x * 0.5f;
             center.z = origin.z + minZ + size.z * 0.5f;
 
-            // Если целимся в боковую грань — низ блока тоже по сетке.
-            // Если в верхнюю — блок лежит ровно на поверхности (блоки высотой 0.1 стопкой не ломаются).
+            // Боковая грань - низ блока тоже по сетке. Верхняя - блок лежит ровно на поверхности.
             if (Mathf.Abs(normal.y) < 0.7f)
             {
                 float minY = Mathf.Round((local.y - size.y * 0.5f) / step) * step;
                 center.y = origin.y + minY + size.y * 0.5f;
             }
 
-            //bool notUnderFloor = center.y - size.y * 0.5f >= origin.y - 0.01f;
-            //valid = normal.y > -0.5f && notUnderFloor && IsFree(center, size);
-
             bool notUnderFloor = center.y - size.y * 0.5f >= origin.y - 0.01f;
-            bool baseValid = normal.y > -0.5f && notUnderFloor && IsFree(center, size) && AllowedByBlock(center, size);
+            bool baseValid = normal.y > -0.5f && notUnderFloor && IsFree(center, size0, rot) && AllowedByBlock(center, size);
 
-            // Проверяем тип элемента из компонента BuildElement
-            BuildElement currentElement = prefab != null ? prefab.GetComponent<BuildElement>() : null;
-
-            if (currentElement != null && currentElement.type == BuildElementType.Foundation)
-            {
-                // 1. Проверяем, что фундамент строго внутри границ Plane
-                bool isOnPlane = BuildingSnapper.IsInsideBuildPlane(center, size, grid.buildPlane);
-
-                // 2. Проверяем, куда именно попал луч (через Physics.Raycast)
-                bool hitValidSurface = false;
-                if (Physics.Raycast(ray, out RaycastHit hitInfo, maxDistance, rayMask, QueryTriggerInteraction.Ignore))
-                {
-                    // Разрешаем ставить фундамент ТОЛЬКО на объект со слоем "Ground" (наш Plane)
-                    if (hitInfo.collider.gameObject.layer == LayerMask.NameToLayer("Ground"))
-                    {
-                        hitValidSurface = true;
-                    }
-                }
-                // Фундамент зелёный только если он на Plane, внутри границ и на правильной поверхности
-                valid = baseValid && isOnPlane && hitValidSurface;
-            }
-            else if (currentElement != null && currentElement.type == BuildElementType.Wall)
-            {
-                // Логика для Стены: может крепиться ТОЛЬКО к Foundation или другой Wall через CanAttach
-                bool hitValidParent = false;
-                if (Physics.Raycast(ray, out RaycastHit hitInfo, maxDistance, rayMask, QueryTriggerInteraction.Ignore))
-                {
-                    BuildElement hitElement = hitInfo.collider.GetComponentInParent<BuildElement>();
-                    if (hitElement != null)
-                    {
-                        if (BuildingSnapper.CanAttach(hitElement.type, currentElement.type))
-                        {
-                            hitValidParent = true;
-                        }
-                    }
-                }
-
-                valid = baseValid && hitValidParent;
-            }
-            else if (currentElement != null && currentElement.type == BuildElementType.Window)
-            {
-                // Логика для Окна: может крепиться ТОЛЬКО к Wall через CanAttach
-                bool hitValidParent = false;
-                if (Physics.Raycast(ray, out RaycastHit hitInfo, maxDistance, rayMask, QueryTriggerInteraction.Ignore))
-                {
-                    BuildElement hitElement = hitInfo.collider.GetComponentInParent<BuildElement>();
-                    if (hitElement != null)
-                    {
-                        if (BuildingSnapper.CanAttach(hitElement.type, currentElement.type))
-                        {
-                            hitValidParent = true;
-                        }
-                    }
-                }
-
-                valid = baseValid && hitValidParent;
-            }
-            /* else if (currentElement != null && currentElement.type == BuildElementType.Overlap)
-            {
-                // Логика для Перекрытия (Overlab): может крепиться ТОЛЬКО к Wall через CanAttach
-                bool hitValidParent = false;
-                if (Physics.Raycast(ray, out RaycastHit hitInfo, maxDistance, rayMask, QueryTriggerInteraction.Ignore))
-                {
-                    BuildElement hitElement = hitInfo.collider.GetComponentInParent<BuildElement>();
-                    if (hitElement != null)
-                    {
-                        if (BuildingSnapper.CanAttach(hitElement.type, currentElement.type))
-                        {
-                            hitValidParent = true;
-                        }
-                    }
-                }
-
-                valid = baseValid && hitValidParent;
-            } */
-            else
-            {
-                // Для остальных моделей (стен и т.д.) пока оставляем базовую проверку
-                valid = baseValid;
-            } 
+            // Этап 7: правила постановки (самостоятельные / крепятся на стену / на окно ...)
+            valid = baseValid && AttachRulesAllow(hitCollider, normal, center, size);
         }
         else
         {
@@ -428,13 +359,123 @@ public class GhostPlacing : MonoBehaviour
 
         ghost.transform.SetPositionAndRotation(targetPos, targetRot);
         ApplyGhostMaterial(valid);
+        SyncGhostGrid();
+    }
+
+    // Габариты AABB прямоугольника size (в осях призрака) после поворота вокруг Y на yawDeg
+    private static Vector3 RotatedSize(Vector3 s, float yawDeg)
+    {
+        float r = yawDeg * Mathf.Deg2Rad;
+        float c = Mathf.Abs(Mathf.Cos(r));
+        float sn = Mathf.Abs(Mathf.Sin(r));
+        return new Vector3(c * s.x + sn * s.z, s.y, sn * s.x + c * s.z);
+    }
+
+    // ---------- правила постановки (этап 7) ----------
+
+    // Тип элемента, на который навели луч: BuildElement, а у перекрытия (Slab) - Overlap
+    private static bool TryGetElementType(Collider c, out BuildElementType type)
+    {
+        type = BuildElementType.Foundation;
+        if (c == null) return false;
+
+        BuildElement element = c.GetComponentInParent<BuildElement>();
+        if (element != null)
+        {
+            type = element.type;
+            return true;
+        }
+        if (c.GetComponentInParent<Slab>() != null)
+        {
+            type = BuildElementType.Overlap;
+            return true;
+        }
+        return false;
+    }
+
+    private bool IsGroundCollider(Collider c)
+    {
+        if (c == null) return false;
+        int groundLayer = LayerMask.NameToLayer("Ground");
+        if (groundLayer >= 0 && c.gameObject.layer == groundLayer) return true;
+        // сам Build Plane тоже считается землёй (на случай, если слой Ground не создан)
+        return c.transform == grid.buildPlane || c.transform.IsChildOf(grid.buildPlane);
+    }
+
+    private bool AttachRulesAllow(Collider hitCollider, Vector3 normal, Vector3 center, Vector3 size)
+    {
+        BuildElement current = prefab != null ? prefab.GetComponent<BuildElement>() : null;
+        if (current == null) return true;   // у префаба нет правил - достаточно базовой проверки
+
+        switch (current.type)
+        {
+            case BuildElementType.Foundation:
+                // Фундамент - только на землю и целиком внутри Plane
+                return IsGroundCollider(hitCollider)
+                    && BuildingSnapper.IsInsideBuildPlane(center, size, grid.buildPlane);
+
+            case BuildElementType.Free:
+                // Самостоятельные (лестницы, колонна): родитель не нужен
+                return true;
+
+            case BuildElementType.Wall:
+                // Стена - только на верхнюю грань фундамента или перекрытия
+                return normal.y > 0.7f
+                    && TryGetElementType(hitCollider, out BuildElementType wallParent)
+                    && BuildingSnapper.CanAttach(wallParent, BuildElementType.Wall);
+
+            case BuildElementType.Overlap:
+                // Перекрытие со скриптом Slab проверяет стену само (AllowedByBlock)
+                if (slabRules != null) return true;
+                goto default;
+
+            default:
+                // Окна, балконы, двери, крыши и т.д. - только на стену; наличники и т.п. - только на окно
+                return TryGetElementType(hitCollider, out BuildElementType parent)
+                    && BuildingSnapper.CanAttach(parent, current.type);
+        }
+    }
+
+    private void CreateGhostGrid()
+    {
+        if (ghostGrid != null) Destroy(ghostGrid.gameObject);
+
+        GameObject go = new GameObject("GhostVerticalGrid");
+        ghostGrid = go.AddComponent<VerticalGrid>();
+
+        // шаг и цвет берём у сетки префаба, если она там есть - размеры сетки не меняются
+        VerticalGrid source = prefab != null ? prefab.GetComponentInChildren<VerticalGrid>() : null;
+        if (source != null) ghostGrid.CopySettingsFrom(source);
+
+        // центр - центр габаритов призрака, оси - оси призрака
+        ghostGrid.SetBounds(Vector3.zero, size0);
+        ghostGrid.SetGridActive(true);
+        go.SetActive(false);   // включится после первого позиционирования, чтобы не мелькать в начале координат
+        gridPositioned = false;
+    }
+
+    private void SyncGhostGrid()
+    {
+        if (ghostGrid == null) return;
+        ghostGrid.transform.SetPositionAndRotation(targetCenter, targetRot);
+        if (!gridPositioned)
+        {
+            gridPositioned = true;
+            ghostGrid.gameObject.SetActive(ghost != null && ghost.activeSelf);
+        }
     }
 
     private bool IsFree(Vector3 center, Vector3 size)
     {
+        return IsFree(center, size, Quaternion.identity);
+    }
+
+    // size - размер коробки в её собственных осях, rotation - поворот коробки (для призрака под любым углом)
+    private bool IsFree(Vector3 center, Vector3 size, Quaternion rotation)
+    {
         // чуть уменьшаем коробку, чтобы касание гранями не считалось пересечением
         Vector3 half = Vector3.Max(size * 0.5f - Vector3.one * 0.01f, Vector3.one * 0.001f);
-        int count = Physics.OverlapBoxNonAlloc(center, half, overlapBuffer, Quaternion.identity,
+        int count = Physics.OverlapBoxNonAlloc(center, half, overlapBuffer, rotation,
                                                rayMask, QueryTriggerInteraction.Ignore);
         for (int i = 0; i < count; i++)
         {
@@ -466,6 +507,7 @@ public class GhostPlacing : MonoBehaviour
         targetPos = targetCenter - targetRot * pivotToCenter0;
         ghost.transform.SetPositionAndRotation(targetPos, targetRot);
         ApplyGhostMaterial(valid);
+        SyncGhostGrid();
     }
 
     // Блоки со своими правилами могут запретить установку

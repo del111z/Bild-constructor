@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using UnityEngine;
 using UnityEngine.XR;
 using CommonUsages = UnityEngine.XR.CommonUsages;
@@ -10,6 +10,8 @@ using InputDevice = UnityEngine.XR.InputDevice;
 /// - повторный Trigger по нему или по пустому месту снимает выделение; по другому блоку - выбирает его;
 /// - стик вправо-влево поворачивает выбранный блок вокруг оси Y ступенями (по умолчанию 30°);
 /// - A удаляет выбранный блок.
+/// - вокруг выбранного блока показывается вертикальная сетка (VerticalGrid), при снятии выделения она пропадает.
+/// - на ПК: ЛКМ выбирает, R / колесо мыши поворачивают, Delete удаляет.
 /// Пока на луче призрак (GhostPlacing) или луч над меню, выбор не работает.
 /// </summary>
 public class Blockselector : MonoBehaviour
@@ -45,6 +47,9 @@ public class Blockselector : MonoBehaviour
     private bool prevTrigger, prevA;
     private bool stickArmed = true;
 
+    private VerticalGrid selectionGrid;
+    private AppModeManager appMode;
+
     private void LateUpdate()
     {
         ReadRightTrigger(out bool triggerDown);
@@ -52,9 +57,17 @@ public class Blockselector : MonoBehaviour
 
         if (placer == null) placer = FindFirstObjectByType<GhostPlacing>();
         if (rightRay == null) FindRightRay();
+        if (appMode == null) appMode = FindFirstObjectByType<AppModeManager>();
 
         // убираем рамку, если блок был удалён
         if (Selected == null && outline != null) Deselect();
+
+        // в режиме наблюдателя блоки не выбираются
+        if (appMode != null && appMode.currentMode != AppMode.Build)
+        {
+            if (Selected != null) Deselect();
+            return;
+        }
 
         // на луче призрак: выбор не работает, выделение снимается
         if (placer != null && placer.IsActive)
@@ -66,6 +79,7 @@ public class Blockselector : MonoBehaviour
         if (Selected != null)
         {
             bool dragging = ResizeHandles.Instance != null && ResizeHandles.Instance.IsDragging;
+            RefreshSelectionGrid();
             if (!dragging) Rotate();
             if (aDown && !dragging)
             {
@@ -74,7 +88,7 @@ public class Blockselector : MonoBehaviour
             }
         }
 
-        if (!triggerDown || rightRay == null) return;
+        if (!triggerDown) return;
 
         // Если в этом кадре был клик по кнопке меню — не кликаем по моделям на сцене
         UI ui = UI.Instance;
@@ -83,7 +97,7 @@ public class Blockselector : MonoBehaviour
 
         if (placer != null && placer.LastPlaceFrame == Time.frameCount) return;
 
-        Ray ray = rightRay.GetPointerRay();
+        if (!RightPointer.TryGetRay(rightRay, out Ray ray)) return;
         PlacedBlock hitBlock = null;
         if (Physics.Raycast(ray, out RaycastHit hit, maxDistance, selectMask, QueryTriggerInteraction.Ignore))
             hitBlock = hit.collider.GetComponentInParent<PlacedBlock>();
@@ -100,6 +114,7 @@ public class Blockselector : MonoBehaviour
         Deselect(false);
         Selected = block;
         BuildOutline();
+        ShowSelectionGrid();
         SelectionChanged?.Invoke(Selected);
     }
 
@@ -112,11 +127,13 @@ public class Blockselector : MonoBehaviour
         if (outline != null) Destroy(outline);
         outline = null;
         BuildOutline();
+        RefreshSelectionGrid();
     }
 
     private void Deselect(bool notify)
     {
         bool had = Selected != null;
+        HideSelectionGrid();
         if (outline != null) Destroy(outline);
         outline = null;
         Selected = null;
@@ -130,18 +147,43 @@ public class Blockselector : MonoBehaviour
         Destroy(go);
     }
 
+    // ---------- вертикальная сетка вокруг выбранного блока ----------
+
+    private void ShowSelectionGrid()
+    {
+        if (Selected == null) return;
+
+        selectionGrid = Selected.GetComponent<VerticalGrid>();
+        if (selectionGrid == null) selectionGrid = Selected.gameObject.AddComponent<VerticalGrid>();
+
+        Bounds lb = Selected.LocalBounds;
+        selectionGrid.SetBounds(lb.center, lb.size);
+        selectionGrid.SetGridActive(true);
+    }
+
+    // Размер блока могли поменять (меню / ручки) - подгоняем сетку под текущие габариты
+    private void RefreshSelectionGrid()
+    {
+        if (selectionGrid == null || Selected == null) return;
+        Bounds lb = Selected.LocalBounds;
+        selectionGrid.SetBounds(lb.center, lb.size);
+    }
+
+    private void HideSelectionGrid()
+    {
+        if (selectionGrid != null) selectionGrid.SetGridActive(false);
+        selectionGrid = null;
+    }
+
     // ---------- поворот ----------
 
     private void Rotate()
     {
-        InputDevice dev = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
-        if (!dev.isValid || !dev.TryGetFeatureValue(CommonUsages.primary2DAxis, out Vector2 stick)) return;
+        // стик вправо-влево (VR) или R / колесо мыши (ПК) - те же настройки читает и призрак
+        int dirStep = RightPointer.ReadRotateStep(ref stickArmed, stickPress, stickRelease);
+        if (dirStep == 0) return;
 
-        if (Mathf.Abs(stick.x) < stickRelease) { stickArmed = true; return; }
-        if (!stickArmed || Mathf.Abs(stick.x) < stickPress) return;
-        stickArmed = false;
-
-        float dir = Mathf.Sign(stick.x);
+        float dir = dirStep;
         Transform t = Selected.transform;
 
         // текущий угол округляется до кратного шагу, поэтому поворот всегда ложится на сетку углов
@@ -245,13 +287,7 @@ public class Blockselector : MonoBehaviour
 
     private void ReadRightTrigger(out bool down)
     {
-        bool held = false;
-        InputDevice dev = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
-        if (dev.isValid)
-        {
-            if (dev.TryGetFeatureValue(CommonUsages.triggerButton, out bool b) && b) held = true;
-            else if (dev.TryGetFeatureValue(CommonUsages.trigger, out float t) && t > 0.5f) held = true;
-        }
+        bool held = RightPointer.TriggerHeld();   // правый Trigger (VR) или ЛКМ (ПК)
         down = held && !prevTrigger;
         prevTrigger = held;
     }
@@ -261,6 +297,11 @@ public class Blockselector : MonoBehaviour
         bool held = false;
         InputDevice dev = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
         if (dev.isValid && dev.TryGetFeatureValue(CommonUsages.primaryButton, out bool b)) held = b;   // A
+
+        if (!RightPointer.IsVR && UnityEngine.InputSystem.Keyboard.current != null &&
+            UnityEngine.InputSystem.Keyboard.current.deleteKey.isPressed)
+            held = true;                                                                                // Delete на ПК
+
         bool down = held && !prevA;
         prevA = held;
         return down;

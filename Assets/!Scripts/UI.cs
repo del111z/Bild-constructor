@@ -35,6 +35,14 @@ public class UI : MonoBehaviour
     [SerializeField] private UnityEngine.UI.Toggle toggleHeight;
     [SerializeField] private UnityEngine.UI.Toggle toggleLength;
 
+    [Header("Дополнительное меню: когда открывать")]
+    [Tooltip("Открывать доп. меню сразу при выборе блока. По канвасу выключено: доп. меню вызывается кнопкой X, когда блок выбран.")]
+    [SerializeField] private bool openModelPanelOnSelect = false;
+
+    [Header("Ручка перемещения меню")]
+    [Tooltip("Ручка снизу, за которую меню перетаскивается. Если пусто - ищется объект с 'drag'/'ручка' в имени, иначе создаётся автоматически.")]
+    [SerializeField] private RectTransform dragHandle;
+
     private int categoryIndex = 0;
     private int modelIndex = 0;
     private bool isNavigatingModels = false;
@@ -65,6 +73,16 @@ public class UI : MonoBehaviour
     private float heightOffset;
     private RectTransform canvasRect;
     private bool prevTrigger;
+    private bool triggerHeld, triggerDown;
+
+    private Blockselector selector;
+    private Button hoveredButton;
+    private Toggle hoveredToggle;
+    private PreviewData hoveredPreview;
+
+    // перетаскивание меню за ручку
+    private bool draggingMenu;
+    private float grabYaw, grabHeight, grabHitAngle, grabHitY;
 
     public static UI Instance { get; private set; }
 
@@ -73,6 +91,8 @@ public class UI : MonoBehaviour
         Instance = this;
         canvasRect = GetComponent<RectTransform>();
         if (mainPanelObject != null) mainPanelObject.SetActive(false);
+        // доп. меню тоже закрыто, пока не выбран блок (иначе IsOpen = true с самого старта)
+        if (modelActionPanel != null) modelActionPanel.SetActive(false);
         InitMenuButtonsLogic();
 
         CreateCursorDot();
@@ -80,7 +100,7 @@ public class UI : MonoBehaviour
 
     private void Start()
     {
-        Blockselector selector = FindFirstObjectByType<Blockselector>();
+        selector = FindFirstObjectByType<Blockselector>();
         if (selector != null)
         {
             selector.SelectionChanged += OnBlockSelectionChanged;
@@ -89,7 +109,6 @@ public class UI : MonoBehaviour
 
     private void OnDestroy()
     {
-        Blockselector selector = FindFirstObjectByType<Blockselector>();
         if (selector != null)
         {
             selector.SelectionChanged -= OnBlockSelectionChanged;
@@ -101,7 +120,15 @@ public class UI : MonoBehaviour
         if (block != null)
         {
             SetSelectedModel(block.gameObject);
-            OpenModelActionPanel();
+
+            // если блок выбрали при открытом основном меню - оно закрывается, чтобы меню не конфликтовали
+            if (mainPanelObject != null && mainPanelObject.activeSelf)
+            {
+                mainPanelObject.SetActive(false);
+                ResetPointerOverMenu();
+            }
+
+            if (openModelPanelOnSelect) OpenModelActionPanel();
         }
         else
         {
@@ -121,9 +148,14 @@ public class UI : MonoBehaviour
         if (Keyboard.current != null && Keyboard.current.mKey.wasPressedThisFrame)
             menuButtonPressed = true;
 
+        // курок читаем каждый кадр (раньше - только при открытом меню, и "нажатие" могло потеряться)
+        ReadRightTrigger(out triggerHeld, out triggerDown);
+
         if (menuButtonPressed)
         {
-            ToggleMainMenu();
+            // Явная проверка режима: если выбран блок - X вызывает/убирает доп. меню, основное не вызывается
+            if (selector != null && selector.Selected != null) ToggleModelActionPanel();
+            else ToggleMainMenu();
             return;
         }
 
@@ -218,6 +250,7 @@ public class UI : MonoBehaviour
 
         if (!isCurrentlyActive)
         {
+            EnsureDefaultTab();
             MoveMenuToPlayer();
         }
         else
@@ -226,6 +259,33 @@ public class UI : MonoBehaviour
             if (EventSystem.current != null)
                 EventSystem.current.SetSelectedGameObject(null);
         }
+    }
+
+    // Если ни одна вкладка не открыта - показываем первую (иначе меню открывается пустым)
+    private void EnsureDefaultTab()
+    {
+        if (menuTabs == null || menuTabs.Count == 0) return;
+        foreach (var tab in menuTabs)
+            if (tab.panel != null && tab.panel.activeSelf) return;
+
+        if (menuTabs[0].button != null)
+            OnTabButtonClicked(menuTabs[0].button);
+    }
+
+    private void ToggleModelActionPanel()
+    {
+        if (modelActionPanel == null) return;
+
+        if (modelActionPanel.activeSelf)
+        {
+            CloseModelActionPanel();
+            return;
+        }
+
+        if (selector != null && selector.Selected != null)
+            SetSelectedModel(selector.Selected.gameObject);
+
+        OpenModelActionPanel();
     }
 
     private void MoveMenuToPlayer()
@@ -275,33 +335,50 @@ public class UI : MonoBehaviour
                 if (r.handSide == VRHandRay.Handside.Right) { rightRay = r; break; }
         }
 
-        ReadRightTrigger(out bool held, out bool down);
+        // VR - луч правой руки, ПК - луч из центра экрана (клик - ЛКМ)
+        if (!RightPointer.TryGetRay(rightRay, out Ray ray))
+        {
+            ResetPointerOverMenu();
+            return;
+        }
 
-        if (rightRay == null) return;
-
-        Ray ray = rightRay.GetPointerRay();
         Transform cTransform = canvasRect != null ? canvasRect : transform;
 
         // 1. Пересечение луча с плоскостью меню (чистая геометрия, слои не важны)
         Plane plane = new Plane(cTransform.forward, cTransform.position);
         if (!plane.Raycast(ray, out float d) || d > 15f)
         {
+            if (draggingMenu && !triggerHeld) draggingMenu = false;
             ResetPointerOverMenu();
             return;
         }
 
-        // 2. Точка попадания в локальных координатах Canvas
         Vector3 hit = ray.GetPoint(d);
+
+        // 1.1 Перетаскивание меню за ручку: работает, пока курок зажат, даже если луч ушёл с панели
+        if (draggingMenu)
+        {
+            if (triggerHeld) DragMenu(hit);
+            else draggingMenu = false;
+            LastMenuClickFrame = Time.frameCount;   // пока тащим меню, луч не должен ни выбирать блоки, ни ставить призрак
+            return;
+        }
+
+        // 2. Точка попадания в локальных координатах Canvas
         Vector3 local = cTransform.InverseTransformPoint(hit);
-        if (canvasRect != null && !canvasRect.rect.Contains(local))
+
+        // Навелись на меню только если луч попал в видимую панель или ручку, а не в пустую часть Canvas
+        EnsureDragHandle();
+        bool overHandle = IsOverHandle(hit);
+        if (!overHandle && !IsOverActivePanels(hit))
         {
             ResetPointerOverMenu();
             return;
         }
 
-        // Навелись на меню:
         IsPointerOverMenu = true;
-        rightRay.SetLineLength(d); // Луч упирается ровно в меню!
+        if (rightRay != null && RightPointer.IsVR)
+            rightRay.SetLineLength(d); // Луч упирается ровно в меню!
 
         // Показываем точечку-курсор
         if (cursorDot != null)
@@ -310,7 +387,19 @@ public class UI : MonoBehaviour
             cursorDot.rectTransform.anchoredPosition = local;
         }
 
-        // 3. Поиск кнопки под лучом
+        // 3. Ручка: зажали курок на ней - начинаем тащить меню
+        if (overHandle)
+        {
+            UpdateHover(null, null);
+            if (triggerDown)
+            {
+                LastMenuClickFrame = Time.frameCount;
+                BeginDragMenu(hit);
+            }
+            return;
+        }
+
+        // 4. Поиск кнопки / галочки под лучом
         Button[] buttons = GetComponentsInChildren<Button>();
         Button hovered = null;
         foreach (var b in buttons)
@@ -324,17 +413,160 @@ public class UI : MonoBehaviour
             }
         }
 
-        // 4. Клик по кнопке курком
-        if (down && hovered != null)
+        Toggle hoveredT = null;
+        if (hovered == null)
+        {
+            foreach (var tg in GetComponentsInChildren<Toggle>())
+            {
+                if (!tg.gameObject.activeInHierarchy || !tg.interactable) continue;
+                RectTransform trt = tg.GetComponent<RectTransform>();
+                if (trt.rect.Contains(trt.InverseTransformPoint(hit)))
+                {
+                    hoveredT = tg;
+                    break;
+                }
+            }
+        }
+
+        // Наведение: подсветка кнопки и предпросмотр модели (PreviewData ждёт события наведения, а луч их сам не шлёт)
+        UpdateHover(hovered, hoveredT);
+
+        // 5. Клик курком
+        if (triggerDown && hovered != null)
         {
             LastMenuClickFrame = Time.frameCount;
             hovered.onClick.Invoke();
             Debug.Log("[UI] Нажата кнопка лучом: " + hovered.name);
         }
+        else if (triggerDown && hoveredT != null)
+        {
+            LastMenuClickFrame = Time.frameCount;
+            hoveredT.isOn = !hoveredT.isOn;
+        }
+    }
+
+    // ---------- наведение ----------
+
+    private void UpdateHover(Button button, Toggle toggle)
+    {
+        if (button == hoveredButton && toggle == hoveredToggle) return;
+
+        PointerEventData ped = new PointerEventData(EventSystem.current);
+
+        if (hoveredButton != null) hoveredButton.OnPointerExit(ped);
+        if (hoveredToggle != null) hoveredToggle.OnPointerExit(ped);
+
+        PreviewData oldPreview = hoveredPreview;
+        PreviewData newPreview = button != null ? button.GetComponentInParent<PreviewData>() : null;
+        if (oldPreview != newPreview)
+        {
+            if (oldPreview != null) oldPreview.OnPointerExit(ped);
+            if (newPreview != null) newPreview.OnPointerEnter(ped);
+        }
+        hoveredPreview = newPreview;
+
+        if (button != null) button.OnPointerEnter(ped);
+        if (toggle != null) toggle.OnPointerEnter(ped);
+
+        hoveredButton = button;
+        hoveredToggle = toggle;
+    }
+
+    // Попадание луча в одну из открытых панелей (по её RectTransform, а не по всему Canvas)
+    private bool IsOverActivePanels(Vector3 worldHit)
+    {
+        if (mainPanelObject != null && mainPanelObject.activeSelf && RectContainsWorld(mainPanelObject, worldHit))
+            return true;
+        if (modelActionPanel != null && modelActionPanel.activeSelf && RectContainsWorld(modelActionPanel, worldHit))
+            return true;
+        return false;
+    }
+
+    private static bool RectContainsWorld(GameObject go, Vector3 worldPoint)
+    {
+        RectTransform rt = go.GetComponent<RectTransform>();
+        if (rt == null) return true;   // нет RectTransform - считаем, что панель занимает весь Canvas
+        return rt.rect.Contains(rt.InverseTransformPoint(worldPoint));
+    }
+
+    // ---------- ручка перетаскивания ----------
+
+    private void EnsureDragHandle()
+    {
+        if (dragHandle != null) return;
+
+        // 1) уже нарисованная ручка в Canvas
+        Transform root = canvasRect != null ? canvasRect : transform;
+        foreach (RectTransform rt in root.GetComponentsInChildren<RectTransform>(true))
+        {
+            string n = rt.name.ToLowerInvariant();
+            if (n.Contains("draghandle") || n.Contains("menuhandle") || n.Contains("drag") || n.Contains("ручк"))
+            {
+                dragHandle = rt;
+                return;
+            }
+        }
+
+        // 2) создаём сами под открытой панелью
+        GameObject panel = mainPanelObject != null && mainPanelObject.activeSelf ? mainPanelObject
+                         : modelActionPanel != null && modelActionPanel.activeSelf ? modelActionPanel : null;
+        if (panel == null) return;
+
+        RectTransform panelRect = panel.GetComponent<RectTransform>();
+        if (panelRect == null) return;
+
+        GameObject go = new GameObject("MenuDragHandle", typeof(RectTransform));
+        RectTransform hr = go.GetComponent<RectTransform>();
+        hr.SetParent(panelRect, false);
+        hr.anchorMin = hr.anchorMax = new Vector2(0.5f, 0f);
+        hr.pivot = new Vector2(0.5f, 1f);
+        float h = Mathf.Max(30f, panelRect.rect.height * 0.06f);
+        hr.sizeDelta = new Vector2(panelRect.rect.width * 0.4f, h);
+        hr.anchoredPosition = new Vector2(0f, -h * 0.3f);
+
+        Image img = go.AddComponent<Image>();
+        img.color = new Color(0.85f, 0.85f, 0.85f, 0.9f);
+        img.raycastTarget = false;
+
+        dragHandle = hr;
+    }
+
+    private bool IsOverHandle(Vector3 worldHit)
+    {
+        if (dragHandle == null || !dragHandle.gameObject.activeInHierarchy) return false;
+        return dragHandle.rect.Contains(dragHandle.InverseTransformPoint(worldHit));
+    }
+
+    private void BeginDragMenu(Vector3 hit)
+    {
+        if (head == null && Camera.main != null) head = Camera.main.transform;
+        if (head == null) return;
+
+        draggingMenu = true;
+        grabYaw = yaw;
+        grabHeight = heightOffset;
+        grabHitAngle = HorizontalAngle(hit - head.position);
+        grabHitY = hit.y;
+    }
+
+    // Меню остаётся на расстоянии menuDistance; ручка двигает его вокруг игрока (yaw) и по высоте
+    private void DragMenu(Vector3 hit)
+    {
+        if (head == null) return;
+
+        float angle = HorizontalAngle(hit - head.position);
+        yaw = grabYaw + Mathf.DeltaAngle(grabHitAngle, angle);
+        heightOffset = Mathf.Clamp(grabHeight + (hit.y - grabHitY), minHeightOffset, maxHeightOffset);
+    }
+
+    private static float HorizontalAngle(Vector3 v)
+    {
+        return Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg;
     }
 
     private void ResetPointerOverMenu()
     {
+        UpdateHover(null, null);
         if (IsPointerOverMenu)
         {
             IsPointerOverMenu = false;
@@ -345,14 +577,7 @@ public class UI : MonoBehaviour
 
     private void ReadRightTrigger(out bool held, out bool down)
     {
-        held = false;
-        UnityEngine.XR.InputDevice dev = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
-        if (dev.isValid)
-        {
-            if (dev.TryGetFeatureValue(CommonUsages.triggerButton, out bool b) && b) held = true;
-            else if (dev.TryGetFeatureValue(CommonUsages.trigger, out float t) && t > 0.5f) held = true;
-        }
-
+        held = RightPointer.TriggerHeld();   // правый Trigger (VR) или ЛКМ (ПК)
         down = held && !prevTrigger;
         prevTrigger = held;
     }

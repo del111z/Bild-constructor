@@ -2,24 +2,31 @@ using UnityEngine;
 
 public class MenuLauncher : MonoBehaviour
 {
-    [Header("Перетащите сюда префаб Canvas из папки Prefabs")]
+    [Header("РџРµСЂРµС‚Р°С‰РёС‚Рµ СЃСЋРґР° РїСЂРµС„Р°Р± Canvas РёР· РїР°РїРєРё Prefabs")]
     [SerializeField] private GameObject canvasPrefab;
 
-    [Header("Настройки появления")]
-    [Tooltip("На каком расстоянии перед игроком появляется меню (в метрах)")]
+    [Header("РќР°СЃС‚СЂРѕР№РєРё РїРѕСЏРІР»РµРЅРёСЏ")]
+    [Tooltip("РќР° РєР°РєРѕРј СЂР°СЃСЃС‚РѕСЏРЅРёРё РїРµСЂРµРґ РёРіСЂРѕРєРѕРј РїРѕСЏРІР»СЏРµС‚СЃСЏ РјРµРЅСЋ (РІ РјРµС‚СЂР°С…)")]
     [SerializeField] private float spawnDistance = 2.0f;
 
-    [Tooltip("Смещение по высоте относительно глаз (минус — чуть ниже уровня глаз)")]
+    [Tooltip("РЎРјРµС‰РµРЅРёРµ РїРѕ РІС‹СЃРѕС‚Рµ РѕС‚РЅРѕСЃРёС‚РµР»СЊРЅРѕ РіР»Р°Р· (РјРёРЅСѓСЃ вЂ” С‡СѓС‚СЊ РЅРёР¶Рµ СѓСЂРѕРІРЅСЏ РіР»Р°Р·)")]
     [SerializeField] private float spawnHeightOffset = -0.2f;
 
-    [Tooltip("Оставить меню между сценами?")]
+    [Tooltip("РћСЃС‚Р°РІРёС‚СЊ РјРµРЅСЋ РјРµР¶РґСѓ СЃС†РµРЅР°РјРё?")]
     [SerializeField] private bool dontDestroyOnLoad = false;
 
     private static bool _spawned = false;
 
+    // Р‘РµР· СЌС‚РѕРіРѕ РїСЂРё РІС‹РєР»СЋС‡РµРЅРЅРѕРј Domain Reload С„Р»Р°Рі РѕСЃС‚Р°С‘С‚СЃСЏ true РїРѕСЃР»Рµ РїРµСЂРІРѕРіРѕ Р·Р°РїСѓСЃРєР°, Рё РјРµРЅСЋ Р±РѕР»СЊС€Рµ РЅРµ СЃРѕР·РґР°С‘С‚СЃСЏ
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        _spawned = false;
+    }
+
     private void Awake()
     {
-        // Защита от двойного спавна при перезагрузке сцены
+        // Р—Р°С‰РёС‚Р° РѕС‚ РґРІРѕР№РЅРѕРіРѕ СЃРїР°РІРЅР° РїСЂРё РїРµСЂРµР·Р°РіСЂСѓР·РєРµ СЃС†РµРЅС‹
         if (_spawned)
         {
             Destroy(gameObject);
@@ -29,34 +36,34 @@ public class MenuLauncher : MonoBehaviour
 
         if (canvasPrefab == null)
         {
-            Debug.LogError("Скрипт MenuLauncher пустой! Перетащите префаб Canvas в инспекторе.");
+            Debug.LogError("РЎРєСЂРёРїС‚ MenuLauncher РїСѓСЃС‚РѕР№! РџРµСЂРµС‚Р°С‰РёС‚Рµ РїСЂРµС„Р°Р± Canvas РІ РёРЅСЃРїРµРєС‚РѕСЂРµ.");
             return;
         }
 
-        // 1. Создаем меню
+        // 1. РЎРѕР·РґР°РµРј РјРµРЅСЋ
         GameObject spawnedCanvas = Instantiate(canvasPrefab);
 
         if (dontDestroyOnLoad)
             DontDestroyOnLoad(spawnedCanvas);
 
-        // 2. Позиционируем меню прямо перед глазами игрока (куда бы он ни смотрел)
+        // 2. РџРѕР·РёС†РёРѕРЅРёСЂСѓРµРј РјРµРЅСЋ РїСЂСЏРјРѕ РїРµСЂРµРґ РіР»Р°Р·Р°РјРё РёРіСЂРѕРєР° (РєСѓРґР° Р±С‹ РѕРЅ РЅРё СЃРјРѕС‚СЂРµР»)
         Camera mainCam = Camera.main;
         if (mainCam != null)
         {
-            // Берем направление взгляда камеры по горизонтали
+            // Р‘РµСЂРµРј РЅР°РїСЂР°РІР»РµРЅРёРµ РІР·РіР»СЏРґР° РєР°РјРµСЂС‹ РїРѕ РіРѕСЂРёР·РѕРЅС‚Р°Р»Рё
             Vector3 forwardFlat = mainCam.transform.forward;
             forwardFlat.y = 0f;
             if (forwardFlat.sqrMagnitude < 0.0001f)
                 forwardFlat = mainCam.transform.up;
             forwardFlat.Normalize();
 
-            // Точка перед игроком на заданном расстоянии
+            // РўРѕС‡РєР° РїРµСЂРµРґ РёРіСЂРѕРєРѕРј РЅР° Р·Р°РґР°РЅРЅРѕРј СЂР°СЃСЃС‚РѕСЏРЅРёРё
             Vector3 spawnPos = mainCam.transform.position + forwardFlat * spawnDistance;
             spawnPos.y = mainCam.transform.position.y + spawnHeightOffset;
 
             spawnedCanvas.transform.position = spawnPos;
 
-            // Разворачиваем меню строго лицом к камере игрока
+            // Р Р°Р·РІРѕСЂР°С‡РёРІР°РµРј РјРµРЅСЋ СЃС‚СЂРѕРіРѕ Р»РёС†РѕРј Рє РєР°РјРµСЂРµ РёРіСЂРѕРєР°
             Vector3 lookDir = mainCam.transform.position - spawnPos;
             lookDir.y = 0f;
             if (lookDir.sqrMagnitude > 0.0001f)
@@ -64,11 +71,11 @@ public class MenuLauncher : MonoBehaviour
         }
         else
         {
-            Debug.LogWarning("Камера не найдена! Меню появится в центре сцены.");
+            Debug.LogWarning("РљР°РјРµСЂР° РЅРµ РЅР°Р№РґРµРЅР°! РњРµРЅСЋ РїРѕСЏРІРёС‚СЃСЏ РІ С†РµРЅС‚СЂРµ СЃС†РµРЅС‹.");
             spawnedCanvas.transform.position = new Vector3(0f, 1.5f, spawnDistance);
         }
 
-        // 3. Назначаем камеру для UI, чтобы клики и луч работали
+        // 3. РќР°Р·РЅР°С‡Р°РµРј РєР°РјРµСЂСѓ РґР»СЏ UI, С‡С‚РѕР±С‹ РєР»РёРєРё Рё Р»СѓС‡ СЂР°Р±РѕС‚Р°Р»Рё
         Canvas canvasComp = spawnedCanvas.GetComponent<Canvas>();
         if (canvasComp != null && mainCam != null)
         {
@@ -76,6 +83,6 @@ public class MenuLauncher : MonoBehaviour
             canvasComp.renderMode = RenderMode.WorldSpace;
         }
 
-        Debug.Log("Меню успешно создано перед лицом игрока!");
+        Debug.Log("РњРµРЅСЋ СѓСЃРїРµС€РЅРѕ СЃРѕР·РґР°РЅРѕ РїРµСЂРµРґ Р»РёС†РѕРј РёРіСЂРѕРєР°!");
     }
 }

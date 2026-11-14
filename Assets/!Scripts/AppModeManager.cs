@@ -17,6 +17,9 @@ public class AppModeManager : MonoBehaviour
     [Tooltip("Панель меню, которая должна появляться только в режиме редактора")]
     public GameObject buildMenu; // Сюда перетащить UI launcher
 
+    [Tooltip("Показывать вертикальные сетки на всех блоках в режиме строительства. По канвасу выключено: сетка появляется только у выбранного блока и вокруг призрака.")]
+    [SerializeField] private bool showVerticalGridsInBuildMode = false;
+
     [Header("Текущее состояние")]
     public AppMode currentMode = AppMode.Build;
 
@@ -58,7 +61,7 @@ public class AppModeManager : MonoBehaviour
         {
             if (vGrid != null)
             {
-                vGrid.SetGridActive(currentMode == AppMode.Build);
+                vGrid.SetGridActive(showVerticalGridsInBuildMode && currentMode == AppMode.Build);
             }
         }
 
