@@ -290,7 +290,9 @@ public class UI : MonoBehaviour
 
     private void MoveMenuToPlayer()
     {
-        if (head == null && Camera.main != null)
+        // Голова - это камера игрока. Если в поле head случайно назначен другой объект (рига, рука),
+        // меню появлялось сбоку, поэтому камера из Camera.main всегда главнее.
+        if (Camera.main != null)
             head = Camera.main.transform;
         if (head == null) return;
 
@@ -306,14 +308,38 @@ public class UI : MonoBehaviour
         UpdatePlacement(true);
     }
 
+    // Видимая сейчас панель меню (основная или доп.)
+    private RectTransform ActivePanelRect()
+    {
+        if (mainPanelObject != null && mainPanelObject.activeSelf)
+            return mainPanelObject.GetComponent<RectTransform>();
+        if (modelActionPanel != null && modelActionPanel.activeSelf)
+            return modelActionPanel.GetComponent<RectTransform>();
+        return null;
+    }
+
     private void UpdatePlacement(bool snap)
     {
         if (head == null) return;
 
         Transform targetTransform = canvasRect != null ? canvasRect : transform;
         Vector3 hp = head.position;
-        Vector3 dir = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
-        Vector3 target = new Vector3(hp.x, hp.y + heightOffset, hp.z) + dir * menuDistance;
+
+        // Меню лицом к игроку: ось +Z канваса смотрит от игрока (лицо канваса - со стороны -Z)
+        Quaternion faceRotation = Quaternion.Euler(0f, yaw, 0f);
+        Vector3 dir = faceRotation * Vector3.forward;
+        Vector3 panelTarget = new Vector3(hp.x, hp.y + heightOffset, hp.z) + dir * menuDistance;
+
+        // Видимая панель лежит внутри Canvas не по центру (сдвиг, якоря, pivot), поэтому раньше меню
+        // оказывалось сбоку. Сдвигаем сам Canvas так, чтобы перед лицом был центр ПАНЕЛИ.
+        Vector3 target = panelTarget;
+        RectTransform panel = ActivePanelRect();
+        if (panel != null)
+        {
+            Vector3 panelCenterLocal = targetTransform.InverseTransformPoint(panel.TransformPoint(panel.rect.center));
+            Vector3 panelOffset = Vector3.Scale(panelCenterLocal, targetTransform.lossyScale);
+            target = panelTarget - faceRotation * panelOffset;
+        }
 
         if (snap)
             targetTransform.position = target;
@@ -321,10 +347,7 @@ public class UI : MonoBehaviour
             targetTransform.position = Vector3.Lerp(targetTransform.position, target,
                 1f - Mathf.Exp(-followSpeed * Time.deltaTime));
 
-        // Разворачиваем Canvas лицевой стороной к игроку (у Canvas лицо по -Z)
-        Vector3 away = targetTransform.position - new Vector3(hp.x, targetTransform.position.y, hp.z);
-        if (away.sqrMagnitude > 0.0001f)
-            targetTransform.rotation = Quaternion.LookRotation(away, Vector3.up);
+        targetTransform.rotation = faceRotation;
     }
 
     private void UpdatePointer()

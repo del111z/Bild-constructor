@@ -46,6 +46,13 @@ public class VerticalGrid : MonoBehaviour
 
     public bool IsGridVisible => isGridVisible;
 
+    private void Awake()
+    {
+        // Сетка всегда стартует скрытой (даже если в префабе остался включённый флаг).
+        // Её включает только GhostPlacing - когда призрак рядом с моделью, или выбор блока.
+        if (Application.isPlaying) isGridVisible = false;
+    }
+
     private void OnEnable()
     {
         Shader shader = Shader.Find("Unlit/Color");

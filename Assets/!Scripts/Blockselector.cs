@@ -32,6 +32,14 @@ public class Blockselector : MonoBehaviour
     [Tooltip("Стик должен вернуться ближе к центру, чтобы можно было сделать следующий шаг.")]
     public float stickRelease = 0.3f;
 
+    [Header("Вертикальная сетка")]
+    [Tooltip("Показывать вертикальную сетку вокруг выбранного блока. Сетка рядом с призраком от этого не зависит.")]
+    public bool showGridOnSelection = true;
+
+    [Header("Диагностика")]
+    [Tooltip("Писать в Console, во что попал луч, если блок не выбрался")]
+    public bool logHits = true;
+
     [Header("Рамка выделения")]
     public Material outlineMaterial;
     public Color outlineColor = new Color(1f, 0.85f, 0.1f, 1f);
@@ -97,13 +105,50 @@ public class Blockselector : MonoBehaviour
 
         if (placer != null && placer.LastPlaceFrame == Time.frameCount) return;
 
-        if (!RightPointer.TryGetRay(rightRay, out Ray ray)) return;
-        PlacedBlock hitBlock = null;
-        if (Physics.Raycast(ray, out RaycastHit hit, maxDistance, selectMask, QueryTriggerInteraction.Ignore))
-            hitBlock = hit.collider.GetComponentInParent<PlacedBlock>();
+        if (!RightPointer.TryGetRay(rightRay, out Ray ray))
+        {
+            if (logHits) Debug.LogWarning("[Blockselector] нет луча правой руки (на сцене нет VRHandRay с Hand Side = Right?)");
+            return;
+        }
+
+        PlacedBlock hitBlock = PickBlock(ray, out string what);
+        if (logHits && hitBlock == null && Selected == null)
+            Debug.Log("[Blockselector] луч попал в: " + what + " - выбираемого блока (PlacedBlock) там нет");
 
         if (hitBlock == null || hitBlock == Selected) Deselect();
         else Select(hitBlock);
+    }
+
+    // Блок под лучом. Смотрим все попадания по порядку: собственные коллайдеры игрока и пустые триггеры
+    // пропускаем (раньше первый же такой коллайдер перекрывал блок, и по блоку нельзя было попасть).
+    private PlacedBlock PickBlock(Ray ray, out string description)
+    {
+        description = "ничего";
+        RaycastHit[] hits = Physics.RaycastAll(ray, maxDistance, selectMask, QueryTriggerInteraction.Collide);
+        if (hits.Length == 0) return null;
+
+        System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+        Transform playerRoot = rightRay != null ? rightRay.transform.root : null;
+
+        foreach (RaycastHit h in hits)
+        {
+            Collider c = h.collider;
+            if (c == null) continue;
+
+            PlacedBlock block = c.GetComponentInParent<PlacedBlock>();
+            if (block != null)
+            {
+                description = block.name;
+                return block;
+            }
+
+            if (playerRoot != null && c.transform.root == playerRoot) continue;   // коллайдеры самого игрока
+            if (c.isTrigger) continue;                                            // триггер-зоны не загораживают блоки
+
+            description = c.name;
+            return null;   // первая сплошная поверхность без блока (пол, стена сцены) - клик "в пустоту"
+        }
+        return null;
     }
 
     // ---------- выбор ----------
@@ -151,7 +196,7 @@ public class Blockselector : MonoBehaviour
 
     private void ShowSelectionGrid()
     {
-        if (Selected == null) return;
+        if (Selected == null || !showGridOnSelection) return;
 
         selectionGrid = Selected.GetComponent<VerticalGrid>();
         if (selectionGrid == null) selectionGrid = Selected.gameObject.AddComponent<VerticalGrid>();
