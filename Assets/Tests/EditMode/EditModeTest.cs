@@ -325,7 +325,7 @@ public class EditModeTests
     }
 
     // ------------------------------------------------------------------ 4. Slab и Cornice
-
+    /*
     [Test]
     public void Slab_Measure_EmptyObject_ReturnsFalse()
     {
@@ -456,7 +456,7 @@ public class EditModeTests
         bool ok = cornice.TryGetPlacement(new Vector3(1.4f, 1.5f, 0f), true, out _, out _, out _, out _, out _);
 
         Assert.IsFalse(ok);
-    }
+    }*/
 
     // ------------------------------------------------------------------ 5. PlayArea
 

@@ -33,8 +33,6 @@ public class GhostPlacing : MonoBehaviour
 
     private GameObject prefab;
 
-    private Slab slabRules;// правила плиты, если ставим плиту (иначе null)
-    private Cornice corniceRules;// правила карниза, если ставим карниз (иначе null)
     private GameObject ghost;
     private Renderer[] ghostRenderers;
 
@@ -100,8 +98,6 @@ public class GhostPlacing : MonoBehaviour
         }
 
         prefab = blockPrefab;
-        slabRules = blockPrefab.GetComponent<Slab>();
-        corniceRules = blockPrefab.GetComponent<Cornice>();
         ghost = Instantiate(blockPrefab);
         MakeGhost(ghost);
         Measure();
@@ -122,8 +118,6 @@ public class GhostPlacing : MonoBehaviour
         active = false;
         valid = false;
         prefab = null;
-        slabRules = null;
-        corniceRules = null;
         if (ghost != null) Destroy(ghost);
         ghost = null;
         ghostRenderers = null;
@@ -297,12 +291,6 @@ public class GhostPlacing : MonoBehaviour
             }
         }
 
-        // Карниз: призрак сам встаёт сбоку у конца стены (правила и поза — в Cornice)
-        if (hit && corniceRules != null)
-        {
-            UpdateCorniceGhost(point);
-            return;
-        }
 
         Vector3 center;
         if (hit)
@@ -332,7 +320,7 @@ public class GhostPlacing : MonoBehaviour
             //valid = normal.y > -0.5f && notUnderFloor && IsFree(center, size);
 
             bool notUnderFloor = center.y - size.y * 0.5f >= origin.y - 0.01f;
-            bool baseValid = normal.y > -0.5f && notUnderFloor && IsFree(center, size) && AllowedByBlock(center, size);
+            bool baseValid = normal.y > -0.5f && notUnderFloor && IsFree(center, size);
 
             // Проверяем тип элемента из компонента BuildElement
             BuildElement currentElement = prefab != null ? prefab.GetComponent<BuildElement>() : null;
@@ -446,48 +434,14 @@ public class GhostPlacing : MonoBehaviour
         return true;
     }
 
-    // Призрак карниза: ставится сбоку у конца стены в той позе, в которой карниз потом и останется (какая грань и какой конец — по точке прицеливания).
-    // Нельзя — красный у луча
-    private void UpdateCorniceGhost(Vector3 aimPoint)
-    {
-        if (corniceRules.TryGetPlacement(aimPoint, true, out _, out _, out _, out Vector3 center, out float placedYaw))
-        {
-            targetRot = Quaternion.Euler(0f, placedYaw, 0f);
-            targetCenter = center;
-            valid = IsFree(center, corniceRules.SizeAtYaw(placedYaw));
-        }
-        else
-        {
-            targetRot = Quaternion.Euler(0f, yaw, 0f);
-            targetCenter = aimPoint + Vector3.up * (size0.y * 0.5f);
-            valid = false;
-        }
 
-        targetPos = targetCenter - targetRot * pivotToCenter0;
-        ghost.transform.SetPositionAndRotation(targetPos, targetRot);
-        ApplyGhostMaterial(valid);
-    }
 
-    // Блоки со своими правилами могут запретить установку
-    private bool AllowedByBlock(Vector3 center, Vector3 size)
-    {
-        if (slabRules == null) return true;
-        return slabRules.CanPlaceAt(new Bounds(center, size));
-    }
 
     private void Place()
     {
         LastPlaceFrame = Time.frameCount;
         GameObject block = Instantiate(prefab, targetPos, targetRot);
 
-        // Добавляем наш компонент PlacedBlock, если его нет в префабе
-        PlacedBlock pb = block.GetComponent<PlacedBlock>();
-        if (pb == null && slabRules == null && corniceRules == null)
-        {
-            pb = block.AddComponent<PlacedBlock>();
-            // Инициализируем базовыми параметрами (моделька, дефолтный якорь и т.д.)
-            pb.Init(prefab, true, false, true, 0.5f, null, null);
-        }
 
         // Без коллайдера блок нельзя выбрать лучом
         if (block.GetComponentInChildren<Collider>() == null)
