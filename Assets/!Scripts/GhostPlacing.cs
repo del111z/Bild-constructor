@@ -61,6 +61,7 @@ public class GhostPlacing : MonoBehaviour
     private readonly Collider[] overlapBuffer = new Collider[16];
 
     public bool IsActive => active;
+    public int LastPlaceFrame { get; private set; } = -1;
 
     private void Awake()
     {
@@ -164,11 +165,25 @@ public class GhostPlacing : MonoBehaviour
         bool pressedThisFrame = pressed && !wasPressed;
         wasPressed = pressed;
 
+        // --- ИДЕАЛЬНЫЙ МОМЕНТ ИЗ ЭТАЛОНА: обработка призрака на луче при открытом меню ---
+        UI ui = UI.Instance;
+        bool overMenu = ui != null && ui.IsOpen && ui.IsPointerOverMenu;
+
+        // Если луч над меню — временно прячем призрак, чтобы не загораживать кнопки
+        if (ghost != null && ghost.activeSelf == overMenu)
+            ghost.SetActive(!overMenu);
+
+        // Если луч смотрит в меню — выходим, не двигаем призрак и не ставим блок
+        if (overMenu) return;
+
         if (!hasRay) return;
 
         UpdateGhost(ray, maxDistance);
 
-        if (pressedThisFrame && valid)
+        // Защита: если курок нажал на кнопку в меню в этом кадре, блок НЕ ставится
+        bool menuUsedTrigger = ui != null && ui.LastMenuClickFrame == Time.frameCount;
+
+        if (pressedThisFrame && !menuUsedTrigger && valid)
         {
             Place();
         }
@@ -462,6 +477,7 @@ public class GhostPlacing : MonoBehaviour
 
     private void Place()
     {
+        LastPlaceFrame = Time.frameCount;
         GameObject block = Instantiate(prefab, targetPos, targetRot);
 
         // Добавляем наш компонент PlacedBlock, если его нет в префабе
