@@ -19,9 +19,16 @@ public class MaterialSelector : MonoBehaviour
 
     private void OnClick()
     {
-        if (UI.Instance != null)
+        // Ищем скрипт ActionPanelUI на родительском объекте (Canvas)
+        ActionPanelUI actionUI = GetComponentInParent<ActionPanelUI>();
+
+        if (actionUI != null)
         {
-            UI.Instance.ApplyMaterialToSelectedModel(targetMaterial, materialIndex);
+            actionUI.ApplyMaterial(targetMaterial, materialIndex);
+        }
+        else
+        {
+            Debug.LogError("Не найден ActionPanelUI! Кнопка текстуры не может передать материал.");
         }
     }
 }

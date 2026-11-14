@@ -83,7 +83,8 @@ public class ActionPanelUI : MonoBehaviour
 
     public void ApplyMaterial(Material mat, int index)
     {
-        if (currentBlock != null) currentBlock.SetMaterial(mat, index);
+        if (currentBlock != null)
+            currentBlock.SetMaterial(mat, index);
     }
 
     private void UpdateTexts()

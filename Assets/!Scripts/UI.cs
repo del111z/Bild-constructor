@@ -315,7 +315,13 @@ public class UI : MonoBehaviour
         }
 
         // 3. Поиск кнопки под лучом
-        Button[] buttons = GetComponentsInChildren<Button>();
+        List<Button> allButtons = new List<Button>(GetComponentsInChildren<Button>());
+        if (modelActionPanel != null)
+        {
+            allButtons.AddRange(modelActionPanel.GetComponentsInChildren<Button>());
+        }
+        Button[] buttons = allButtons.ToArray();
+
         Button hovered = null;
         foreach (var b in buttons)
         {
@@ -417,46 +423,64 @@ public class UI : MonoBehaviour
     {
         currentlySelectedModel = model;
 
-        // Синхронизируем чекбоксы с реальными настройками модели
-        PlacedBlock block = GetSelectedBlock();
-        if (block != null)
+        if (currentlySelectedModel != null && modelActionPanel != null)
         {
-            // SetIsOnWithoutNotify обновляет галочку, но НЕ вызывает событие OnValueChanged
-            if (toggleWidth != null) toggleWidth.SetIsOnWithoutNotify(block.GetTile(0));
-            if (toggleHeight != null) toggleHeight.SetIsOnWithoutNotify(block.GetTile(1));
-            if (toggleLength != null) toggleLength.SetIsOnWithoutNotify(block.GetTile(2));
-        }
+            PlacedBlock block = currentlySelectedModel.GetComponent<PlacedBlock>();
+            if (block != null)
+            {
+                Vector3 size = block.GetSize();
+                if (widthText != null) widthText.text = size.x.ToString("F2");
+                if (heightText != null) heightText.text = size.y.ToString("F2");
+                if (lengthText != null) lengthText.text = size.z.ToString("F2");
 
-        UpdateSizeTexts();
+                if (toggleWidth != null) toggleWidth.SetIsOnWithoutNotify(block.GetTile(0));
+                if (toggleHeight != null) toggleHeight.SetIsOnWithoutNotify(block.GetTile(1));
+                if (toggleLength != null) toggleLength.SetIsOnWithoutNotify(block.GetTile(2));
+            }
+        }
     }
 
     public void OpenModelActionPanel()
     {
-        // Если панели нет — создаем
+        // 1. Если панели нет — создаем её из префаба
         if (spawnedActionCanvas == null && actionCanvasPrefab != null)
         {
             spawnedActionCanvas = Instantiate(actionCanvasPrefab);
 
-            // Передаем модель в панель
-            var actionUI = spawnedActionCanvas.GetComponent<ActionPanelUI>();
-            if (actionUI != null && currentlySelectedModel != null)
+            // --- ПРИНУДИТЕЛЬНАЯ НАСТРОЙКА ДЛЯ РАБОТЫ МЫШКИ ---
+            Canvas canvasComp = spawnedActionCanvas.GetComponent<Canvas>();
+            if (canvasComp != null)
             {
-                actionUI.Setup(currentlySelectedModel);
+                // Назначаем камеру, чтобы EventSystem видел Canvas
+                if (Camera.main != null) canvasComp.worldCamera = Camera.main;
+                canvasComp.renderMode = RenderMode.WorldSpace;
             }
-        }
-        else if (spawnedActionCanvas != null)
-        {
-            // Если панель уже есть — обновляем на неё данные и включаем
-            var actionUI = spawnedActionCanvas.GetComponent<ActionPanelUI>();
-            if (actionUI != null && currentlySelectedModel != null)
+
+            // Принудительно добавляем Graphic Raycaster, если его нет
+            if (spawnedActionCanvas.GetComponent<GraphicRaycaster>() == null)
             {
-                actionUI.Setup(currentlySelectedModel);
+                spawnedActionCanvas.AddComponent<GraphicRaycaster>();
             }
+            // -------------------------------------------------
+
+            // Находим саму панель внутри Canvas
+            modelActionPanel = spawnedActionCanvas.transform.Find("ModelActionPanel").gameObject;
         }
 
-        // Двигаем Canvas к игроку (оставляем код перемещения как был)
-        if (spawnedActionCanvas != null)
+        // 2. Включаем и настраиваем панель
+        if (spawnedActionCanvas != null && modelActionPanel != null)
         {
+            spawnedActionCanvas.SetActive(true);
+            modelActionPanel.SetActive(true);
+
+            // Передаем выбранную модель в скрипт панели
+            var actionUI = spawnedActionCanvas.GetComponent<ActionPanelUI>();
+            if (actionUI != null && currentlySelectedModel != null)
+            {
+                actionUI.Setup(currentlySelectedModel);
+            }
+
+            // 3. Двигаем Canvas к игроку
             Camera mainCam = Camera.main;
             if (mainCam != null)
             {
@@ -477,44 +501,7 @@ public class UI : MonoBehaviour
         }
     }
 
-    // --- НОВАЯ ЛОГИКА РАЗМЕРОВ ---
 
-    // Вспомогательный метод для получения компонента PlacedBlock у выбранной модели
-    private PlacedBlock GetSelectedBlock()
-    {
-        if (currentlySelectedModel == null) return null;
-        return currentlySelectedModel.GetComponent<PlacedBlock>();
-    }
-
-    public void IncreaseWidth() { ChangeSizeByAxis(0, 0.1f); }
-    public void DecreaseWidth() { ChangeSizeByAxis(0, -0.1f); }
-    public void IncreaseHeight() { ChangeSizeByAxis(1, 0.1f); }
-    public void DecreaseHeight() { ChangeSizeByAxis(1, -0.1f); }
-    public void IncreaseLength() { ChangeSizeByAxis(2, 0.1f); }
-    public void DecreaseLength() { ChangeSizeByAxis(2, -0.1f); }
-
-    private void ChangeSizeByAxis(int axis, float amount)
-    {
-        PlacedBlock block = GetSelectedBlock();
-        if (block == null)
-        {
-            Debug.LogWarning("На выбранной модели нет компонента PlacedBlock!");
-            return;
-        }
-
-        Vector3 currentSize = block.GetSize();
-        currentSize[axis] += amount;
-
-        // ИСПРАВЛЕНО: ResizeResult вместо ResizableResult
-        ResizeResult result = block.SetSize(currentSize);
-
-        if (result == ResizeResult.TooBig)
-            Debug.Log("Слишком большой размер!");
-        else if (result == ResizeResult.Blocked)
-            Debug.Log("Мешают соседние блоки!");
-
-        UpdateSizeTexts();
-    }
 
 
     public void CloseModelActionPanel()
@@ -537,17 +524,7 @@ public class UI : MonoBehaviour
         }
     }
 
-    private void UpdateSizeTexts()
-    {
-        PlacedBlock block = GetSelectedBlock();
-        if (block == null) return;
-
-        Vector3 size = block.GetSize();
-
-        if (widthText != null) widthText.text = size.x.ToString("F2");
-        if (heightText != null) heightText.text = size.y.ToString("F2");
-        if (lengthText != null) lengthText.text = size.z.ToString("F2");
-    }
+ 
 
     // Метод для удаления модели (на будущее, если понадобится)
     // Метод для удаления модели
@@ -566,50 +543,8 @@ public class UI : MonoBehaviour
         }
     }
 
-    // Эти методы вызовутся при нажатии на галочки
-    public void OnWidthToggleChanged(bool isOn) { SetTileAxis(0, isOn); }
-    public void OnHeightToggleChanged(bool isOn) { SetTileAxis(1, isOn); }
-    public void OnLengthToggleChanged(bool isOn) { SetTileAxis(2, isOn); }
 
-    private void SetTileAxis(int axis, bool isOn)
-    {
-        Debug.Log($"Галочка нажата! Ось: {axis}, Включено: {isOn}"); // <--- Добавь эту строку
 
-        PlacedBlock block = GetSelectedBlock();
-        if (block != null)
-        {
-            block.SetTile(axis, isOn);
-            UpdateSizeTexts();
-        }
-        else
-        {
-            Debug.LogWarning("Модель не выбрана или у неё нет PlacedBlock!");
-        }
-    }
-
-    public void MirrorSelectedModel()
-    {
-        PlacedBlock block = GetSelectedBlock();
-        if (block != null)
-        {
-            block.ToggleMirrored();
-        }
-    }
-
-    // Вызывается при нажатии на кнопку с текстурой
-    public void ApplyMaterialToSelectedModel(Material mat, int index)
-    {
-        PlacedBlock block = GetSelectedBlock();
-        if (block != null)
-        {
-            // Вызываем метод сокомандника
-            block.SetMaterial(mat, index);
-        }
-        else
-        {
-            Debug.LogWarning("Модель не выбрана, некуда применять материал!");
-        }
-    }
 
     // ---------- Создание точки-курсора из эталона ----------
     private static Sprite circleSpriteCache;
@@ -663,4 +598,6 @@ public class UI : MonoBehaviour
         circleSpriteCache = Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
         return circleSpriteCache;
     }
+
+
 }
