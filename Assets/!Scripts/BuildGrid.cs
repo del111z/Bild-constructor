@@ -1,163 +1,236 @@
 using UnityEngine;
-[ExecuteAlways]
 
+/// <summary>
+/// Р“РѕСЂРёР·РѕРЅС‚Р°Р»СЊРЅР°СЏ РїСЂРѕС†РµРґСѓСЂРЅР°СЏ СЃРµС‚РєР° РЅР° РїР»РѕСЃРєРѕСЃС‚Рё (buildPlane).
+/// РћС‚СЂРёСЃРѕРІС‹РІР°РµС‚СЃСЏ РІРѕРєСЂСѓРі РїРѕР·РёС†РёРё РєР°РјРµСЂС‹ (Camera.main) РІ РїСЂРµРґРµР»Р°С… viewRadius.
+/// РџРµСЂРµСЃС‚СЂР°РёРІР°РµС‚СЃСЏ С‚РѕР»СЊРєРѕ РєРѕРіРґР° РєР°РјРµСЂР° СЃРјРµС‰Р°РµС‚СЃСЏ Р±РѕР»СЊС€Рµ С‡РµРј РЅР° РїРѕР»РѕРІРёРЅСѓ С€Р°РіР° СЃРµС‚РєРё
+/// (РІ Р»РѕРєР°Р»СЊРЅС‹С… РєРѕРѕСЂРґРёРЅР°С‚Р°С… РїР»РѕСЃРєРѕСЃС‚Рё РїРѕ РѕСЃСЏРј X/Z).
+/// BuildingManager (РёР»Рё Р»СЋР±РѕР№ РґСЂСѓРіРѕР№ СЃРєСЂРёРїС‚) РІРєР»СЋС‡Р°РµС‚/РІС‹РєР»СЋС‡Р°РµС‚ С‡РµСЂРµР· SetGridActive().
+/// </summary>
+[ExecuteAlways]
 public class BuildGrid : MonoBehaviour
 {
-    public Transform buildPlane; 
-    public float gridStep = 0.04f; 
-    public Color gridColor = new Color(1f, 1f, 1f, 0.5f); 
-    public float yOffset = 0.01f; 
-    public bool isGridVisible = true;
+    [Header("РџР»РѕСЃРєРѕСЃС‚СЊ")]
+    [Tooltip("Transform РѕР±СЉРµРєС‚Р°-РїРѕР»Р° (Plane). РЎРµС‚РєР° Р»РµР¶РёС‚ РІ РµРіРѕ Р»РѕРєР°Р»СЊРЅРѕР№ РїР»РѕСЃРєРѕСЃС‚Рё XZ.")]
+    public Transform buildPlane;
 
-    [Header("Оптимизация отрисовки")]
-    [Tooltip("Радиус отрисовки сетки вокруг игрока (в метрах)")]
+    [Header("РќР°СЃС‚СЂРѕР№РєРё СЃРµС‚РєРё")]
+    public float gridStep   = 0.04f;
+    public Color gridColor  = new Color(1f, 1f, 1f, 0.5f);
+
+    [Tooltip("РЎРґРІРёРі РѕС‚ РїРѕРІРµСЂС…РЅРѕСЃС‚Рё РІРґРѕР»СЊ Р»РѕРєР°Р»СЊРЅРѕР№ РѕСЃРё Y РїР»РѕСЃРєРѕСЃС‚Рё, С‡С‚РѕР±С‹ РЅРµ Р±С‹Р»Рѕ Z-fighting.")]
+    public float yOffset = 0.01f;
+
+    [Tooltip("Р Р°РґРёСѓСЃ РѕС‚СЂРёСЃРѕРІРєРё СЃРµС‚РєРё РІРѕРєСЂСѓРі РєР°РјРµСЂС‹ (РІ Р»РѕРєР°Р»СЊРЅС‹С… РµРґРёРЅРёС†Р°С… РїР»РѕСЃРєРѕСЃС‚Рё).")]
     public float viewRadius = 1f;
 
+    [Header("РЎРѕСЃС‚РѕСЏРЅРёРµ")]
+    public bool isGridVisible = true;
 
-
-    private Mesh gridMesh;
+    // ---- РїСЂРёРІР°С‚РЅРѕРµ ----
+    private Mesh     gridMesh;
     private Material gridMaterial;
-    private Vector3 lastGridCenter;
+    private Vector2  lastGridCenterXZ;   // С‚РѕР»СЊРєРѕ X/Z РІ Р»РѕРєР°Р»СЊРЅС‹С… РєРѕРѕСЂРґРёРЅР°С‚Р°С… РїР»РѕСЃРєРѕСЃС‚Рё
+    private bool     firstBuild = true;
+    private Color    lastAppliedColor;   // РґР»СЏ СЃРёРЅС…СЂРѕРЅРёР·Р°С†РёРё С†РІРµС‚Р° РїСЂРё СЂР°РЅС‚Р°Р№Рј-РёР·РјРµРЅРµРЅРёРё
 
+    // ---- Unity ----
 
-    void OnEnable()
+    private void OnEnable()
     {
-        // Создаем материал для линий
         Shader shader = Shader.Find("Unlit/Color");
         if (shader == null) shader = Shader.Find("Sprites/Default");
 
-        gridMaterial = new Material(shader);
+        gridMaterial           = new Material(shader);
         gridMaterial.hideFlags = HideFlags.HideAndDontSave;
-        gridMaterial.color = gridColor;
+        gridMaterial.color     = gridColor;
+        lastAppliedColor       = gridColor;
 
-        // Создаем пустой меш, который будем заполнять линиями
-        gridMesh = new Mesh();
-        gridMesh.name = "Procedural Grid";
+        gridMesh           = new Mesh();
+        gridMesh.name      = "Procedural Grid";
         gridMesh.hideFlags = HideFlags.HideAndDontSave;
 
-        // Принудительно перестраиваем при запуске
-        lastGridCenter = new Vector3(9999, 9999, 9999);
+        firstBuild = true;
     }
 
-    // Метод, с помощью которого BuildingManager будет включать и выключать сетку
+    private void OnDisable()
+    {
+        if (gridMesh     != null) { DestroyImmediate(gridMesh);     gridMesh     = null; }
+        if (gridMaterial != null) { DestroyImmediate(gridMaterial); gridMaterial = null; }
+        firstBuild = true;
+    }
+
     public void SetGridActive(bool active)
     {
         isGridVisible = active;
+        if (!active && gridMesh != null) gridMesh.Clear();
     }
 
-
-    void Update()
+    private void Update()
     {
-        if (!isGridVisible || buildPlane == null || gridMesh == null) return;
+        if (!isGridVisible || buildPlane == null || gridMesh == null || gridMaterial == null)
+            return;
 
-        // 1. Находим позицию игрока (или камеры)
-        Vector3 playerPos = Vector3.zero;
-        if (Camera.main != null) playerPos = Camera.main.transform.position;
-
-        // 2. Привязываем центр сетки к шагу (чтобы линии не "дрожали")
-        float snappedX = Mathf.Round(playerPos.x / gridStep) * gridStep;
-        float snappedZ = Mathf.Round(playerPos.z / gridStep) * gridStep;
-        Vector3 currentGridCenter = new Vector3(snappedX, playerPos.y, snappedZ);
-
-        // 3. Перестраиваем сетку, если игрок отошел или если это первый запуск
-        if (Vector3.Distance(currentGridCenter, lastGridCenter) > 1f)
+        // РЎРёРЅС…СЂРѕРЅРёР·РёСЂСѓРµРј С†РІРµС‚ СЃ РјР°С‚РµСЂРёР°Р»РѕРј РїСЂРё СЂР°РЅС‚Р°Р№Рј-РёР·РјРµРЅРµРЅРёРё С‡РµСЂРµР· Inspector РёР»Рё СЃРєСЂРёРїС‚
+        if (gridColor != lastAppliedColor)
         {
-            RebuildGridAround(currentGridCenter);
-            lastGridCenter = currentGridCenter;
+            gridMaterial.color = gridColor;
+            lastAppliedColor   = gridColor;
         }
 
-        // Рисуем сетку каждый кадр, если она включена и плоскость назначена
-        // Берем матрицу плоскости (позиция, поворот, масштаб)
-        Matrix4x4 matrix = buildPlane.localToWorldMatrix;
-        // Немного приподнимаем сетку над плоскостью, чтобы не было мерцания (Z-fighting)
-        matrix = Matrix4x4.Translate(new Vector3(0, yOffset, 0)) * matrix;
-        // Рисуем меш. Этот метод корректно работает в VR!
-        Graphics.DrawMesh(gridMesh, matrix, gridMaterial, 0);  
+        // РџРѕР·РёС†РёСЏ РєР°РјРµСЂС‹ в†’ Р»РѕРєР°Р»СЊРЅС‹Рµ РєРѕРѕСЂРґРёРЅР°С‚С‹ РїР»РѕСЃРєРѕСЃС‚Рё
+        Vector3 camWorld = Camera.main != null ? Camera.main.transform.position : Vector3.zero;
+        Vector3 local    = buildPlane.InverseTransformPoint(camWorld);
+
+        // РџСЂРёРІСЏР·С‹РІР°РµРј С†РµРЅС‚СЂ СЃРµС‚РєРё Рє С€Р°РіСѓ, РѕС‚СЃР»РµР¶РёРІР°РµРј С‚РѕР»СЊРєРѕ X/Z
+        float snappedX = Mathf.Round(local.x / gridStep) * gridStep;
+        float snappedZ = Mathf.Round(local.z / gridStep) * gridStep;
+        Vector2 centerXZ = new Vector2(snappedX, snappedZ);
+
+        // РџРµСЂРµСЃС‚СЂР°РёРІР°РµРј, РµСЃР»Рё РєР°РјРµСЂР° СЃРґРІРёРЅСѓР»Р°СЃСЊ Р±РѕР»СЊС€Рµ С‡РµРј РЅР° РїРѕР»С€Р°РіР°
+        float rebuildThreshold = gridStep * 0.5f;
+        if (firstBuild || Vector2.Distance(centerXZ, lastGridCenterXZ) > rebuildThreshold)
+        {
+            RebuildGridAround(centerXZ);
+            lastGridCenterXZ = centerXZ;
+            firstBuild       = false;
+        }
+
+        if (gridMesh.vertexCount == 0) return;
+
+        // РЎС‚СЂРѕРёРј РјР°С‚СЂРёС†Сѓ: TRS РїР»РѕСЃРєРѕСЃС‚Рё + Р»РѕРєР°Р»СЊРЅС‹Р№ СЃРґРІРёРі РїРѕ Y (РІРґРѕР»СЊ РЅРѕСЂРјР°Р»Рё РїР»РѕСЃРєРѕСЃС‚Рё)
+        // РСЃРїРѕР»СЊР·СѓРµРј localToWorldMatrix РїР»РѕСЃРєРѕСЃС‚Рё Рё РґРѕР±Р°РІР»СЏРµРј yOffset РІ Р»РѕРєР°Р»СЊРЅРѕРј РїСЂРѕСЃС‚СЂР°РЅСЃС‚РІРµ,
+        // С‡С‚РѕР±С‹ СЃРґРІРёРі С€С‘Р» РІРґРѕР»СЊ РЅРѕСЂРјР°Р»Рё РїР»РѕСЃРєРѕСЃС‚Рё, Р° РЅРµ РІРµСЂС‚РёРєР°Р»СЊРЅРѕ РІ РјРёСЂРµ.
+        Matrix4x4 m = buildPlane.localToWorldMatrix
+                      * Matrix4x4.Translate(new Vector3(0f, yOffset, 0f));
+        Graphics.DrawMesh(gridMesh, m, gridMaterial, 0);
     }
 
-    // Метод для перестроения сетки (если вы поменяете размер плоскости или шаг)
-    public void RebuildGridAround(Vector3 center)
+    // ---- РїРѕСЃС‚СЂРѕРµРЅРёРµ РјРµС€Р° ----
+
+    public void RebuildGridAround(Vector2 centerXZ)
     {
-        if (buildPlane == null) return;
+        if (buildPlane == null || gridMesh == null) return;
 
-        // Переводим мировые координаты центра в локальные координаты плоскости
-        Vector3 localCenter = buildPlane.InverseTransformPoint(center);
-        // Границы плоскости (жестко от -5 до 5)
-        float planeMinX = -5f;
-        float planeMaxX = 5f;
-        float planeMinZ = -5f;
-        float planeMaxZ = 5f;
+        float step = Mathf.Max(gridStep, 1e-4f);
 
-        // Радиус вокруг игрока
-        float minX = localCenter.x - viewRadius;
-        float maxX = localCenter.x + viewRadius;
-        float minZ = localCenter.z - viewRadius;
-        float maxZ = localCenter.z + viewRadius;
+        // РћРїСЂРµРґРµР»СЏРµРј РіСЂР°РЅРёС†С‹ РїР»РѕСЃРєРѕСЃС‚Рё РІ РµС‘ Р»РѕРєР°Р»СЊРЅС‹С… РєРѕРѕСЂРґРёРЅР°С‚Р°С…
+        float planeMinX, planeMaxX, planeMinZ, planeMaxZ;
+        GetPlaneBounds(out planeMinX, out planeMaxX, out planeMinZ, out planeMaxZ);
 
-        // ОБРЕЗАЕМ по границам плоскости (чтобы не вылезало за Plane)
+        // РћР±Р»Р°СЃС‚СЊ РІРѕРєСЂСѓРі РєР°РјРµСЂС‹
+        float minX = centerXZ.x - viewRadius;
+        float maxX = centerXZ.x + viewRadius;
+        float minZ = centerXZ.y - viewRadius;
+        float maxZ = centerXZ.y + viewRadius;
+
+        // РћРіСЂР°РЅРёС‡РёРІР°РµРј СЂРµР°Р»СЊРЅС‹Рј СЂР°Р·РјРµСЂРѕРј РїР»РѕСЃРєРѕСЃС‚Рё
         minX = Mathf.Max(minX, planeMinX);
         maxX = Mathf.Min(maxX, planeMaxX);
         minZ = Mathf.Max(minZ, planeMinZ);
         maxZ = Mathf.Min(maxZ, planeMaxZ);
 
-        // Выравниваем по шагу сетки
-        minX = Mathf.Floor(minX / gridStep) * gridStep;
-        maxX = Mathf.Ceil(maxX / gridStep) * gridStep;
-        minZ = Mathf.Floor(minZ / gridStep) * gridStep;
-        maxZ = Mathf.Ceil(maxZ / gridStep) * gridStep;
+        // Р’С‹СЂР°РІРЅРёРІР°РµРј РїРѕ С€Р°РіСѓ СЃРµС‚РєРё
+        minX = Mathf.Floor(minX / step) * step;
+        maxX = Mathf.Ceil (maxX / step) * step;
+        minZ = Mathf.Floor(minZ / step) * step;
+        maxZ = Mathf.Ceil (maxZ / step) * step;
 
-        // Если игрок за пределами плоскости — ничего не рисуем
         if (minX >= maxX || minZ >= maxZ)
         {
             gridMesh.Clear();
             return;
         }
 
-        // Считаем, сколько линий поместится
-        int linesX = Mathf.FloorToInt((maxX - minX) / gridStep) + 1;
-        int linesZ = Mathf.FloorToInt((maxZ - minZ) / gridStep) + 1;
+        int linesX = Mathf.RoundToInt((maxX - minX) / step) + 1;
+        int linesZ = Mathf.RoundToInt((maxZ - minZ) / step) + 1;
 
-        // Каждая линия — это 2 вершины (начало и конец)
-        Vector3[] vertices = new Vector3[linesX * 2 + linesZ * 2];
-        int[] indices = new int[vertices.Length];
+        // РљР°Р¶РґР°СЏ Р»РёРЅРёСЏ вЂ” 2 РІРµСЂС€РёРЅС‹
+        int vertCount = (linesX + linesZ) * 2;
+        Vector3[] vertices = new Vector3[vertCount];
+        int[]     indices  = new int[vertCount];
+
         int v = 0;
 
-        // Линии вдоль оси X
+        // Р›РёРЅРёРё РІРґРѕР»СЊ Z (РїР°СЂР°Р»Р»РµР»СЊРЅС‹ РѕСЃРё Z, СЂР°Р·РґРµР»СЏСЋС‚ РїРѕ X)
         for (int i = 0; i < linesX; i++)
         {
-            float x = minX + i * gridStep;
-            vertices[v] = new Vector3(x, 0, minZ);
-            vertices[v + 1] = new Vector3(x, 0, maxZ);
-            indices[v] = v;
-            indices[v + 1] = v + 1;
+            float x = minX + i * step;
+            vertices[v]     = new Vector3(x, 0f, minZ);
+            vertices[v + 1] = new Vector3(x, 0f, maxZ);
+            indices[v]      = v;
+            indices[v + 1]  = v + 1;
             v += 2;
         }
 
-        // Линии вдоль оси Z
+        // Р›РёРЅРёРё РІРґРѕР»СЊ X (РїР°СЂР°Р»Р»РµР»СЊРЅС‹ РѕСЃРё X, СЂР°Р·РґРµР»СЏСЋС‚ РїРѕ Z)
         for (int i = 0; i < linesZ; i++)
         {
-            float z = minZ + i * gridStep;
-            vertices[v] = new Vector3(minX, 0, z);
-            vertices[v + 1] = new Vector3(maxX, 0, z);
-            indices[v] = v;
-            indices[v + 1] = v + 1;
+            float z = minZ + i * step;
+            vertices[v]     = new Vector3(minX, 0f, z);
+            vertices[v + 1] = new Vector3(maxX, 0f, z);
+            indices[v]      = v;
+            indices[v + 1]  = v + 1;
             v += 2;
         }
 
-        // Записываем данные в меш
         gridMesh.Clear();
         gridMesh.vertices = vertices;
         gridMesh.SetIndices(indices, MeshTopology.Lines, 0);
         gridMesh.RecalculateBounds();
     }
 
-    void OnDisable()
+    // ---- РІСЃРїРѕРјРѕРіР°С‚РµР»СЊРЅРѕРµ ----
+
+    /// <summary>
+    /// Р’РѕР·РІСЂР°С‰Р°РµС‚ РіСЂР°РЅРёС†С‹ РїР»РѕСЃРєРѕСЃС‚Рё РІ РµС‘ Р»РѕРєР°Р»СЊРЅС‹С… РєРѕРѕСЂРґРёРЅР°С‚Р°С….
+    /// Р•СЃР»Рё Сѓ РѕР±СЉРµРєС‚Р° РµСЃС‚СЊ РєРѕР»Р»Р°Р№РґРµСЂ РёР»Рё СЂРµРЅРґРµСЂРµСЂ вЂ” Р±РµСЂС‘С‚ РёС… СЂР°Р·РјРµСЂ.
+    /// РРЅР°С‡Рµ РёСЃРїРѕР»СЊР·СѓРµС‚ fallback В±5.
+    /// </summary>
+    private void GetPlaneBounds(out float minX, out float maxX, out float minZ, out float maxZ)
     {
-        // Убираем за собой память, чтобы не было утечек
-        if (gridMesh != null) DestroyImmediate(gridMesh);
-        if (gridMaterial != null) DestroyImmediate(gridMaterial);
+        // РЎРЅР°С‡Р°Р»Р° РїСЂРѕР±СѓРµРј РєРѕР»Р»Р°Р№РґРµСЂ
+        Collider col = buildPlane.GetComponentInChildren<Collider>();
+        if (col != null)
+        {
+            // bounds РєРѕР»Р»Р°Р№РґРµСЂР° РІ РјРёСЂРѕРІС‹С… РєРѕРѕСЂРґРёРЅР°С‚Р°С… в†’ РїРµСЂРµРІРѕРґРёРј СѓРіР»С‹ РІ Р»РѕРєР°Р»СЊРЅС‹Рµ
+            WorldBoundsToLocal(col.bounds, out minX, out maxX, out minZ, out maxZ);
+            return;
+        }
+
+        // Р—Р°С‚РµРј вЂ” СЂРµРЅРґРµСЂРµСЂ
+        Renderer rend = buildPlane.GetComponentInChildren<Renderer>();
+        if (rend != null)
+        {
+            WorldBoundsToLocal(rend.bounds, out minX, out maxX, out minZ, out maxZ);
+            return;
+        }
+
+        // Fallback: Unity Plane РїРѕ СѓРјРѕР»С‡Р°РЅРёСЋ 10Г—10 РµРґРёРЅРёС†, РјР°СЃС€С‚Р°Р± 1 в†’ В±5
+        Vector3 s = buildPlane.lossyScale;
+        float hx = Mathf.Abs(s.x) * 5f;
+        float hz = Mathf.Abs(s.z) * 5f;
+        minX = -hx; maxX = hx;
+        minZ = -hz; maxZ = hz;
     }
 
+    private void WorldBoundsToLocal(Bounds wb, out float minX, out float maxX, out float minZ, out float maxZ)
+    {
+        // РџРµСЂРµР±РёСЂР°РµРј 8 СѓРіР»РѕРІ РјРёСЂРѕРІРѕРіРѕ AABB Рё РїРµСЂРµРІРѕРґРёРј РІ Р»РѕРєР°Р»СЊРЅРѕРµ РїСЂРѕСЃС‚СЂР°РЅСЃС‚РІРѕ РїР»РѕСЃРєРѕСЃС‚Рё
+        Vector3 c = wb.center, e = wb.extents;
+        minX = float.MaxValue; maxX = float.MinValue;
+        minZ = float.MaxValue; maxZ = float.MinValue;
+        for (int i = 0; i < 8; i++)
+        {
+            Vector3 corner = c + new Vector3(
+                (i & 1) == 0 ? -e.x : e.x,
+                (i & 2) == 0 ? -e.y : e.y,
+                (i & 4) == 0 ? -e.z : e.z);
+            Vector3 lp = buildPlane.InverseTransformPoint(corner);
+            if (lp.x < minX) minX = lp.x;
+            if (lp.x > maxX) maxX = lp.x;
+            if (lp.z < minZ) minZ = lp.z;
+            if (lp.z > maxZ) maxZ = lp.z;
+        }
+    }
 }
-
-

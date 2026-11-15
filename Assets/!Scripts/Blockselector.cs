@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using UnityEngine;
 using UnityEngine.XR;
 using CommonUsages = UnityEngine.XR.CommonUsages;
@@ -10,15 +10,13 @@ using InputDevice = UnityEngine.XR.InputDevice;
 /// - повторный Trigger по нему или по пустому месту снимает выделение; по другому блоку - выбирает его;
 /// - стик вправо-влево поворачивает выбранный блок вокруг оси Y ступенями (по умолчанию 30°);
 /// - A удаляет выбранный блок.
-/// - вокруг выбранного блока показывается вертикальная сетка (VerticalGrid), при снятии выделения она пропадает.
-/// - на ПК: ЛКМ выбирает, R / колесо мыши поворачивают, Delete удаляет.
-/// Пока на луче призрак (GhostPlacing) или луч над меню, выбор не работает.
+/// Пока на луче призрак (BuildPlacer) или луч над меню, выбор не работает.
 /// </summary>
 public class Blockselector : MonoBehaviour
 {
     [Header("Ссылки (если пусто - найдутся сами)")]
     public VRHandRay rightRay;
-    public GhostPlacing placer;
+    public BuildPlacer placer;
 
     [Header("Выбор")]
     public LayerMask selectMask = ~0;
@@ -31,14 +29,6 @@ public class Blockselector : MonoBehaviour
     public float stickPress = 0.6f;
     [Tooltip("Стик должен вернуться ближе к центру, чтобы можно было сделать следующий шаг.")]
     public float stickRelease = 0.3f;
-
-    [Header("Вертикальная сетка")]
-    [Tooltip("Показывать вертикальную сетку вокруг выбранного блока. Сетка рядом с призраком от этого не зависит.")]
-    public bool showGridOnSelection = true;
-
-    [Header("Диагностика")]
-    [Tooltip("Писать в Console, во что попал луч, если блок не выбрался")]
-    public bool logHits = true;
 
     [Header("Рамка выделения")]
     public Material outlineMaterial;
@@ -55,30 +45,19 @@ public class Blockselector : MonoBehaviour
     private bool prevTrigger, prevA;
     private bool stickArmed = true;
 
-    private VerticalGrid selectionGrid;
-    private AppModeManager appMode;
-
     private void LateUpdate()
     {
         ReadRightTrigger(out bool triggerDown);
         bool aDown = ReadADown();
 
-        if (placer == null) placer = FindFirstObjectByType<GhostPlacing>();
+        if (placer == null) placer = FindFirstObjectByType<BuildPlacer>();
         if (rightRay == null) FindRightRay();
-        if (appMode == null) appMode = FindFirstObjectByType<AppModeManager>();
 
         // убираем рамку, если блок был удалён
         if (Selected == null && outline != null) Deselect();
 
-        // в режиме наблюдателя блоки не выбираются
-        if (appMode != null && appMode.currentMode != AppMode.Build)
-        {
-            if (Selected != null) Deselect();
-            return;
-        }
-
         // на луче призрак: выбор не работает, выделение снимается
-        if (placer != null && placer.IsActive)
+        if (placer != null && placer.HasGhost)
         {
             if (Selected != null) Deselect();
             return;
@@ -87,8 +66,7 @@ public class Blockselector : MonoBehaviour
         if (Selected != null)
         {
             bool dragging = ResizeHandles.Instance != null && ResizeHandles.Instance.IsDragging;
-            RefreshSelectionGrid();
-            if (!dragging) Rotate();
+            if (!dragging) Rotate();          // пока тянется ручка, блок не вращается и не удаляется
             if (aDown && !dragging)
             {
                 DeleteSelected();
@@ -96,59 +74,23 @@ public class Blockselector : MonoBehaviour
             }
         }
 
-        if (!triggerDown) return;
+        if (!triggerDown || rightRay == null) return;
 
-        // Если в этом кадре был клик по кнопке меню — не кликаем по моделям на сцене
-        UI ui = UI.Instance;
-        if (ui != null && ui.LastMenuClickFrame == Time.frameCount) return;
-        if (ui != null && ui.IsOpen && ui.IsPointerOverMenu) return;
-
+        Mainmenu menu = Mainmenu.Instance;
+        if (menu != null && menu.LastMenuClickFrame == Time.frameCount) return;
+        if (menu != null && menu.IsOpen && menu.IsPointerOverMenu) return;
+        EditMenu edit = EditMenu.Instance;
+        if (edit != null && edit.LastMenuClickFrame == Time.frameCount) return;
+        if (edit != null && edit.IsOpen && edit.IsPointerOverMenu) return;
         if (placer != null && placer.LastPlaceFrame == Time.frameCount) return;
 
-        if (!RightPointer.TryGetRay(rightRay, out Ray ray))
-        {
-            if (logHits) Debug.LogWarning("[Blockselector] нет луча правой руки (на сцене нет VRHandRay с Hand Side = Right?)");
-            return;
-        }
+        Ray ray = rightRay.GetPointerRay();
+        PlacedBlock hitBlock = null;
+        if (Physics.Raycast(ray, out RaycastHit hit, maxDistance, selectMask, QueryTriggerInteraction.Ignore))
+            hitBlock = hit.collider.GetComponentInParent<PlacedBlock>();
 
-        PlacedBlock hitBlock = PickBlock(ray, out string what);
-        if (logHits && hitBlock == null && Selected == null)
-            Debug.Log("[Blockselector] луч попал в: " + what + " - выбираемого блока (PlacedBlock) там нет");
-
-        if (hitBlock == null || hitBlock == Selected) Deselect();
+        if (hitBlock == null || hitBlock == Selected) Deselect();   // пусто или тот же блок - снять выделение
         else Select(hitBlock);
-    }
-
-    // Блок под лучом. Смотрим все попадания по порядку: собственные коллайдеры игрока и пустые триггеры
-    // пропускаем (раньше первый же такой коллайдер перекрывал блок, и по блоку нельзя было попасть).
-    private PlacedBlock PickBlock(Ray ray, out string description)
-    {
-        description = "ничего";
-        RaycastHit[] hits = Physics.RaycastAll(ray, maxDistance, selectMask, QueryTriggerInteraction.Collide);
-        if (hits.Length == 0) return null;
-
-        System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
-        Transform playerRoot = rightRay != null ? rightRay.transform.root : null;
-
-        foreach (RaycastHit h in hits)
-        {
-            Collider c = h.collider;
-            if (c == null) continue;
-
-            PlacedBlock block = c.GetComponentInParent<PlacedBlock>();
-            if (block != null)
-            {
-                description = block.name;
-                return block;
-            }
-
-            if (playerRoot != null && c.transform.root == playerRoot) continue;   // коллайдеры самого игрока
-            if (c.isTrigger) continue;                                            // триггер-зоны не загораживают блоки
-
-            description = c.name;
-            return null;   // первая сплошная поверхность без блока (пол, стена сцены) - клик "в пустоту"
-        }
-        return null;
     }
 
     // ---------- выбор ----------
@@ -159,7 +101,6 @@ public class Blockselector : MonoBehaviour
         Deselect(false);
         Selected = block;
         BuildOutline();
-        ShowSelectionGrid();
         SelectionChanged?.Invoke(Selected);
     }
 
@@ -172,13 +113,11 @@ public class Blockselector : MonoBehaviour
         if (outline != null) Destroy(outline);
         outline = null;
         BuildOutline();
-        RefreshSelectionGrid();
     }
 
     private void Deselect(bool notify)
     {
         bool had = Selected != null;
-        HideSelectionGrid();
         if (outline != null) Destroy(outline);
         outline = null;
         Selected = null;
@@ -192,43 +131,18 @@ public class Blockselector : MonoBehaviour
         Destroy(go);
     }
 
-    // ---------- вертикальная сетка вокруг выбранного блока ----------
-
-    private void ShowSelectionGrid()
-    {
-        if (Selected == null || !showGridOnSelection) return;
-
-        selectionGrid = Selected.GetComponent<VerticalGrid>();
-        if (selectionGrid == null) selectionGrid = Selected.gameObject.AddComponent<VerticalGrid>();
-
-        Bounds lb = Selected.LocalBounds;
-        selectionGrid.SetBounds(lb.center, lb.size);
-        selectionGrid.SetGridActive(true);
-    }
-
-    // Размер блока могли поменять (меню / ручки) - подгоняем сетку под текущие габариты
-    private void RefreshSelectionGrid()
-    {
-        if (selectionGrid == null || Selected == null) return;
-        Bounds lb = Selected.LocalBounds;
-        selectionGrid.SetBounds(lb.center, lb.size);
-    }
-
-    private void HideSelectionGrid()
-    {
-        if (selectionGrid != null) selectionGrid.SetGridActive(false);
-        selectionGrid = null;
-    }
-
     // ---------- поворот ----------
 
     private void Rotate()
     {
-        // стик вправо-влево (VR) или R / колесо мыши (ПК) - те же настройки читает и призрак
-        int dirStep = RightPointer.ReadRotateStep(ref stickArmed, stickPress, stickRelease);
-        if (dirStep == 0) return;
+        InputDevice dev = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
+        if (!dev.isValid || !dev.TryGetFeatureValue(CommonUsages.primary2DAxis, out Vector2 stick)) return;
 
-        float dir = dirStep;
+        if (Mathf.Abs(stick.x) < stickRelease) { stickArmed = true; return; }
+        if (!stickArmed || Mathf.Abs(stick.x) < stickPress) return;
+        stickArmed = false;
+
+        float dir = Mathf.Sign(stick.x);
         Transform t = Selected.transform;
 
         // текущий угол округляется до кратного шагу, поэтому поворот всегда ложится на сетку углов
@@ -332,7 +246,9 @@ public class Blockselector : MonoBehaviour
 
     private void ReadRightTrigger(out bool down)
     {
-        bool held = RightPointer.TriggerHeld();   // правый Trigger (VR) или ЛКМ (ПК)
+        bool held = false;
+        InputDevice dev = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
+        if (dev.isValid && dev.TryGetFeatureValue(CommonUsages.triggerButton, out bool b)) held = b;
         down = held && !prevTrigger;
         prevTrigger = held;
     }
@@ -342,11 +258,6 @@ public class Blockselector : MonoBehaviour
         bool held = false;
         InputDevice dev = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
         if (dev.isValid && dev.TryGetFeatureValue(CommonUsages.primaryButton, out bool b)) held = b;   // A
-
-        if (!RightPointer.IsVR && UnityEngine.InputSystem.Keyboard.current != null &&
-            UnityEngine.InputSystem.Keyboard.current.deleteKey.isPressed)
-            held = true;                                                                                // Delete на ПК
-
         bool down = held && !prevA;
         prevA = held;
         return down;

@@ -29,7 +29,7 @@ public class MouseLook : MonoBehaviour
 
     private void Update()
     {
-
+        Debug.Log("MouseLook is ok");
         if (Mouse.current == null || headCameraTransform == null) return;
 
         Vector2 mouseDelta = Mouse.current.delta.ReadValue();

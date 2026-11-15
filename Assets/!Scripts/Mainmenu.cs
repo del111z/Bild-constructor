@@ -1,4 +1,4 @@
-using System;
+п»їusing System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -7,112 +7,218 @@ using UnityEngine.XR;
 using CommonUsages = UnityEngine.XR.CommonUsages;
 using InputDevice = UnityEngine.XR.InputDevice;
 
-/// <summary>Одна модель в меню. Список заполняется в инспекторе (или импортом из старого меню).</summary>
-[Serializable]
-public class MenuEntry
+/// <summary>Р”Р°РЅРЅС‹Рµ РѕРґРЅРѕР№ РјРѕРґРµР»Рё РґР»СЏ РјРµРЅСЋ (Р·Р°РїРѕР»РЅСЏРµС‚ BuildPlacer).</summary>
+public class MenuItemData
 {
-    [Tooltip("Название вкладки. Вкладки создаются автоматически по этим названиям, в порядке появления в списке.")]
-    public string category = "Блоки";
     public string title;
-    [Tooltip("Префаб, который ставится через призрак (GhostPlacing).")]
-    public GameObject prefab;
-    [Tooltip("Картинка на кнопке. Если пусто - на кнопке будет название.")]
+    public string category;
     public Sprite icon;
-    [Tooltip("Большая картинка справа при наведении. Если пусто - берётся иконка.")]
     public Sprite preview;
-    [TextArea] public string description;
-    [Tooltip("Ставить через призрак. Выключай только для кнопок, которые раньше работали без призрака.")]
-    public bool useGhostPlacement = true;
+    public string description;
+    public Action onBuild;
 }
 
 /// <summary>
-/// Главное меню (замена старого меню в UI.cs), сделано по образцу Mainmenu из «идеального» проекта.
-/// - открывается/закрывается по X на левом контроллере (на ПК - X или M);
-/// - появляется перед лицом, следует за игроком на distance метров, перетаскивается за нижнюю ручку;
-/// - всё рисуется кодом: EventSystem, GraphicRaycaster и настройки луча в инспекторе не нужны;
-/// - наведение и клик - правый луч (VR) или центр экрана (ПК), клик - правый Trigger / ЛКМ (через RightPointer);
-/// - клик по модели сразу запускает призрак (GhostPlacing.BeginPlacement), наведение показывает превью и описание.
+/// Р“Р»Р°РІРЅРѕРµ РјРµРЅСЋ: РІРєР»Р°РґРєРё СЃ РёРєРѕРЅРєР°РјРё, РїСЂРµРІСЊСЋ Рё РѕРїРёСЃР°РЅРёРµ, РєРЅРѕРїРєР° В«РЎС‚СЂРѕРёС‚СЊВ».
+/// - РћС‚РєСЂС‹С‚РёРµ/Р·Р°РєСЂС‹С‚РёРµ РїРѕ X РЅР° Р»РµРІРѕРј РєРѕРЅС‚СЂРѕР»Р»РµСЂРµ (РёР»Рё X РЅР° РєР»Р°РІРёР°С‚СѓСЂРµ);
+/// - СЃР»РµРґСѓРµС‚ Р·Р° РёРіСЂРѕРєРѕРј РЅР° distance РјРµС‚СЂРѕРІ, РїРµСЂРµС‚Р°СЃРєРёРІР°РµС‚СЃСЏ Р·Р° РЅРёР¶РЅСЋСЋ СЂСѓС‡РєСѓ;
+/// - РїСЂР°РІС‹Р№ Р»СѓС‡ (VRHandRay) РЅР°РІРѕРґРёС‚СЃСЏ РЅР° РєРЅРѕРїРєРё, РЅР°Р¶Р°С‚РёРµ - РїСЂР°РІС‹Р№ Trigger.
+/// РњРµРЅСЋ СЃС‚СЂРѕРёС‚СЃСЏ РєРѕРґРѕРј, EventSystem РЅРµ РЅСѓР¶РµРЅ.
 /// </summary>
-[DefaultExecutionOrder(-100)]   // раньше GhostPlacing/Blockselector, чтобы LastMenuClickFrame был выставлен до их проверок
 public class Mainmenu : MonoBehaviour
 {
     public static Mainmenu Instance { get; private set; }
 
-    /// <summary>Меню открыто и луч смотрит на панель или ручку (GhostPlacing и Blockselector в это время не работают).</summary>
-    public static bool PointerBusy => Instance != null && Instance.IsOpen && Instance.IsPointerOverMenu;
-
-    /// <summary>В этом кадре Trigger был нажат на меню - ставить блок или выбирать модель в этом кадре нельзя.</summary>
-    public static bool ClickedThisFrame => Instance != null && Instance.LastMenuClickFrame == Time.frameCount;
-
     public bool IsOpen { get; private set; }
     public bool IsPointerOverMenu { get; private set; }
     public bool IsDragging { get; private set; }
-    public int LastMenuClickFrame { get; private set; } = -1;
 
-    /// <summary>true - меню открыто, false - закрыто.</summary>
+    /// <summary>true - X РЅРµ РѕС‚РєСЂС‹РІР°РµС‚ РѕСЃРЅРѕРІРЅРѕРµ РјРµРЅСЋ (РїРѕРєР° РІС‹Р±СЂР°РЅ РѕР±СЉРµРєС‚, X РІС‹Р·С‹РІР°РµС‚ РјРµРЅСЋ СЂРµРґР°РєС‚РёСЂРѕРІР°РЅРёСЏ EditMenu).</summary>
+    public bool SuppressOpen { get; set; }
+
+    /// <summary>true - РјРµРЅСЋ РѕС‚РєСЂС‹С‚Рѕ, false - Р·Р°РєСЂС‹С‚Рѕ.</summary>
     public event Action<bool> OpenStateChanged;
 
-    [Header("Ссылки (если пусто - найдутся сами)")]
-    [Tooltip("Правый VRHandRay (Hand Side = Right).")]
+    [Header("РЎСЃС‹Р»РєРё")]
+    [Tooltip("РћР±СЉРµРєС‚ СЃ VRHandRay (Handside = Right). Р•СЃР»Рё РїСѓСЃС‚Рѕ - РёС‰РµС‚СЃСЏ Р°РІС‚РѕРјР°С‚РёС‡РµСЃРєРё.")]
     public VRHandRay rightRay;
-    [Tooltip("Запасной вариант. Если на сцене есть Camera.main (тег MainCamera) - всегда берётся она, а не это поле.")]
+    [Tooltip("Р“РѕР»РѕРІР° РёРіСЂРѕРєР°. Р•СЃР»Рё РїСѓСЃС‚Рѕ - Camera.main.")]
     public Transform head;
 
-    [Header("Положение")]
+    [Header("РџРѕР»РѕР¶РµРЅРёРµ")]
     public float distance = 2f;
-    [Tooltip("Смещение центра меню по высоте относительно глаз при открытии (м).")]
-    public float startHeightOffset = -0.3f;
+    [Tooltip("РЎРјРµС‰РµРЅРёРµ С†РµРЅС‚СЂР° РјРµРЅСЋ РїРѕ РІС‹СЃРѕС‚Рµ РѕС‚РЅРѕСЃРёС‚РµР»СЊРЅРѕ РіР»Р°Р· РїСЂРё РѕС‚РєСЂС‹С‚РёРё (Рј).")]
+    public float startHeightOffset = -0.5f;
     public float minHeightOffset = -1.2f;
     public float maxHeightOffset = 0.4f;
-    [Tooltip("Скорость следования за игроком (больше - резче).")]
+    [Tooltip("РЎРєРѕСЂРѕСЃС‚СЊ СЃР»РµРґРѕРІР°РЅРёСЏ Р·Р° РёРіСЂРѕРєРѕРј (Р±РѕР»СЊС€Рµ - СЂРµР·С‡Рµ).")]
     public float followSpeed = 12f;
 
-    [Header("Размер и луч")]
-    [Tooltip("Холст 1800 x 1100 пикселей. 0.001 -> 1.8 x 1.1 м. Хочешь меньше/больше - меняй это число.")]
+    [Header("Р Р°Р·РјРµСЂ Рё Р»СѓС‡")]
+    [Tooltip("РњРµРЅСЋ СЂРёСЃСѓРµС‚СЃСЏ РЅР° С…РѕР»СЃС‚Рµ 2400x2000. 0.001 -> 2.4 x 2 Рј. РҐРѕС‡РµС€СЊ РјРµРЅСЊС€Рµ/Р±РѕР»СЊС€Рµ - РјРµРЅСЏР№ СЌС‚Рѕ С‡РёСЃР»Рѕ.")]
     public float pixelsToMeters = 0.001f;
     public float maxRayDistance = 15f;
 
-    [Header("Поведение")]
-    [Tooltip("Закрывать меню, когда выбрана модель и запущен призрак.")]
-    public bool closeOnPick = true;
-    [Tooltip("Расстояние спавна для кнопок без призрака (Use Ghost Placement выключен).")]
-    public float spawnDistance = 2f;
-    public float groundY = 0f;
+    [Header("Р’РєР»Р°РґРєРё (РёРјРµРЅР° РєР°С‚РµРіРѕСЂРёР№)")]
+    [Tooltip("Р”РѕР±Р°РІР»СЏР№/СѓРґР°Р»СЏР№ РЅР°Р·РІР°РЅРёСЏ РІРєР»Р°РґРѕРє. Р•СЃР»Рё СЃРїРёСЃРѕРє РїСѓСЃС‚РѕР№ - Р±СѓРґРµС‚ РѕРґРЅР° РІРєР»Р°РґРєР° Р±РµР· РїР°РЅРµР»Рё РІРєР»Р°РґРѕРє.")]
+    public List<string> tabs = new List<string> { "Р‘Р»РѕРєРё" };
 
-    [Header("Каталог моделей")]
-    [Tooltip("Правый клик по компоненту -> «Импортировать модели из старого меню» заберёт всё из старых ModelSpawner/PreviewData.")]
-    public List<MenuEntry> catalog = new List<MenuEntry>();
-
-    [Header("Цвета (по скриншоту)")]
-    public Color panelColor = new Color(0.33f, 0.50f, 0.60f, 0.78f);
-    public Color gridBackColor = new Color(0.05f, 0.12f, 0.18f, 0.18f);
-    public Color buttonColor = new Color(0.10f, 0.14f, 0.19f, 0.95f);
-    public Color hoverColor = new Color(0.22f, 0.42f, 0.60f, 1f);
+    [Header("Р¦РІРµС‚Р°")]
+    public Color panelColor = new Color(0.07f, 0.09f, 0.13f, 0.95f);
+    public Color buttonColor = new Color(0.18f, 0.24f, 0.34f, 1f);
+    public Color hoverColor = new Color(0.27f, 0.45f, 0.65f, 1f);
     public Color pressedColor = new Color(0.20f, 0.60f, 0.50f, 1f);
-    public Color tabActiveColor = new Color(0.20f, 0.34f, 0.48f, 1f);
-    public Color handleColor = new Color(0.85f, 0.90f, 0.93f, 0.85f);
-    public Color previewBackColor = new Color(0.56f, 0.85f, 0.88f, 1f);
+    public Color handleColor = new Color(0.40f, 0.40f, 0.46f, 1f);
+    public Color tabActiveColor = new Color(0.25f, 0.38f, 0.56f, 1f);
+    public Color selectedColor = new Color(0.30f, 0.55f, 0.45f, 1f);
+    public Color buildColor = new Color(0.16f, 0.50f, 0.42f, 1f);
+    public Color disabledColor = new Color(0.14f, 0.17f, 0.22f, 1f);
+    public Color previewBackColor = new Color(0.04f, 0.05f, 0.08f, 1f);
 
-    public string defaultInfoText = "Выберите модель";
+    [Header("РћС„РѕСЂРјР»РµРЅРёРµ")]
+    public bool catEars = true;
+    public Color earColor = new Color(0.07f, 0.09f, 0.13f, 1f);          // РєР°Рє Сѓ РїР°РЅРµР»Рё, РЅРѕ Р±РµР· РїСЂРѕР·СЂР°С‡РЅРѕСЃС‚Рё
+    public Color earInnerColor = new Color(0.95f, 0.62f, 0.72f, 1f);     // СЂРѕР·РѕРІР°СЏ СЃРµСЂРµРґРёРЅРєР°
+    [Tooltip("Р Р°СЃСЃС‚РѕСЏРЅРёРµ РѕС‚ С†РµРЅС‚СЂР° РґРѕ РєР°Р¶РґРѕРіРѕ СѓС€РєР° (РІ РїРёРєСЃРµР»СЏС… С…РѕР»СЃС‚Р°)")]
+    public float earSpacing = 240f;
+    [Tooltip("РќР°РєР»РѕРЅ СѓС€РµРє РЅР°СЂСѓР¶Сѓ, РіСЂР°РґСѓСЃС‹")]
+    public float earTilt = 10f;
 
-    // ----- раскладка (холст 1800 x 1100, центр в (0,0), панель сдвинута вверх на 50) -----
-    private const float W = 1800f;
-    private const float H = 1100f;
-    private const float PanelH = 1000f;
-    private const float PanelCenterY = 50f;
+    private static readonly Dictionary<int, Sprite> roundedCache = new Dictionary<int, Sprite>();
+    private static Sprite earSprite;
 
-    private const float GridLeft = -840f;
-    private const float GridW = 1100f;
-    private const float GridTop = 380f;
-    private const float GridBottom = -400f;
-    private const float IconSize = 150f;
-    private const float IconGap = 24f;
+    public static void ApplyRounded(Image img, int radius)
+    {
+        img.sprite = GetRoundedSprite(radius);
+        img.type = Image.Type.Sliced;
+    }
+
+    public static Sprite GetRoundedSprite(int radius)
+    {
+        radius = Mathf.Max(2, radius);
+        if (roundedCache.TryGetValue(radius, out Sprite cached) && cached != null) return cached;
+
+        int s = radius * 2 + 2;
+        Color32[] px = new Color32[s * s];
+        for (int y = 0; y < s; y++)
+        {
+            for (int x = 0; x < s; x++)
+            {
+                float fx = x + 0.5f, fy = y + 0.5f;
+                float cx = Mathf.Clamp(fx, radius, s - radius);
+                float cy = Mathf.Clamp(fy, radius, s - radius);
+                float dist = Mathf.Sqrt((fx - cx) * (fx - cx) + (fy - cy) * (fy - cy));
+                float a = Mathf.Clamp01(radius - dist + 0.5f);
+                px[y * s + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(a * 255f));
+            }
+        }
+
+        Texture2D tex = new Texture2D(s, s, TextureFormat.RGBA32, false);
+        tex.wrapMode = TextureWrapMode.Clamp;
+        tex.filterMode = FilterMode.Bilinear;
+        tex.SetPixels32(px);
+        tex.Apply();
+
+        Sprite sp = Sprite.Create(tex, new Rect(0, 0, s, s), new Vector2(0.5f, 0.5f), 100f, 0,
+            SpriteMeshType.FullRect, new Vector4(radius, radius, radius, radius));
+        roundedCache[radius] = sp;
+        return sp;
+    }
+
+    public static Sprite GetEarSprite()
+    {
+        if (earSprite != null) return earSprite;
+
+        const int N = 128;
+        const float rad = 10f;
+        Vector2 a = new Vector2(64, 108), b = new Vector2(20, 20), c = new Vector2(108, 20);
+
+        Color32[] px = new Color32[N * N];
+        for (int y = 0; y < N; y++)
+        {
+            for (int x = 0; x < N; x++)
+            {
+                float d = SdTriangle(new Vector2(x + 0.5f, y + 0.5f), a, b, c);
+                float al = Mathf.Clamp01(rad - d + 0.5f);
+                px[y * N + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(al * 255f));
+            }
+        }
+
+        Texture2D tex = new Texture2D(N, N, TextureFormat.RGBA32, false);
+        tex.wrapMode = TextureWrapMode.Clamp;
+        tex.filterMode = FilterMode.Bilinear;
+        tex.SetPixels32(px);
+        tex.Apply();
+        earSprite = Sprite.Create(tex, new Rect(0, 0, N, N), new Vector2(0.5f, 0.5f), 100f);
+        return earSprite;
+    }
+
+    // СЂР°СЃСЃС‚РѕСЏРЅРёРµ РґРѕ С‚СЂРµСѓРіРѕР»СЊРЅРёРєР° СЃРѕ Р·РЅР°РєРѕРј (РѕС‚СЂРёС†Р°С‚РµР»СЊРЅРѕРµ - РІРЅСѓС‚СЂРё)
+    private static float SdTriangle(Vector2 p, Vector2 a, Vector2 b, Vector2 c)
+    {
+        Vector2 e0 = b - a, e1 = c - b, e2 = a - c;
+        Vector2 v0 = p - a, v1 = p - b, v2 = p - c;
+        Vector2 pq0 = v0 - e0 * Mathf.Clamp01(Vector2.Dot(v0, e0) / Vector2.Dot(e0, e0));
+        Vector2 pq1 = v1 - e1 * Mathf.Clamp01(Vector2.Dot(v1, e1) / Vector2.Dot(e1, e1));
+        Vector2 pq2 = v2 - e2 * Mathf.Clamp01(Vector2.Dot(v2, e2) / Vector2.Dot(e2, e2));
+        float s = Mathf.Sign(e0.x * e2.y - e0.y * e2.x);
+        float d0 = Vector2.Dot(pq0, pq0), d1 = Vector2.Dot(pq1, pq1), d2 = Vector2.Dot(pq2, pq2);
+        float s0 = s * (v0.x * e0.y - v0.y * e0.x);
+        float s1 = s * (v1.x * e1.y - v1.y * e1.x);
+        float s2 = s * (v2.x * e2.y - v2.y * e2.x);
+        float dx = Mathf.Min(d0, Mathf.Min(d1, d2));
+        float dy = Mathf.Min(s0, Mathf.Min(s1, s2));
+        return -Mathf.Sqrt(dx) * (dy >= 0f ? 1f : -1f);
+    }
+
+    private void BuildEars()
+    {
+        const float size = 300f;
+        const float panelTop = 1000f;
+        float margin = size * 10f / 128f;          // РїСѓСЃС‚РѕРµ РїРѕР»Рµ РІРЅСѓС‚СЂРё СЃРїСЂР°Р№С‚Р°
+        float baseY = panelTop - 14f - margin;     // РѕСЃРЅРѕРІР°РЅРёРµ СѓС€РєР° С‡СѓС‚СЊ Р·Р°С…РѕРґРёС‚ Р·Р° СЂР°РјРєСѓ
+
+        Sprite sp = GetEarSprite();
+        for (int i = 0; i < 2; i++)
+        {
+            float sgn = i == 0 ? -1f : 1f;
+
+            RectTransform ear = MakeRect(i == 0 ? "Ear_L" : "Ear_R", canvasRect, Vector2.zero, new Vector2(size, size));
+            ear.pivot = new Vector2(0.5f, 0f);
+            ear.anchoredPosition = new Vector2(sgn * earSpacing, baseY);
+            ear.localRotation = Quaternion.Euler(0f, 0f, -sgn * earTilt);
+            Image eImg = ear.gameObject.AddComponent<Image>();
+            eImg.sprite = sp;
+            eImg.color = earColor;
+            eImg.raycastTarget = false;
+
+            float innerSize = 150f;
+            float innerMargin = innerSize * 10f / 128f;
+            float off = margin + 54f - innerMargin;
+            RectTransform inner = MakeRect("Inner", ear, Vector2.zero, new Vector2(innerSize, innerSize));
+            inner.anchorMin = inner.anchorMax = new Vector2(0.5f, 0f);
+            inner.anchoredPosition = new Vector2(0f, off + innerSize * 0.5f);
+            Image iImg = inner.gameObject.AddComponent<Image>();
+            iImg.sprite = sp;
+            iImg.color = earInnerColor;
+            iImg.raycastTarget = false;
+        }
+    }
+
+    // ----- СЂР°СЃРєР»Р°РґРєР° (С…РѕР»СЃС‚ 2400 x 2000, С†РµРЅС‚СЂ РІ (0,0)) -----
+    private const float W = 2400f;
+    private const float H = 2000f;
+    private const float GridLeft = -1140f;
+    private const float GridW = 1440f;
+    private const float GridTop = 620f;
+    private const float IconSize = 200f;
+    private const float IconGap = 30f;
     private const int Cols = 6;
-    private const int Rows = 4;                 // 24 иконки на странице, дальше - листание
-    private const float TabY = 470f;
-    private const float TabH = 100f;
-    private const float TabGap = 16f;
-    private const float InfoX = 570f;
+    private const int Rows = 5;          // 30 РёРєРѕРЅРѕРє РЅР° РІРєР»Р°РґРєСѓ
+    private const float TabY = 740f;
+    private const float TabH = 110f;
+    private const float TabGap = 20f;
+    private const float InfoX = 740f;
 
     private class MenuButton
     {
@@ -121,14 +227,7 @@ public class Mainmenu : MonoBehaviour
         public Image image;
         public Action onClick;
         public Color normal;
-        public MenuEntry entry;
-    }
-
-    private class ItemInfo
-    {
-        public MenuEntry data;
-        public MenuButton button;
-        public int page;
+        public bool enabled = true;
     }
 
     private class TabInfo
@@ -136,31 +235,30 @@ public class Mainmenu : MonoBehaviour
         public string name;
         public RectTransform page;
         public MenuButton button;
-        public readonly List<ItemInfo> items = new List<ItemInfo>();
-        public int pageIndex;
+        public int count;
     }
 
-    private static readonly Dictionary<int, Sprite> roundedCache = new Dictionary<int, Sprite>();
+    private class ItemInfo
+    {
+        public MenuItemData data;
+        public MenuButton button;
+    }
 
     private readonly List<MenuButton> buttons = new List<MenuButton>();
     private readonly List<TabInfo> tabInfos = new List<TabInfo>();
+    private readonly List<ItemInfo> items = new List<ItemInfo>();
+    private ItemInfo selected;
     private int activeTab;
 
     private RectTransform canvasRect;
-    private RectTransform panelRect;
     private RectTransform handleRect;
     private Image handleImage;
     private Image cursorDot;
     private Image previewImage;
     private Text nameText;
     private Text descText;
-    private Text pageLabel;
-    private MenuButton prevPageButton;
-    private MenuButton nextPageButton;
+    private MenuButton buildButton;
     private Font font;
-
-    private MenuEntry shownEntry;
-    private bool infoInit;
 
     private float yaw;
     private float heightOffset;
@@ -168,97 +266,40 @@ public class Mainmenu : MonoBehaviour
     private float grabDistance;
     private bool prevX;
     private bool prevTrigger;
-    private bool triggerHeld, triggerDown;
 
-    private Blockselector selector;
-    private AppModeManager appMode;
-
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics()
-    {
-        Instance = null;
-        roundedCache.Clear();
-    }
-
-    // ---------- жизненный цикл ----------
+    /// <summary>РќРѕРјРµСЂ РєР°РґСЂР°, РІ РєРѕС‚РѕСЂРѕРј Trigger Р±С‹Р» РЅР°Р¶Р°С‚ РЅР° РјРµРЅСЋ (С‡С‚РѕР±С‹ РЅРёС‡РµРіРѕ Р»РёС€РЅРµРіРѕ РЅРµ СЃСЂР°Р±Р°С‚С‹РІР°Р»Рѕ).</summary>
+    public int LastMenuClickFrame { get; private set; } = -1;
 
     private void Awake()
     {
         if (Instance != null && Instance != this)
         {
-            Debug.LogWarning("[Mainmenu] На сцене уже есть Mainmenu - этот компонент удалён.");
-            Destroy(this);
+            Destroy(gameObject);
             return;
         }
         Instance = this;
-
         BuildUI();
-        foreach (MenuEntry e in catalog) AddItem(e);
-        SelectTab(0);
         canvasRect.gameObject.SetActive(false);
-    }
-
-    private void Start()
-    {
-        FindRefs();
     }
 
     private void OnDestroy()
     {
-        if (selector != null) selector.SelectionChanged -= OnSelectionChanged;
         if (Instance == this) Instance = null;
         if (canvasRect != null) Destroy(canvasRect.gameObject);
     }
 
-    private void FindRefs()
-    {
-        if (selector == null)
-        {
-            selector = FindFirstObjectByType<Blockselector>();
-            if (selector != null) selector.SelectionChanged += OnSelectionChanged;
-        }
-        if (appMode == null) appMode = FindFirstObjectByType<AppModeManager>();
-    }
-
-    // выбрали блок на сцене - меню закрывается (дальше X открывает доп. меню блока)
-    private void OnSelectionChanged(PlacedBlock block)
-    {
-        if (block != null) Close();
-    }
-
     private void Update()
     {
-        // Камера игрока всегда главнее поля head: если там случайно рука или риг, меню появляется сбоку
-        Camera cam = Camera.main;
-        if (cam != null) head = cam.transform;
+        if (head == null && Camera.main != null) head = Camera.main.transform;
         if (rightRay == null) FindRightRay();
-
-        // курок читаем каждый кадр, чтобы зажатый курок не превращался в "нажатие" при открытии меню
-        triggerHeld = RightPointer.TriggerHeld();
-        triggerDown = triggerHeld && !prevTrigger;
-        prevTrigger = triggerHeld;
-
         if (head == null) return;
 
-        if (ReadMenuButtonDown())
+        if (ReadLeftXDown())
         {
             if (IsOpen) Close();
-            else
-            {
-                FindRefs();
-                bool blockSelected = selector != null && selector.Selected != null;   // тогда X вызывает доп. меню блока
-                bool observe = appMode != null && appMode.currentMode != AppMode.Build;
-                if (!blockSelected && !observe) Open();
-            }
+            else if (!SuppressOpen) Open();
         }
-
         if (!IsOpen) return;
-
-        if (appMode != null && appMode.currentMode != AppMode.Build)
-        {
-            Close();
-            return;
-        }
 
         UpdatePointer();
     }
@@ -269,7 +310,7 @@ public class Mainmenu : MonoBehaviour
         UpdatePlacement(false);
     }
 
-    // ---------- открытие / закрытие ----------
+    // ---------- РѕС‚РєСЂС‹С‚РёРµ / Р·Р°РєСЂС‹С‚РёРµ ----------
 
     public void Toggle()
     {
@@ -289,7 +330,6 @@ public class Mainmenu : MonoBehaviour
 
         canvasRect.gameObject.SetActive(true);
         IsOpen = true;
-        infoInit = false;
         UpdatePlacement(true);
         OpenStateChanged?.Invoke(true);
     }
@@ -305,18 +345,13 @@ public class Mainmenu : MonoBehaviour
         OpenStateChanged?.Invoke(false);
     }
 
-    /// <summary>Для совместимости со старым UI.CloseMenuAfterSelection().</summary>
-    public void CloseMenuAfterSelection() { Close(); }
-
-    // ---------- размещение перед лицом ----------
+    // ---------- СЂР°Р·РјРµС‰РµРЅРёРµ ----------
 
     private void UpdatePlacement(bool snap)
     {
         Vector3 hp = head.position;
         Vector3 dir = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
-
-        // центр ПАНЕЛИ (а не холста) должен оказаться перед глазами - панель сдвинута на PanelCenterY
-        Vector3 target = new Vector3(hp.x, hp.y + heightOffset - PanelCenterY * pixelsToMeters, hp.z) + dir * distance;
+        Vector3 target = new Vector3(hp.x, hp.y + heightOffset, hp.z) + dir * distance;
 
         if (snap || IsDragging)
             canvasRect.position = target;
@@ -324,35 +359,33 @@ public class Mainmenu : MonoBehaviour
             canvasRect.position = Vector3.Lerp(canvasRect.position, target,
                 1f - Mathf.Exp(-followSpeed * Time.deltaTime));
 
-        // лицо холста (сторона -Z) смотрит на игрока
         Vector3 away = canvasRect.position - new Vector3(hp.x, canvasRect.position.y, hp.z);
         if (away.sqrMagnitude > 0.0001f)
             canvasRect.rotation = Quaternion.LookRotation(away, Vector3.up);
     }
 
-    // ---------- луч и клики ----------
+    // ---------- СЂР°Р±РѕС‚Р° Р»СѓС‡Р° СЃ РјРµРЅСЋ ----------
 
     private void UpdatePointer()
     {
         IsPointerOverMenu = false;
-        foreach (var b in buttons) b.image.color = b.normal;
+        foreach (var b in buttons) b.image.color = b.enabled ? b.normal : disabledColor;
         handleImage.color = handleColor;
         cursorDot.gameObject.SetActive(false);
 
-        // VR - луч правой руки, ПК - луч из центра экрана
-        if (!RightPointer.TryGetRay(rightRay, out Ray ray))
+        ReadRightTrigger(out bool held, out bool down);
+        if (rightRay == null)
         {
             IsDragging = false;
-            ShowInfo(null);
             return;
         }
 
-        if (rightRay != null) rightRay.ClearLineLength();
+        rightRay.ClearLineLength();
+        Ray ray = rightRay.GetPointerRay();
 
-        // перетаскивание за ручку: работает, пока курок зажат, даже если луч ушёл с ручки
         if (IsDragging)
         {
-            if (!triggerHeld)
+            if (!held)
             {
                 IsDragging = false;
             }
@@ -360,8 +393,7 @@ public class Mainmenu : MonoBehaviour
             {
                 handleImage.color = pressedColor;
                 IsPointerOverMenu = true;
-                LastMenuClickFrame = Time.frameCount;     // пока тащим меню, ничего другое не срабатывает
-                if (rightRay != null && RightPointer.IsVR) rightRay.SetLineLength(grabDistance);
+                rightRay.SetLineLength(grabDistance);
 
                 Vector3 p = ray.origin + ray.direction * grabDistance;
                 Vector3 flat = new Vector3(p.x - head.position.x, 0f, p.z - head.position.z);
@@ -373,38 +405,25 @@ public class Mainmenu : MonoBehaviour
             }
         }
 
-        // пересечение луча с плоскостью меню (чистая геометрия: слои, коллайдеры и EventSystem не нужны)
         Plane plane = new Plane(canvasRect.forward, canvasRect.position);
-        if (!plane.Raycast(ray, out float d) || d > maxRayDistance)
-        {
-            ShowInfo(null);
-            return;
-        }
+        if (!plane.Raycast(ray, out float d) || d > maxRayDistance) return;
 
         Vector3 hit = ray.GetPoint(d);
-
-        // навелись на меню, только если луч попал в видимую панель или ручку, а не в пустую часть холста
-        bool overHandle = handleRect.rect.Contains(handleRect.InverseTransformPoint(hit));
-        bool overPanel = panelRect.rect.Contains(panelRect.InverseTransformPoint(hit));
-        if (!overHandle && !overPanel)
-        {
-            ShowInfo(null);
-            return;
-        }
+        Vector3 local = canvasRect.InverseTransformPoint(hit);
+        if (!canvasRect.rect.Contains(local)) return;
 
         IsPointerOverMenu = true;
-        if (rightRay != null && RightPointer.IsVR) rightRay.SetLineLength(d);   // луч упирается ровно в меню
-
-        Vector3 local = canvasRect.InverseTransformPoint(hit);
+        rightRay.SetLineLength(d);
         cursorDot.gameObject.SetActive(true);
-        cursorDot.rectTransform.anchoredPosition = new Vector2(local.x, local.y);
+        cursorDot.rectTransform.anchoredPosition = local;
 
+        bool overHandle = handleRect.rect.Contains(handleRect.InverseTransformPoint(hit));
         MenuButton hovered = null;
         if (!overHandle)
         {
             foreach (var b in buttons)
             {
-                if (!b.rect.gameObject.activeInHierarchy) continue;   // кнопки неактивной вкладки/страницы
+                if (!b.rect.gameObject.activeInHierarchy) continue;   // РєРЅРѕРїРєРё РЅРµР°РєС‚РёРІРЅРѕР№ РІРєР»Р°РґРєРё
                 if (b.rect.rect.Contains(b.rect.InverseTransformPoint(hit)))
                 {
                     hovered = b;
@@ -413,12 +432,10 @@ public class Mainmenu : MonoBehaviour
             }
         }
 
-        ShowInfo(hovered != null ? hovered.entry : null);
+        if (overHandle) handleImage.color = held ? pressedColor : hoverColor;
+        if (hovered != null && hovered.enabled) hovered.image.color = held ? pressedColor : hoverColor;
 
-        if (overHandle) handleImage.color = triggerHeld ? pressedColor : hoverColor;
-        if (hovered != null) hovered.image.color = triggerHeld ? pressedColor : hoverColor;
-
-        if (triggerDown)
+        if (down)
         {
             LastMenuClickFrame = Time.frameCount;
             if (overHandle)
@@ -427,34 +444,43 @@ public class Mainmenu : MonoBehaviour
                 grabDistance = d;
                 grabOffsetY = canvasRect.position.y - hit.y;
             }
-            else if (hovered != null)
+            else if (hovered != null && hovered.enabled)
             {
-                Debug.Log("[Mainmenu] нажата кнопка: " + hovered.label);
+                Debug.Log("[Mainmenu] РЅР°Р¶Р°С‚Р° РєРЅРѕРїРєР°: " + hovered.label);
                 hovered.onClick?.Invoke();
             }
         }
     }
 
-    // ---------- ввод ----------
+    // ---------- РІРІРѕРґ ----------
 
-    private bool ReadMenuButtonDown()
+    private bool ReadLeftXDown()
     {
         bool now = false;
         InputDevice dev = InputDevices.GetDeviceAtXRNode(XRNode.LeftHand);
-        if (dev.isValid && dev.TryGetFeatureValue(CommonUsages.primaryButton, out bool b)) now = b;   // X
+        if (dev.isValid && dev.TryGetFeatureValue(CommonUsages.primaryButton, out bool b)) now = b;
 
         bool down = now && !prevX;
         prevX = now;
 
-        if (Keyboard.current != null &&
-            (Keyboard.current.mKey.wasPressedThisFrame || Keyboard.current.xKey.wasPressedThisFrame))
-            down = true;
+        if (Keyboard.current != null && Keyboard.current.xKey.wasPressedThisFrame) down = true;
         return down;
+    }
+
+    private void ReadRightTrigger(out bool held, out bool down)
+    {
+        held = false;
+        InputDevice dev = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
+        if (dev.isValid && dev.TryGetFeatureValue(CommonUsages.triggerButton, out bool b)) held = b;
+
+        down = held && !prevTrigger;
+        prevTrigger = held;
     }
 
     private void FindRightRay()
     {
-        foreach (var r in FindObjectsByType<VRHandRay>(FindObjectsSortMode.None))
+        var rays = FindObjectsByType<VRHandRay>(FindObjectsSortMode.None);
+        foreach (var r in rays)
         {
             if (r.handSide == VRHandRay.Handside.Right)
             {
@@ -464,39 +490,38 @@ public class Mainmenu : MonoBehaviour
         }
     }
 
-    // ---------- публичный API ----------
+    // ---------- РїСѓР±Р»РёС‡РЅС‹Р№ API ----------
 
-    /// <summary>Добавить модель в меню во время игры.</summary>
-    public void AddItem(MenuEntry data)
+    /// <summary>Р”РѕР±Р°РІРёС‚СЊ РјРѕРґРµР»СЊ РІ РјРµРЅСЋ (РІС‹Р·С‹РІР°РµС‚ BuildPlacer).</summary>
+    public void AddItem(MenuItemData data)
     {
         if (data == null) return;
 
         int ti = FindTab(data.category);
         TabInfo tab = tabInfos[ti];
+        if (tab.count >= Cols * Rows)
+        {
+            Debug.LogWarning("[Mainmenu] РќР° РІРєР»Р°РґРєРµ \"" + tab.name + "\" СѓР¶Рµ " + (Cols * Rows)
+                + " РёРєРѕРЅРѕРє, \"" + data.title + "\" РЅРµ РїРѕРјРµСЃС‚РёР»Р°СЃСЊ.");
+            return;
+        }
 
-        int perPage = Cols * Rows;
-        int n = tab.items.Count;
-        int page = n / perPage;
-        int slot = n % perPage;
-        int col = slot % Cols;
-        int row = slot / Cols;
-
+        int n = tab.count++;
+        int col = n % Cols;
+        int row = n / Cols;
         Vector2 pos = new Vector2(
-            GridLeft + 40f + IconSize * 0.5f + col * (IconSize + IconGap),
-            GridTop - 20f - IconSize * 0.5f - row * (IconSize + IconGap));
+            GridLeft + IconSize * 0.5f + col * (IconSize + IconGap),
+            GridTop - IconSize * 0.5f - row * (IconSize + IconGap));
 
-        ItemInfo info = new ItemInfo { data = data, page = page };
-        string label = !string.IsNullOrEmpty(data.title) ? data.title
-                     : data.prefab != null ? data.prefab.name : "?";
+        ItemInfo info = new ItemInfo { data = data };
         bool noIcon = data.icon == null;
-
-        MenuButton b = CreateButton(label, tab.page, pos, new Vector2(IconSize, IconSize),
-            30, () => Pick(data), noIcon);
-        b.entry = data;
+        MenuButton b = CreateButton(data.title, tab.page, pos, new Vector2(IconSize, IconSize),
+            30, () => SelectItem(info), noIcon);
 
         if (!noIcon)
         {
-            RectTransform ic = MakeRect("Icon", b.rect, Vector2.zero, new Vector2(IconSize - 24f, IconSize - 24f));
+            RectTransform ic = MakeRect("Icon", b.rect, Vector2.zero,
+                new Vector2(IconSize - 30f, IconSize - 30f));
             Image im = ic.gameObject.AddComponent<Image>();
             im.sprite = data.icon;
             im.preserveAspect = true;
@@ -504,65 +529,16 @@ public class Mainmenu : MonoBehaviour
         }
 
         info.button = b;
-        tab.items.Add(info);
-        if (ti == activeTab) UpdatePager();
+        items.Add(info);
     }
 
-    /// <summary>Выбрать модель: запустить призрак (или поставить сразу, если Use Ghost Placement выключен).</summary>
-    public void Pick(MenuEntry e)
+    /// <summary>Р”РѕР±Р°РІРёС‚СЊ РѕР±С‹С‡РЅСѓСЋ РєРЅРѕРїРєСѓ. РџРѕР·РёС†РёСЏ Рё СЂР°Р·РјРµСЂ - РІ РїРёРєСЃРµР»СЏС… С…РѕР»СЃС‚Р° (2400x2000, С†РµРЅС‚СЂ РІ (0,0)).</summary>
+    public void AddButton(string label, Vector2 pos, Vector2 size, Action onClick)
     {
-        if (e == null || e.prefab == null)
-        {
-            Debug.LogWarning("[Mainmenu] У кнопки не назначен префаб: " + (e != null ? e.title : "null"));
-            return;
-        }
-
-        if (e.useGhostPlacement)
-        {
-            GhostPlacing placer = GhostPlacing.Instance;
-            if (placer == null || !placer.isActiveAndEnabled)
-                placer = FindFirstObjectByType<GhostPlacing>();
-
-            if (placer == null || !placer.isActiveAndEnabled)
-            {
-                Debug.LogError("[Mainmenu] На сцене нет активного GhostPlacing - призрак для '" + e.prefab.name + "' не создан.");
-                return;
-            }
-
-            placer.BeginPlacement(e.prefab);
-            if (!placer.IsActive)
-            {
-                Debug.LogError("[Mainmenu] GhostPlacing не начал размещение для '" + e.prefab.name
-                    + "'. Проверь BuildGrid и Build Plane.");
-                return;
-            }
-        }
-        else
-        {
-            SpawnInstant(e.prefab);
-        }
-
-        if (closeOnPick) Close();
+        CreateButton(label, canvasRect, pos, size, 40, onClick, true);
     }
 
-    private void SpawnInstant(GameObject prefab)
-    {
-        Vector3 pos = new Vector3(0f, groundY, 2f);
-        Quaternion rot = Quaternion.identity;
-        if (head != null)
-        {
-            Vector3 f = head.forward;
-            f.y = 0f;
-            if (f.sqrMagnitude < 0.0001f) f = Vector3.forward;
-            f.Normalize();
-            pos = head.position + f * spawnDistance;
-            pos.y = groundY;
-            rot = Quaternion.LookRotation(-f);
-        }
-        Instantiate(prefab, pos, rot);
-    }
-
-    // ---------- вкладки, страницы, информация ----------
+    // ---------- РІРєР»Р°РґРєРё Рё РІС‹Р±РѕСЂ ----------
 
     private int FindTab(string category)
     {
@@ -571,81 +547,59 @@ public class Mainmenu : MonoBehaviour
         for (int i = 0; i < tabInfos.Count; i++)
             if (string.Equals(tabInfos[i].name, c, StringComparison.OrdinalIgnoreCase)) return i;
 
-        Debug.LogWarning("[Mainmenu] Нет вкладки \"" + c + "\" - модель попадёт в первую вкладку.");
+        Debug.LogWarning("[Mainmenu] РќРµС‚ РІРєР»Р°РґРєРё \"" + c + "\" - РјРѕРґРµР»СЊ РїРѕРїР°РґС‘С‚ РІ РїРµСЂРІСѓСЋ РІРєР»Р°РґРєСѓ. "
+            + "РџСЂРѕРІРµСЂСЊ СЃРїРёСЃРѕРє Tabs Сѓ Mainmenu Рё РїРѕР»Рµ Category Сѓ РјРѕРґРµР»Рё.");
         return 0;
     }
 
     private void SelectTab(int index)
     {
-        activeTab = Mathf.Clamp(index, 0, tabInfos.Count - 1);
+        activeTab = index;
         for (int i = 0; i < tabInfos.Count; i++)
         {
-            tabInfos[i].page.gameObject.SetActive(i == activeTab);
+            tabInfos[i].page.gameObject.SetActive(i == index);
             if (tabInfos[i].button != null)
-                tabInfos[i].button.normal = i == activeTab ? tabActiveColor : buttonColor;
+                tabInfos[i].button.normal = i == index ? tabActiveColor : buttonColor;
         }
-        infoInit = false;
-        UpdatePager();
-        ShowInfo(null);
     }
 
-    private void ChangePage(int delta)
+    private void SelectItem(ItemInfo info)
     {
-        TabInfo tab = tabInfos[activeTab];
-        tab.pageIndex = Mathf.Clamp(tab.pageIndex + delta, 0, PageCount(tab) - 1);
-        UpdatePager();
-    }
+        selected = info;
+        foreach (var it in items)
+            it.button.normal = it == info ? selectedColor : buttonColor;
 
-    private static int PageCount(TabInfo tab)
-    {
-        return Mathf.Max(1, Mathf.CeilToInt(tab.items.Count / (float)(Cols * Rows)));
-    }
-
-    private void UpdatePager()
-    {
-        if (tabInfos.Count == 0) return;
-        TabInfo tab = tabInfos[activeTab];
-        int pages = PageCount(tab);
-        tab.pageIndex = Mathf.Clamp(tab.pageIndex, 0, pages - 1);
-
-        foreach (var it in tab.items)
-            it.button.rect.gameObject.SetActive(it.page == tab.pageIndex);
-
-        bool multi = pages > 1;
-        prevPageButton.rect.gameObject.SetActive(multi);
-        nextPageButton.rect.gameObject.SetActive(multi);
-        pageLabel.gameObject.SetActive(multi);
-        pageLabel.text = (tab.pageIndex + 1) + " / " + pages;
-    }
-
-    private void ShowInfo(MenuEntry e)
-    {
-        if (infoInit && e == shownEntry) return;
-        infoInit = true;
-        shownEntry = e;
-
-        if (e == null)
-        {
-            previewImage.sprite = null;
-            previewImage.enabled = false;
-            nameText.text = "";
-            descText.text = defaultInfoText;
-            return;
-        }
-
-        Sprite pv = e.preview != null ? e.preview : e.icon;
+        Sprite pv = info.data.preview != null ? info.data.preview : info.data.icon;
         previewImage.sprite = pv;
         previewImage.enabled = pv != null;
-        nameText.text = !string.IsNullOrEmpty(e.title) ? e.title : (e.prefab != null ? e.prefab.name : "");
-        descText.text = e.description ?? "";
+        nameText.text = info.data.title;
+        descText.text = info.data.description ?? "";
+
+        buildButton.enabled = true;
+        buildButton.normal = buildColor;
     }
 
-    // ---------- построение интерфейса ----------
+    private void ClearInfo()
+    {
+        selected = null;
+        previewImage.enabled = false;
+        nameText.text = "";
+        descText.text = "Р’С‹Р±РµСЂРё РјРѕРґРµР»СЊ СЃР»РµРІР°";
+        buildButton.enabled = false;
+        buildButton.normal = disabledColor;
+    }
+
+    private void BuildSelected()
+    {
+        if (selected == null) return;
+        selected.data.onBuild?.Invoke();
+    }
+
+    // ---------- РїРѕСЃС‚СЂРѕРµРЅРёРµ РёРЅС‚РµСЂС„РµР№СЃР° ----------
 
     private void BuildUI()
     {
-        font = Font.CreateDynamicFontFromOSFont(new[] { "Arial", "Segoe UI", "Roboto" }, 48);
-        if (font == null) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        font = Font.CreateDynamicFontFromOSFont(new[] { "Arial", "Segoe UI" }, 48);
 
         GameObject go = new GameObject("Mainmenu_Canvas",
             typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
@@ -657,91 +611,85 @@ public class Mainmenu : MonoBehaviour
         Canvas canvas = go.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.WorldSpace;
         go.GetComponent<CanvasScaler>().dynamicPixelsPerUnit = 3f;
-
-        // фон: полупрозрачная панель
-        panelRect = MakeRect("Panel", canvasRect, new Vector2(0f, PanelCenterY), new Vector2(W, PanelH));
-        Image panelImg = panelRect.gameObject.AddComponent<Image>();
+        if (catEars) BuildEars();
+        // С„РѕРЅ
+        RectTransform panel = MakeRect("Panel", canvasRect, new Vector2(0, 100), new Vector2(W, 1800));
+        Image panelImg = panel.gameObject.AddComponent<Image>();
         panelImg.color = panelColor;
-        ApplyRounded(panelImg, 70);
+        ApplyRounded(panelImg, 90);
         panelImg.raycastTarget = false;
 
-        // подложка под сетку моделей
-        RectTransform gridBack = MakeRect("GridBack", canvasRect,
-            new Vector2(GridLeft + GridW * 0.5f, (GridTop + GridBottom) * 0.5f),
-            new Vector2(GridW, GridTop - GridBottom));
-        Image gbImg = gridBack.gameObject.AddComponent<Image>();
-        gbImg.color = gridBackColor;
-        ApplyRounded(gbImg, 40);
-        gbImg.raycastTarget = false;
+        // Р·Р°РіРѕР»РѕРІРѕРє
+        RectTransform title = MakeRect("Title", canvasRect, new Vector2(0, 900), new Vector2(1800, 120));
+        MakeLabel(title, "Р’С‹Р±РµСЂРёС‚Рµ Р±Р»РѕРє", 72);
 
-        // вкладки (по категориям каталога) + страницы
+        // РІРєР»Р°РґРєРё + СЃС‚СЂР°РЅРёС†С‹
         List<string> names = new List<string>();
-        foreach (var e in catalog)
-        {
-            if (e == null || string.IsNullOrWhiteSpace(e.category)) continue;
-            string c = e.category.Trim();
-            if (!names.Exists(n => string.Equals(n, c, StringComparison.OrdinalIgnoreCase))) names.Add(c);
-        }
-        if (names.Count == 0) names.Add("Блоки");
+        foreach (var t in tabs)
+            if (!string.IsNullOrWhiteSpace(t)) names.Add(t.Trim());
+        bool showTabBar = names.Count > 0;
+        if (!showTabBar) names.Add("Р’СЃРµ");
 
-        float tabW = Mathf.Min(260f, (GridW - (names.Count - 1) * TabGap) / names.Count);
+        float tabW = Mathf.Min(360f, (GridW - (names.Count - 1) * TabGap) / names.Count);
         for (int i = 0; i < names.Count; i++)
         {
             RectTransform page = MakeRect("Page_" + names[i], canvasRect, Vector2.zero, new Vector2(W, H));
             TabInfo tab = new TabInfo { name = names[i], page = page };
-            int idx = i;
-            Vector2 pos = new Vector2(GridLeft + tabW * 0.5f + i * (tabW + TabGap), TabY);
-            tab.button = CreateButton(names[i], canvasRect, pos, new Vector2(tabW, TabH), 38, () => SelectTab(idx), true);
+            if (showTabBar)
+            {
+                int idx = i;
+                Vector2 pos = new Vector2(GridLeft + tabW * 0.5f + i * (tabW + TabGap), TabY);
+                tab.button = CreateButton(names[i], canvasRect, pos, new Vector2(tabW, TabH), 44,
+                    () => SelectTab(idx), true);
+            }
             tabInfos.Add(tab);
         }
 
-        // листание страниц (видно, только если моделей больше 24 на вкладке)
-        float arrowY = GridBottom + 42f;
-        float gridCx = GridLeft + GridW * 0.5f;
-        prevPageButton = CreateButton("<", canvasRect, new Vector2(gridCx - 130f, arrowY), new Vector2(110f, 70f), 44, () => ChangePage(-1), true);
-        nextPageButton = CreateButton(">", canvasRect, new Vector2(gridCx + 130f, arrowY), new Vector2(110f, 70f), 44, () => ChangePage(1), true);
-        RectTransform plRt = MakeRect("PageLabel", canvasRect, new Vector2(gridCx, arrowY), new Vector2(160f, 70f));
-        pageLabel = MakeLabel(plRt, "1 / 1", 40);
-
-        // справа: светлый квадрат превью, название и описание
-        RectTransform previewBack = MakeRect("PreviewBack", canvasRect, new Vector2(InfoX, 240f), new Vector2(540f, 540f));
+        // РїР°РЅРµР»СЊ СЃРїСЂР°РІР°: РїСЂРµРІСЊСЋ, РЅР°Р·РІР°РЅРёРµ, РѕРїРёСЃР°РЅРёРµ
+        RectTransform previewBack = MakeRect("PreviewBack", canvasRect, new Vector2(InfoX, 440), new Vector2(680, 680));
         Image pbImg = previewBack.gameObject.AddComponent<Image>();
         pbImg.color = previewBackColor;
-        ApplyRounded(pbImg, 40);
+        ApplyRounded(pbImg, 60);
         pbImg.raycastTarget = false;
 
-        RectTransform pv = MakeRect("Preview", previewBack, Vector2.zero, new Vector2(500f, 500f));
+        RectTransform pv = MakeRect("Preview", previewBack, Vector2.zero, new Vector2(640, 640));
         previewImage = pv.gameObject.AddComponent<Image>();
         previewImage.preserveAspect = true;
         previewImage.raycastTarget = false;
 
-        RectTransform nameRt = MakeRect("Name", canvasRect, new Vector2(InfoX, -90f), new Vector2(540f, 90f));
-        nameText = MakeLabel(nameRt, "", 52);
+        RectTransform nameRt = MakeRect("Name", canvasRect, new Vector2(InfoX, 20), new Vector2(760, 100));
+        nameText = MakeLabel(nameRt, "", 60);
         nameText.fontStyle = FontStyle.Bold;
 
-        RectTransform descRt = MakeRect("Description", canvasRect, new Vector2(InfoX, -245f), new Vector2(540f, 180f));
-        descText = MakeLabel(descRt, "", 36, TextAnchor.UpperCenter);
+        RectTransform descRt = MakeRect("Description", canvasRect, new Vector2(InfoX, -290), new Vector2(760, 480));
+        descText = MakeLabel(descRt, "", 40, TextAnchor.UpperLeft);
 
-        CreateButton("Закрыть", canvasRect, new Vector2(InfoX, -392f), new Vector2(540f, 76f), 40, Close, true);
+        // РєРЅРѕРїРєРё РІРЅРёР·Сѓ
+        buildButton = CreateButton("РЎС‚СЂРѕРёС‚СЊ", canvasRect, new Vector2(InfoX, -680), new Vector2(760, 150), 56,
+            BuildSelected, true);
+        CreateButton("Р—Р°РєСЂС‹С‚СЊ", canvasRect, new Vector2(-420, -680), new Vector2(700, 150), 56, Close, true);
 
-        // ручка под панелью - за неё меню перетаскивается
-        handleRect = MakeRect("Handle", canvasRect, new Vector2(0f, -505f), new Vector2(700f, 70f));
+        // СЂСѓС‡РєР° РІРЅРёР·Сѓ
+        handleRect = MakeRect("Handle", canvasRect, new Vector2(0, -900), new Vector2(1000, 140));
         handleImage = handleRect.gameObject.AddComponent<Image>();
         handleImage.color = handleColor;
-        ApplyRounded(handleImage, 35);
+        ApplyRounded(handleImage, 70);
         handleImage.raycastTarget = false;
 
-        // точка-курсор, показывающая, куда попал луч
-        RectTransform dot = MakeRect("Cursor", canvasRect, Vector2.zero, new Vector2(34f, 34f));
+        // С‚РѕС‡РєР°-РєСѓСЂСЃРѕСЂ, РїРѕРєР°Р·С‹РІР°СЋС‰Р°СЏ, РєСѓРґР° РїРѕРїР°Р» Р»СѓС‡
+        RectTransform dot = MakeRect("Cursor", canvasRect, Vector2.zero, new Vector2(40, 40));
         cursorDot = dot.gameObject.AddComponent<Image>();
         cursorDot.color = Color.white;
-        ApplyRounded(cursorDot, 17);
+        ApplyRounded(cursorDot, 20);
         cursorDot.raycastTarget = false;
         cursorDot.gameObject.SetActive(false);
+
+        SelectTab(0);
+        ClearInfo();
     }
 
     private MenuButton CreateButton(string label, Transform parent, Vector2 pos, Vector2 size,
-        int fontSize, Action onClick, bool showLabel)
+     int fontSize, Action onClick, bool showLabel)
     {
         RectTransform rt = MakeRect(label, parent, pos, size);
         Image img = rt.gameObject.AddComponent<Image>();
@@ -781,8 +729,7 @@ public class Mainmenu : MonoBehaviour
         rt.SetParent(parent, false);
         rt.anchorMin = Vector2.zero;
         rt.anchorMax = Vector2.one;
-        rt.offsetMin = new Vector2(8f, 4f);
-        rt.offsetMax = new Vector2(-8f, -4f);
+        rt.offsetMin = rt.offsetMax = Vector2.zero;
 
         Text t = go.AddComponent<Text>();
         t.font = font;
@@ -790,159 +737,9 @@ public class Mainmenu : MonoBehaviour
         t.alignment = align;
         t.horizontalOverflow = HorizontalWrapMode.Wrap;
         t.verticalOverflow = VerticalWrapMode.Truncate;
-        t.resizeTextForBestFit = true;      // длинные названия вкладок сжимаются, а не вылезают
-        t.resizeTextMinSize = 14;
-        t.resizeTextMaxSize = fontSize;
         t.color = Color.white;
         t.text = text;
         t.raycastTarget = false;
         return t;
     }
-
-    // ---------- скруглённые спрайты (как в образце) ----------
-
-    private static void ApplyRounded(Image img, int radius)
-    {
-        img.sprite = GetRoundedSprite(radius);
-        img.type = Image.Type.Sliced;
-    }
-
-    private static Sprite GetRoundedSprite(int radius)
-    {
-        radius = Mathf.Max(2, radius);
-        if (roundedCache.TryGetValue(radius, out Sprite cached) && cached != null) return cached;
-
-        int s = radius * 2 + 2;
-        Color32[] px = new Color32[s * s];
-        for (int y = 0; y < s; y++)
-        {
-            for (int x = 0; x < s; x++)
-            {
-                float fx = x + 0.5f, fy = y + 0.5f;
-                float cx = Mathf.Clamp(fx, radius, s - radius);
-                float cy = Mathf.Clamp(fy, radius, s - radius);
-                float dist = Mathf.Sqrt((fx - cx) * (fx - cx) + (fy - cy) * (fy - cy));
-                float a = Mathf.Clamp01(radius - dist + 0.5f);
-                px[y * s + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(a * 255f));
-            }
-        }
-
-        Texture2D tex = new Texture2D(s, s, TextureFormat.RGBA32, false);
-        tex.wrapMode = TextureWrapMode.Clamp;
-        tex.filterMode = FilterMode.Bilinear;
-        tex.SetPixels32(px);
-        tex.Apply();
-
-        Sprite sp = Sprite.Create(tex, new Rect(0, 0, s, s), new Vector2(0.5f, 0.5f), 100f, 0,
-            SpriteMeshType.FullRect, new Vector4(radius, radius, radius, radius));
-        roundedCache[radius] = sp;
-        return sp;
-    }
-
-#if UNITY_EDITOR
-    // ---------- импорт моделей из старого меню (только в редакторе, до удаления старой панели) ----------
-
-    [ContextMenu("Импортировать модели из старого меню")]
-    private void ImportFromOldMenu()
-    {
-        UnityEditor.Undo.RecordObject(this, "Импорт каталога меню");
-
-        ModelSpawner[] all = FindObjectsByType<ModelSpawner>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-        if (all.Length == 0)
-        {
-            Debug.LogWarning("[Mainmenu] Старых кнопок ModelSpawner на сцене не найдено.");
-            return;
-        }
-
-        // порядок и названия вкладок берём из старого UI.menuTabs
-        var ordered = new List<ModelSpawner>();
-        var category = new Dictionary<ModelSpawner, string>();
-
-        global::UI oldUi = FindFirstObjectByType<global::UI>(FindObjectsInactive.Include);
-        if (oldUi != null)
-        {
-            var f = typeof(global::UI).GetField("menuTabs",
-                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-            var tabsList = f != null ? f.GetValue(oldUi) as List<global::UI.MenuTab> : null;
-            if (tabsList != null)
-            {
-                foreach (var tab in tabsList)
-                {
-                    if (tab.panel == null) continue;
-                    string cat = LabelOf(tab.button, tab.panel.name);
-                    foreach (var s in tab.panel.GetComponentsInChildren<ModelSpawner>(true))
-                    {
-                        if (category.ContainsKey(s)) continue;
-                        category[s] = cat;
-                        ordered.Add(s);
-                    }
-                }
-            }
-        }
-        foreach (var s in all)
-        {
-            if (category.ContainsKey(s)) continue;
-            category[s] = "Блоки";
-            ordered.Add(s);
-        }
-
-        int added = 0;
-        foreach (var s in ordered)
-        {
-            GameObject prefab = ReadField(s, "modelPrefab") as GameObject;
-            if (prefab == null) continue;
-
-            string cat = category[s];
-            bool dup = catalog.Exists(e => e != null && e.prefab == prefab &&
-                string.Equals(e.category, cat, StringComparison.OrdinalIgnoreCase));
-            if (dup) continue;
-
-            object ghostObj = ReadField(s, "useGhostPlacement");
-            PreviewData pd = s.GetComponentInParent<PreviewData>(true);
-
-            Sprite icon = null;
-            foreach (var im in s.GetComponentsInChildren<Image>(true))
-            {
-                if (im.gameObject == s.gameObject || im.sprite == null) continue;
-                icon = im.sprite;
-                break;
-            }
-            Sprite preview = pd != null ? pd.previewImage : null;
-            if (icon == null) icon = preview;
-
-            catalog.Add(new MenuEntry
-            {
-                category = cat,
-                title = LabelOf(s, prefab.name),
-                prefab = prefab,
-                icon = icon,
-                preview = preview != null ? preview : icon,
-                description = pd != null ? pd.description : "",
-                useGhostPlacement = ghostObj is bool g ? g : true
-            });
-            added++;
-        }
-
-        UnityEditor.EditorUtility.SetDirty(this);
-        Debug.Log("[Mainmenu] Импортировано моделей: " + added + ". Проверь список Catalog.");
-    }
-
-    private static object ReadField(object o, string name)
-    {
-        var f = o.GetType().GetField(name,
-            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public |
-            System.Reflection.BindingFlags.Instance);
-        return f != null ? f.GetValue(o) : null;
-    }
-
-    private static string LabelOf(Component c, string fallback)
-    {
-        if (c == null) return fallback;
-        var tmp = c.GetComponentInChildren<TMPro.TMP_Text>(true);
-        if (tmp != null && !string.IsNullOrWhiteSpace(tmp.text)) return tmp.text.Trim();
-        var t = c.GetComponentInChildren<Text>(true);
-        if (t != null && !string.IsNullOrWhiteSpace(t.text)) return t.text.Trim();
-        return fallback;
-    }
-#endif
 }

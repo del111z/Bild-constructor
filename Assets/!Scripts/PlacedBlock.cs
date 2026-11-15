@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>Точка, которая остаётся на месте при изменении размера блока в меню редактирования.</summary>
@@ -13,6 +13,23 @@ public enum EditAnchor
 
 /// <summary>Итог попытки изменить размер.</summary>
 public enum ResizeResult { Ok, TooBig, Blocked }
+
+/// <summary>
+/// Гарантирует, что VerticalGrid есть на ВСЕХ PlacedBlock в сцене сразу после загрузки.
+/// Нужно для блоков, которые были добавлены в сцену до того, как Init() начал добавлять его автоматически.
+/// </summary>
+internal static class VerticalGridAutoAdd
+{
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void EnsureAllBlocks()
+    {
+        foreach (PlacedBlock pb in UnityEngine.Object.FindObjectsByType<PlacedBlock>(FindObjectsSortMode.None))
+        {
+            if (pb.GetComponent<VerticalGrid>() == null)
+                pb.gameObject.AddComponent<VerticalGrid>();
+        }
+    }
+}
 
 /// <summary>
 /// Поставленный блок (этап 8). Это контейнер, внутри которого лежат одна или несколько копий префаба:
@@ -71,30 +88,15 @@ public class PlacedBlock : MonoBehaviour
         stretchLimit = Mathf.Clamp(limit, 0f, 0.95f);
         mpb = new MaterialPropertyBlock();
 
-        // модель теперь рисуют копии внутри контейнера; собственные рендереры корня префаба прячем, чтобы не было двойника
-        foreach (Renderer rootRenderer in GetComponents<Renderer>())
-            rootRenderer.enabled = false;
-
-        foreach (Transform child in transform)
-        {
-            if (child.name != "SelectionOutline")
-                Destroy(child.gameObject);
-        }
-
         Copy first = CreateCopy();
         baseScale = first.t.localScale;
         unitBounds = ComputeBounds(first);
         totalSize = unitBounds.size;
         counts = Vector3Int.one;
 
-        // ВАЖНО: Проверяем, есть ли на корневом объекте коллайдер для выбора лучом. 
-        // Если нет — вешаем BoxCollider по габаритам блока.
-        if (GetComponent<Collider>() == null)
-        {
-            BoxCollider bc = gameObject.AddComponent<BoxCollider>();
-            bc.center = unitBounds.center;
-            bc.size = unitBounds.size;
-        }
+        // Автоматически добавляем VerticalGrid, если его ещё нет
+        if (GetComponent<VerticalGrid>() == null)
+            gameObject.AddComponent<VerticalGrid>();
     }
 
     /// <summary>Оставлено для совместимости: всё готово после Init.</summary>
@@ -250,21 +252,18 @@ public class PlacedBlock : MonoBehaviour
         bool grows = newTotal.x > totalSize.x + 1e-4f || newTotal.y > totalSize.y + 1e-4f || newTotal.z > totalSize.z + 1e-4f;
         if (grows)
         {
-     
-            Bounds nb = new Bounds(unitBounds.min + newTotal * 0.5f, newTotal);
-            Vector3 sc = transform.localScale;
-            Quaternion rot = transform.rotation;
-            Vector3 anchorAfter = transform.position + rot * Vector3.Scale(sc, PinPoint(nb, faceAxis, faceSign));
-            Vector3 newPos = transform.position + (before - anchorAfter);
-            Vector3 centerW = newPos + rot * Vector3.Scale(sc, nb.center);
-            Vector3 ext = Vector3.Scale(nb.extents, new Vector3(Mathf.Abs(sc.x), Mathf.Abs(sc.y), Mathf.Abs(sc.z)));
-
-            Collider[] overlaps = Physics.OverlapBox(centerW, ext * 0.98f, rot, ~0, QueryTriggerInteraction.Ignore);
-            foreach (var c in overlaps)
+            BuildPlacer bp = FindFirstObjectByType<BuildPlacer>();
+            if (bp != null)
             {
-                PlacedBlock owner = c.GetComponentInParent<PlacedBlock>();
-                if (owner != null && owner == this) continue;
-                if (owner != null) return ResizeResult.Blocked; // мешает соседний блок
+                // где окажется вся группа после изменения (с учётом точки привязки)
+                Bounds nb = new Bounds(unitBounds.min + newTotal * 0.5f, newTotal);
+                Vector3 sc = transform.localScale;
+                Quaternion rot = transform.rotation;
+                Vector3 anchorAfter = transform.position + rot * Vector3.Scale(sc, PinPoint(nb, faceAxis, faceSign));
+                Vector3 newPos = transform.position + (before - anchorAfter);
+                Vector3 centerW = newPos + rot * Vector3.Scale(sc, nb.center);
+                Vector3 ext = Vector3.Scale(nb.extents, new Vector3(Mathf.Abs(sc.x), Mathf.Abs(sc.y), Mathf.Abs(sc.z)));
+                if (!bp.IsBoxFree(centerW, ext, rot, this)) return ResizeResult.Blocked;
             }
         }
 
@@ -326,11 +325,10 @@ public class PlacedBlock : MonoBehaviour
     private void Apply(int[] n, float[] f)
     {
         Vector3 fv = new Vector3(f[0], f[1], f[2]);
-        Vector3 s = Vector3.Scale(unitBounds.size, fv);
+        Vector3 s = Vector3.Scale(unitBounds.size, fv);      // размер одной копии
         Vector3 umin = unitBounds.min;
 
         int total = n[0] * n[1] * n[2];
-
         while (copies.Count < total) CreateCopy();
         while (copies.Count > total)
         {
@@ -339,23 +337,15 @@ public class PlacedBlock : MonoBehaviour
             if (last.t != null) Destroy(last.t.gameObject);
         }
 
-        int index = 0;
         for (int k = 0; k < n[2]; k++)
+        for (int j = 0; j < n[1]; j++)
+        for (int i = 0; i < n[0]; i++)
         {
-            for (int j = 0; j < n[1]; j++)
-            {
-                for (int i = 0; i < n[0]; i++)
-                {
-                    Copy c = copies[index++];
-                    if (c.t != null)
-                    {
-                        c.t.gameObject.SetActive(true);
-                        c.t.localRotation = Quaternion.identity;
-                        c.t.localScale = Vector3.Scale(baseScale, fv);
-                        c.t.localPosition = umin + new Vector3(i * s.x, j * s.y, k * s.z) - Vector3.Scale(fv, umin);
-                    }
-                }
-            }
+            Copy c = copies[i + n[0] * (j + n[1] * k)];
+            c.t.localRotation = Quaternion.identity;
+            c.t.localScale = Vector3.Scale(baseScale, fv);
+            // нижний угол копии (umin умноженный на масштаб) встаёт на свою ячейку
+            c.t.localPosition = umin + new Vector3(i * s.x, j * s.y, k * s.z) - Vector3.Scale(fv, umin);
         }
 
         counts = new Vector3Int(n[0], n[1], n[2]);
