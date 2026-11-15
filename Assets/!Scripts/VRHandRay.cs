@@ -11,6 +11,8 @@ public class VRHandRay : MonoBehaviour
     }
     [Header("Hand Side")]
     public Handside handSide = Handside.Right;
+    [Tooltip("Показывать ли луч и интерактить им. Для правой руки — true, для левой — false.")]
+    public bool enableRay = true;
 
     [Header("Ray Settings")]
     public float rayStartWidth = 0.01f;
@@ -28,8 +30,10 @@ public class VRHandRay : MonoBehaviour
     
     private void Start()
     {
+        if (handSide == Handside.Left) enableRay = false;
         SetupRayInteractor();
         SetupVisualLine();
+        SetRayActive(enableRay);
     }
 
     private void Update()
@@ -43,12 +47,45 @@ public class VRHandRay : MonoBehaviour
         XRNode node = (handSide == Handside.Right) ? XRNode.RightHand : XRNode.LeftHand;
         InputDevice device = InputDevices.GetDeviceAtXRNode(node);
 
+        bool tracked = false;
         if (device.isValid)
         {
-            if (device.TryGetFeatureValue(CommonUsages.devicePosition, out Vector3 position)) transform.localPosition = position;
-            if (device.TryGetFeatureValue(CommonUsages.deviceRotation, out Quaternion rotation)) transform.localRotation = rotation;
+            if (device.TryGetFeatureValue(CommonUsages.devicePosition, out Vector3 position))
+            {
+                transform.localPosition = position;
+                tracked = true;
+            }
+            if (device.TryGetFeatureValue(CommonUsages.deviceRotation, out Quaternion rotation))
+            {
+                transform.localRotation = rotation;
+            }
+        }
+
+        // Fallback через XRNodeState, если CommonUsages.devicePosition не сработал
+        if (!tracked)
+        {
+            var states = new System.Collections.Generic.List<XRNodeState>();
+            InputTracking.GetNodeStates(states);
+            for (int i = 0; i < states.Count; i++)
+            {
+                if (states[i].nodeType == node)
+                {
+                    if (states[i].TryGetPosition(out Vector3 p))
+                    {
+                        transform.localPosition = p;
+                        states[i].TryGetRotation(out Quaternion q);
+                        transform.localRotation = q;
+                        tracked = true;
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (tracked || device.isValid)
+        {
             ApplyRayTilt();
-            SetRayActive(true);
+            SetRayActive(enableRay);
         }
         else
         {

@@ -1,4 +1,6 @@
-﻿using UnityEngine;
+﻿using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using UnityEngine.XR;
 using CommonUsages = UnityEngine.XR.CommonUsages;
@@ -33,8 +35,8 @@ public class QuickBuildMenu : MonoBehaviour
 
     [Header("Ссылки (если пусто - найдутся сами)")]
     public VRHandRay rightRay;
-    [Tooltip("VRHandRay левой руки. Если его нет в сцене, положение левой руки читается с контроллера напрямую.")]
-    public VRHandRay leftHand;
+    [Tooltip("Transform левой руки / контроллера. Если пусто - найдётся автоматически.")]
+    public Transform leftHand;
     public Transform head;
     public BuildPlacer placer;
 
@@ -44,7 +46,7 @@ public class QuickBuildMenu : MonoBehaviour
     [Tooltip("Дополнительный подъём раскрытого окна (м), чтобы оно не закрывало руку.")]
     public float openExtraLift = 0.12f;
     [Tooltip("Смещение в сторону головы (м).")]
-    public float towardHead = 0.08f;
+    public float towardHead = -0.08f;
 
     [Header("Размер и поведение")]
     [Tooltip("Холст 600x600 px. 0.0005 -> окно 0.3 x 0.3 м, кружочек 7.5 см.")]
@@ -150,7 +152,13 @@ public class QuickBuildMenu : MonoBehaviour
         if (!IsVisible || canvasRect == null) return false;
 
         Plane plane = new Plane(canvasRect.forward, canvasRect.position);
-        if (!plane.Raycast(ray, out float d) || d > maxRayDistance) return false;
+        float d;
+        if (!plane.Raycast(ray, out d))
+        {
+            plane = new Plane(-canvasRect.forward, canvasRect.position);
+            if (!plane.Raycast(ray, out d)) return false;
+        }
+        if (d > maxRayDistance) return false;
 
         Vector3 local = canvasRect.InverseTransformPoint(ray.GetPoint(d));
         if (!InZone(local)) return false;
@@ -201,7 +209,11 @@ public class QuickBuildMenu : MonoBehaviour
     private bool IsVrActive()
     {
         if (InputManager.Instance != null && !InputManager.Instance.IsVRMode()) return false;
-        return InputDevices.GetDeviceAtXRNode(XRNode.LeftHand).isValid;
+        if (InputDevices.GetDeviceAtXRNode(XRNode.LeftHand).isValid) return true;
+        if (InputDevices.GetDeviceAtXRNode(XRNode.RightHand).isValid) return true;
+        var xrLeft = UnityEngine.InputSystem.XR.XRController.leftHand;
+        if (xrLeft != null && xrLeft.added) return true;
+        return false;
     }
 
     private void SetVisible(bool v)
@@ -226,11 +238,39 @@ public class QuickBuildMenu : MonoBehaviour
         nextFind = Time.unscaledTime + 1f;
 
         if (placer == null) placer = FindFirstObjectByType<BuildPlacer>();
-        if (rightRay != null && leftHand != null) return;
-        foreach (var r in FindObjectsByType<VRHandRay>(FindObjectsSortMode.None))
+
+        // 1. Поиск правого луча
+        if (rightRay == null)
         {
-            if (r.handSide == VRHandRay.Handside.Right && rightRay == null) rightRay = r;
-            if (r.handSide == VRHandRay.Handside.Left && leftHand == null) leftHand = r;
+            foreach (var r in FindObjectsByType<VRHandRay>(FindObjectsSortMode.None))
+            {
+                if (r.handSide == VRHandRay.Handside.Right) { rightRay = r; break; }
+            }
+        }
+
+        // 2. Поиск левой руки: сначала среди VRHandRay (включая неактивные/отключенные)
+        if (leftHand == null)
+        {
+            foreach (var r in FindObjectsByType<VRHandRay>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (r.handSide == VRHandRay.Handside.Left) { leftHand = r.transform; break; }
+            }
+        }
+
+        // 3. Поиск объекта контроллера в иерархии Camera Offset / XR Origin
+        if (leftHand == null && head != null && head.parent != null)
+        {
+            Transform t = head.parent.Find("Left Controller");
+            if (t == null) t = head.parent.Find("LeftHand Controller");
+            if (t == null) t = head.parent.Find("Left");
+            if (t != null) leftHand = t;
+        }
+
+        // 4. Глобальный поиск по имени
+        if (leftHand == null)
+        {
+            GameObject lc = GameObject.Find("Left Controller");
+            if (lc != null) leftHand = lc.transform;
         }
     }
 
@@ -238,21 +278,98 @@ public class QuickBuildMenu : MonoBehaviour
 
     private Transform GetHand()
     {
-        if (leftHand != null) return leftHand.transform;
+        bool hasPose = TryGetLeftHandPose(out Vector3 localPos, out Quaternion localRot);
 
-        // в сцене нет VRHandRay левой руки - ведём свою точку по данным контроллера (как это делает VRHandRay)
+        if (leftHand != null)
+        {
+            // Если объект найден, но не обновляется внешним скриптом (например, выключен трекер)
+            if (hasPose)
+            {
+                leftHand.localPosition = localPos;
+                leftHand.localRotation = localRot;
+            }
+            return leftHand;
+        }
+
+        // В сцене нет объекта левой руки - ведём внутреннюю точку
         if (leftTracker == null)
         {
             leftTracker = new GameObject("MBS_LeftHandTracker").transform;
-            if (head != null && head.parent != null) leftTracker.SetParent(head.parent, false);
+            Transform parent = (head != null && head.parent != null) ? head.parent : null;
+            leftTracker.SetParent(parent, false);
         }
-        InputDevice dev = InputDevices.GetDeviceAtXRNode(XRNode.LeftHand);
-        if (dev.isValid)
+
+        if (hasPose)
         {
-            if (dev.TryGetFeatureValue(CommonUsages.devicePosition, out Vector3 p)) leftTracker.localPosition = p;
-            if (dev.TryGetFeatureValue(CommonUsages.deviceRotation, out Quaternion q)) leftTracker.localRotation = q;
+            leftTracker.localPosition = localPos;
+            leftTracker.localRotation = localRot;
         }
+        else if (head != null)
+        {
+            // Аварийный fallback (если трекинг контроллера временно потерян/недоступен):
+            // Держим меню перед игроком слева, а НЕ прямо под камерой
+            Vector3 fwd = head.forward; fwd.y = 0f;
+            Vector3 rgt = head.right; rgt.y = 0f;
+            if (fwd.sqrMagnitude < 0.001f) fwd = Vector3.forward;
+            else fwd.Normalize();
+            if (rgt.sqrMagnitude < 0.001f) rgt = Vector3.right;
+            else rgt.Normalize();
+
+            Vector3 fallback = head.position + fwd * 0.45f - rgt * 0.25f - Vector3.up * 0.25f;
+            leftTracker.position = fallback;
+            leftTracker.rotation = Quaternion.LookRotation(fwd, Vector3.up);
+        }
+
         return leftTracker;
+    }
+
+    private bool TryGetLeftHandPose(out Vector3 localPos, out Quaternion localRot)
+    {
+        localPos = Vector3.zero;
+        localRot = Quaternion.identity;
+
+        // 1. Через InputDevices (CommonUsages)
+        InputDevice dev = InputDevices.GetDeviceAtXRNode(XRNode.LeftHand);
+        if (dev.isValid && dev.TryGetFeatureValue(CommonUsages.devicePosition, out Vector3 devP))
+        {
+            if (devP.sqrMagnitude > 1e-4f)
+            {
+                localPos = devP;
+                dev.TryGetFeatureValue(CommonUsages.deviceRotation, out localRot);
+                return true;
+            }
+        }
+
+        // 2. Через InputTracking.GetNodeStates
+        var nodeStates = new List<XRNodeState>();
+        InputTracking.GetNodeStates(nodeStates);
+        for (int i = 0; i < nodeStates.Count; i++)
+        {
+            if (nodeStates[i].nodeType == XRNode.LeftHand)
+            {
+                if (nodeStates[i].TryGetPosition(out Vector3 p) && p.sqrMagnitude > 1e-4f)
+                {
+                    localPos = p;
+                    nodeStates[i].TryGetRotation(out localRot);
+                    return true;
+                }
+            }
+        }
+
+        // 3. Через New Input System (XRController)
+        var xrLeft = UnityEngine.InputSystem.XR.XRController.leftHand;
+        if (xrLeft != null && xrLeft.devicePosition != null)
+        {
+            Vector3 p = xrLeft.devicePosition.ReadValue();
+            if (p.sqrMagnitude > 1e-4f)
+            {
+                localPos = p;
+                if (xrLeft.deviceRotation != null) localRot = xrLeft.deviceRotation.ReadValue();
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void UpdatePlacement()
@@ -263,7 +380,14 @@ public class QuickBuildMenu : MonoBehaviour
         Vector3 hp = head.position;
         Vector3 toHead = hp - hand.position;
         toHead.y = 0f;
-        toHead = toHead.sqrMagnitude > 1e-4f ? toHead.normalized : Vector3.zero;
+
+        // Защита: если рука оказалась прямо под камерой по горизонтали
+        if (toHead.sqrMagnitude < 0.01f)
+        {
+            toHead = -head.forward;
+            toHead.y = 0f;
+        }
+        toHead = toHead.sqrMagnitude > 1e-4f ? toHead.normalized : Vector3.forward;
 
         Vector3 pos = hand.position
                     + Vector3.up * (liftUp + (IsOpen ? openExtraLift : 0f))
@@ -447,7 +571,7 @@ public class QuickBuildMenu : MonoBehaviour
         iconImage.raycastTarget = false;
         iconImage.enabled = false;
 
-        emptyText = MakeLabel(slot, "Перетащи сюда\nмодель из меню", 36);
+        emptyText = MakeLabel(slot, "Перетащите \nмодель из меню", 36);
 
         nameText = MakeLabel(MakeRect("Name", panelRect, new Vector2(0f, -190f), new Vector2(520f, 70f)), "", 40);
         nameText.fontStyle = FontStyle.Bold;
