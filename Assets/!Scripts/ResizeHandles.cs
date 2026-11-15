@@ -275,6 +275,10 @@ public class ResizeHandles : MonoBehaviour
 
     private bool PointerOverMenu()
     {
+        Mainmenu mm = Mainmenu.Instance;
+        if (mm != null && mm.IsOpen && mm.IsPointerOverMenu) return true;
+        EditMenu em = EditMenu.Instance;
+        if (em != null && em.IsOpen && em.IsPointerOverMenu) return true;
         return false;
     }
 
@@ -329,8 +333,9 @@ public class ResizeHandles : MonoBehaviour
 
     private float Step()
     {
-
-        return stepFallback > 0.0001f ? stepFallback : 0.2f;
+        EditMenu em = EditMenu.Instance;
+        float s = em != null ? em.sizeStep : stepFallback;
+        return s > 0.0001f ? s : 0.2f;
     }
 
     private void BeginDrag(int index)
@@ -384,7 +389,8 @@ public class ResizeHandles : MonoBehaviour
             Haptic(0.6f, 0.06f);
         }
 
-     
+        EditMenu em = EditMenu.Instance;
+        if (em != null) em.ReportExternalResize(r);
     }
 
     /// <summary>

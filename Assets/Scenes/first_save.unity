@@ -119,60 +119,6 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &37100925
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 37100927}
-  - component: {fileID: 37100926}
-  m_Layer: 0
-  m_Name: GhostPlacing
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &37100926
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 37100925}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e950969bdcb638b4db7a5604a18d37d3, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::GhostPlacing
-  grid: {fileID: 533957830}
-  appMode: {fileID: 860561544}
-  validMaterial: {fileID: 2100000, guid: f5ccd52dc494e054fbe7d7161dcabe25, type: 2}
-  invalidMaterial: {fileID: 7390553463975553142, guid: 7ab6f3b0fd1a6ba41b2a47766c16613f, type: 3}
-  holdDistance: 2
-  keepPlacing: 0
-  fallbackMaxDistance: 20
-  rayMask:
-    serializedVersion: 2
-    m_Bits: 4294967295
---- !u!4 &37100927
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 37100925}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -2.57107, y: 0, z: 21.09977}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &203844586
 GameObject:
   m_ObjectHideFlags: 0
@@ -547,6 +493,220 @@ MonoBehaviour:
     m_VarianceClampScale: 0.9
     m_ContrastAdaptiveSharpening: 0
   m_Version: 2
+--- !u!1 &389916473
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 389916475}
+  - component: {fileID: 389916474}
+  - component: {fileID: 389916476}
+  m_Layer: 0
+  m_Name: Mainmenu
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &389916474
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 389916473}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6ea2596ec3d84cd43b0d8882164b9531, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MainMenu
+  rightRay: {fileID: 0}
+  head: {fileID: 0}
+  distance: 2
+  startHeightOffset: -0.5
+  minHeightOffset: -1.2
+  maxHeightOffset: 0.4
+  followSpeed: 12
+  pixelsToMeters: 0.001
+  maxRayDistance: 15
+  tabs:
+  - "\u041F\u0435\u0440\u0435\u043A\u0440\u044B\u0442\u0438\u044F"
+  - "\u0421\u0442\u0435\u043D\u044B"
+  - "\u041E\u043A\u043D\u0430"
+  - "\u0414\u0432\u0435\u0440\u0438"
+  - "\u0411\u0430\u043B\u043A\u043E\u043D\u044B"
+  - "\u041B\u0435\u0441\u0442\u043D\u0438\u0446\u044B"
+  - "\u041F\u043E\u0436\u0430\u0440\u043D\u044B\u0435 \u043B\u0435\u0441\u0442\u043D\u0438\u0446\u044B"
+  - "\u0414\u0435\u043A\u043E\u0440\u0430\u0446\u0438\u0438"
+  - "\u0410\u0440\u043E\u0447\u043D\u044B\u0435 \u0434\u0435\u043A\u043E\u0440\u0430\u0446\u0438\u0438"
+  panelColor: {r: 0.07, g: 0.09, b: 0.13, a: 0.95}
+  buttonColor: {r: 0.18, g: 0.24, b: 0.34, a: 1}
+  hoverColor: {r: 0.27, g: 0.45, b: 0.65, a: 1}
+  pressedColor: {r: 0.44281775, g: 0.72575784, b: 0.8773585, a: 1}
+  handleColor: {r: 0.4, g: 0.4, b: 0.46, a: 1}
+  tabActiveColor: {r: 0.25, g: 0.38, b: 0.56, a: 1}
+  selectedColor: {r: 0.43921572, g: 0.7254902, b: 0.87843144, a: 1}
+  buildColor: {r: 0.27058825, g: 0.44705886, b: 0.6509804, a: 1}
+  disabledColor: {r: 0.14, g: 0.17, b: 0.22, a: 1}
+  previewBackColor: {r: 0.04, g: 0.05, b: 0.08, a: 1}
+  catEars: 0
+  earColor: {r: 0.07, g: 0.09, b: 0.13, a: 1}
+  earInnerColor: {r: 0.14117648, g: 0.16862746, b: 0.21960786, a: 1}
+  earSpacing: 300
+  earTilt: 5
+--- !u!4 &389916475
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 389916473}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -1.17825, y: 0, z: 2.07223}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &389916476
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 389916473}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4a6f033d93e5c73479ce70cac0a6c89f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EditMenu
+  rightRay: {fileID: 0}
+  head: {fileID: 0}
+  selector: {fileID: 0}
+  placer: {fileID: 0}
+  distance: 2
+  startHeightOffset: -0.3
+  minHeightOffset: -1.2
+  maxHeightOffset: 0.4
+  followSpeed: 12
+  pixelsToMeters: 0.001
+  maxRayDistance: 15
+  sizeStep: 0.2
+  minSize: 0.1
+  materials:
+  - name: "\u0421\u0435\u0440\u044B\u0439 \u0431\u0435\u0442\u043E\u043D"
+    material: {fileID: 2100000, guid: fd588de3f793dce45becac77f3b57966, type: 2}
+  - name: "\u0422\u0451\u043C\u043D\u043E\u0435 \u0434\u0435\u0440\u0435\u0432\u043E"
+    material: {fileID: 2100000, guid: 178d561fd74904c488f82c7cfc8d04cf, type: 2}
+  - name: "\u041A\u0440\u0430\u0441\u043D\u044B\u0439 \u043A\u0438\u0440\u043F\u0438\u0447"
+    material: {fileID: 2100000, guid: 093ad46425c523145937d75488f64d7e, type: 2}
+  colors:
+  - name: "\u0411\u0435\u043B\u044B\u0439"
+    color: {r: 0.95, g: 0.95, b: 0.95, a: 1}
+  - name: "\u0421\u0432\u0435\u0442\u043B\u043E-\u0441\u0435\u0440\u044B\u0439"
+    color: {r: 0.75, g: 0.75, b: 0.77, a: 1}
+  - name: "\u0421\u0435\u0440\u044B\u0439"
+    color: {r: 0.45, g: 0.45, b: 0.48, a: 1}
+  - name: "\u0427\u0451\u0440\u043D\u044B\u0439"
+    color: {r: 0.1, g: 0.1, b: 0.12, a: 1}
+  - name: "\u0411\u0435\u0436\u0435\u0432\u044B\u0439"
+    color: {r: 0.86, g: 0.78, b: 0.62, a: 1}
+  - name: "\u041A\u043E\u0440\u0438\u0447\u043D\u0435\u0432\u044B\u0439"
+    color: {r: 0.45, g: 0.29, b: 0.18, a: 1}
+  - name: "\u041A\u0438\u0440\u043F\u0438\u0447\u043D\u044B\u0439"
+    color: {r: 0.65, g: 0.28, b: 0.22, a: 1}
+  - name: "\u041A\u0440\u0430\u0441\u043D\u044B\u0439"
+    color: {r: 0.85, g: 0.15, b: 0.15, a: 1}
+  - name: "\u041E\u0440\u0430\u043D\u0436\u0435\u0432\u044B\u0439"
+    color: {r: 0.95, g: 0.55, b: 0.12, a: 1}
+  - name: "\u0416\u0451\u043B\u0442\u044B\u0439"
+    color: {r: 0.95, g: 0.85, b: 0.2, a: 1}
+  - name: "\u0417\u0435\u043B\u0451\u043D\u044B\u0439"
+    color: {r: 0.25, g: 0.65, b: 0.3, a: 1}
+  - name: "\u0413\u043E\u043B\u0443\u0431\u043E\u0439"
+    color: {r: 0.45, g: 0.75, b: 0.9, a: 1}
+  - name: "\u0421\u0438\u043D\u0438\u0439"
+    color: {r: 0.18, g: 0.32, b: 0.75, a: 1}
+  - name: "\u0424\u0438\u043E\u043B\u0435\u0442\u043E\u0432\u044B\u0439"
+    color: {r: 0.5, g: 0.28, b: 0.7, a: 1}
+  - name: "\u0420\u043E\u0437\u043E\u0432\u044B\u0439"
+    color: {r: 0.95, g: 0.6, b: 0.72, a: 1}
+  panelColor: {r: 0.07, g: 0.09, b: 0.13, a: 0.95}
+  buttonColor: {r: 0.18, g: 0.24, b: 0.34, a: 1}
+  hoverColor: {r: 0.27, g: 0.45, b: 0.65, a: 1}
+  pressedColor: {r: 0.2, g: 0.6, b: 0.5, a: 1}
+  handleColor: {r: 0.4, g: 0.4, b: 0.46, a: 1}
+  tabActiveColor: {r: 0.25, g: 0.38, b: 0.56, a: 1}
+  selectedColor: {r: 0.3, g: 0.55, b: 0.45, a: 1}
+  actionColor: {r: 0.16, g: 0.5, b: 0.42, a: 1}
+  previewBackColor: {r: 0.04, g: 0.05, b: 0.08, a: 1}
+  modalColor: {r: 0.05, g: 0.07, b: 0.1, a: 0.99}
+  catEars: 0
+  earColor: {r: 0.07058824, g: 0.09019608, b: 0.12941177, a: 1}
+  earInnerColor: {r: 0.14117648, g: 0.16862746, b: 0.21960786, a: 1}
+  earSpacing: 180
+  earTilt: 10
+--- !u!1 &479778075
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 479778077}
+  - component: {fileID: 479778076}
+  m_Layer: 0
+  m_Name: BlockSelector
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &479778076
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 479778075}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a70b420b1f77e0043b99f1fc922065cd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BlockSelector
+  rightRay: {fileID: 0}
+  placer: {fileID: 0}
+  selectMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  maxDistance: 20
+  rotateStep: 30
+  stickPress: 0.6
+  stickRelease: 0.3
+  outlineMaterial: {fileID: 0}
+  outlineColor: {r: 0.44313726, g: 0.7254902, b: 0.8784314, a: 1}
+  outlineWidth: 0.02
+  outlinePadding: 0.01
+--- !u!4 &479778077
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 479778075}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -1.28426, y: 0, z: 0.85498}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &533957824
 GameObject:
   m_ObjectHideFlags: 0
@@ -560,7 +720,7 @@ GameObject:
   - component: {fileID: 533957826}
   - component: {fileID: 533957829}
   - component: {fileID: 533957830}
-  m_Layer: 3
+  m_Layer: 0
   m_Name: Plane
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -667,17 +827,11 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 533957824}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 83710898ff2c4cd43a0a728a8d501e63, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::BuildGrid
-  buildPlane: {fileID: 533957828}
-  gridStep: 0.04
-  gridColor: {r: 1, g: 1, b: 1, a: 0.5}
-  yOffset: 0.01
-  isGridVisible: 1
-  viewRadius: 1
+  m_EditorClassIdentifier: Assembly-CSharp::grid
 --- !u!1 &739932576
 GameObject:
   m_ObjectHideFlags: 0
@@ -790,53 +944,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &860561543
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 860561545}
-  - component: {fileID: 860561544}
-  m_Layer: 0
-  m_Name: AppModeManager
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &860561544
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 860561543}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6c6521b638e0a4d2b86528ec046d96ec, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::AppModeManager
-  gridSystem: {fileID: 533957830}
-  buildMenu: {fileID: 1991611678}
-  currentMode: 0
---- !u!4 &860561545
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 860561543}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0, y: 0, z: -0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1218242240
 GameObject:
   m_ObjectHideFlags: 0
@@ -867,13 +974,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1218242240}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.38268343, y: 0, z: 0, w: 0.92387956}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1867669252}
-  m_LocalEulerAnglesHint: {x: -45, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1218242242
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -881,7 +988,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1218242240}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5e6f252e863471c438b39a4e0ada12e4, type: 3}
   m_Name: 
@@ -890,9 +997,8 @@ MonoBehaviour:
   rayStartWidth: 0.01
   rayEndWidth: 0.005
   rayColor: {r: 0.2, g: 0.8, b: 1, a: 0.8}
-  rayPitchDegrees: 60
+  rayPitchDegrees: -60
   rayYawDegrees: 0
-  maxDistance: 20
 --- !u!114 &1218242243
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -987,7 +1093,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e988983f96fe1dd48800bcdfc82f23e9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.XR.Interaction.Toolkit::UnityEngine.XR.Interaction.Toolkit.Interactors.Visuals.XRInteractorLineVisual
-  m_LineWidth: 0.05
+  m_LineWidth: 0.005
   m_OverrideInteractorLineLength: 1
   m_LineLength: 10
   m_AutoAdjustLineLength: 0
@@ -1197,7 +1303,7 @@ LineRenderer:
       m_RotationOrder: 4
     colorGradient:
       serializedVersion: 2
-      key0: {r: 0.9433962, g: 0.057849795, b: 0.057849795, a: 1}
+      key0: {r: 1, g: 1, b: 1, a: 1}
       key1: {r: 1, g: 1, b: 1, a: 1}
       key2: {r: 0, g: 0, b: 0, a: 0}
       key3: {r: 0, g: 0, b: 0, a: 0}
@@ -1222,7 +1328,7 @@ LineRenderer:
       atime6: 0
       atime7: 0
       m_Mode: 0
-      m_ColorSpace: 0
+      m_ColorSpace: -1
       m_NumColorKeys: 2
       m_NumAlphaKeys: 2
     numCornerVertices: 4
@@ -1369,7 +1475,7 @@ MonoBehaviour:
   m_HapticHoverCancelIntensity: 0
   m_HapticHoverCancelDuration: 0
   m_AllowHoverHapticsWhileSelecting: 1
-  m_LineType: 1
+  m_LineType: 0
   m_BlendVisualLinePoints: 1
   m_MaxRaycastDistance: 30
   m_RayOriginTransform: {fileID: 0}
@@ -1694,7 +1800,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MouseLook
   sensa: 0.1
---- !u!1 &1589343927
+--- !u!1 &1461199903
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1702,99 +1808,48 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1589343929}
-  - component: {fileID: 1589343928}
+  - component: {fileID: 1461199905}
+  - component: {fileID: 1461199904}
   m_Layer: 0
-  m_Name: TestManager
+  m_Name: Gridding
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1589343928
+--- !u!114 &1461199904
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1589343927}
+  m_GameObject: {fileID: 1461199903}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a88311a2e18a41f41a92f763e3c5022f, type: 3}
+  m_Script: {fileID: 11500000, guid: d3b510cb21e7eb14ea3337dd41dec244, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::TestClick
---- !u!4 &1589343929
+  m_EditorClassIdentifier: Scripts_asmdef::BuildGrid
+  buildPlane: {fileID: 533957828}
+  gridStep: 0.04
+  gridColor: {r: 1, g: 1, b: 1, a: 0.5}
+  yOffset: 0.01
+  viewRadius: 1
+  isGridVisible: 1
+--- !u!4 &1461199905
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1589343927}
+  m_GameObject: {fileID: 1461199903}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.30917, y: 0, z: 0.43701}
+  m_LocalPosition: {x: 1.4568, y: -0, z: 1.4946}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1001 &1676496649
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 0}
-    m_Modifications:
-    - target: {fileID: 6598815579406187027, guid: 18ddb545287c546e19cc77dc9fbb2189, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 0.22552
-      objectReference: {fileID: 0}
-    - target: {fileID: 6598815579406187027, guid: 18ddb545287c546e19cc77dc9fbb2189, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 6598815579406187027, guid: 18ddb545287c546e19cc77dc9fbb2189, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0.02648
-      objectReference: {fileID: 0}
-    - target: {fileID: 6598815579406187027, guid: 18ddb545287c546e19cc77dc9fbb2189, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 6598815579406187027, guid: 18ddb545287c546e19cc77dc9fbb2189, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 6598815579406187027, guid: 18ddb545287c546e19cc77dc9fbb2189, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 6598815579406187027, guid: 18ddb545287c546e19cc77dc9fbb2189, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 6598815579406187027, guid: 18ddb545287c546e19cc77dc9fbb2189, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 6598815579406187027, guid: 18ddb545287c546e19cc77dc9fbb2189, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 6598815579406187027, guid: 18ddb545287c546e19cc77dc9fbb2189, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 6598815579406187037, guid: 18ddb545287c546e19cc77dc9fbb2189, type: 3}
-      propertyPath: m_Name
-      value: XR Device Simulator
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 18ddb545287c546e19cc77dc9fbb2189, type: 3}
 --- !u!1 &1699611833
 GameObject:
   m_ObjectHideFlags: 0
@@ -1824,13 +1879,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1699611833}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.38268343, y: 0, z: 0, w: 0.92387956}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1867669252}
-  m_LocalEulerAnglesHint: {x: -45, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1699611835
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1849,7 +1904,6 @@ MonoBehaviour:
   rayColor: {r: 0.2, g: 0.8, b: 1, a: 0.8}
   rayPitchDegrees: 60
   rayYawDegrees: 0
-  maxDistance: 20
 --- !u!210 &1699611836
 SortingGroup:
   m_ObjectHideFlags: 0
@@ -2085,7 +2139,7 @@ LineRenderer:
       m_RotationOrder: 4
     colorGradient:
       serializedVersion: 2
-      key0: {r: 0.9433962, g: 0.06674972, b: 0.06674972, a: 1}
+      key0: {r: 1, g: 1, b: 1, a: 1}
       key1: {r: 1, g: 1, b: 1, a: 1}
       key2: {r: 0, g: 0, b: 0, a: 0}
       key3: {r: 0, g: 0, b: 0, a: 0}
@@ -2110,7 +2164,7 @@ LineRenderer:
       atime6: 0
       atime7: 0
       m_Mode: 0
-      m_ColorSpace: 0
+      m_ColorSpace: -1
       m_NumColorKeys: 2
       m_NumAlphaKeys: 2
     numCornerVertices: 4
@@ -2324,7 +2378,7 @@ MonoBehaviour:
       m_Interactions: 
       m_SingletonActionBindings: []
       m_Flags: 0
-    m_InputActionReferencePerformed: {fileID: 3279264004350380116, guid: c348712bda248c246b8c49b3db54643f, type: 3}
+    m_InputActionReferencePerformed: {fileID: 0}
     m_InputActionReferenceValue: {fileID: 0}
     m_ObjectReferenceObject: {fileID: 0}
     m_ManualPerformed: 0
@@ -2448,6 +2502,458 @@ MonoBehaviour:
     m_InputActionReference: {fileID: 0}
     m_ObjectReferenceObject: {fileID: 0}
     m_ManualValue: 0
+--- !u!1 &1742350547
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1742350548}
+  - component: {fileID: 1742350549}
+  m_Layer: 0
+  m_Name: BuildPlacer
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1742350548
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1742350547}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -1.17825, y: 0, z: 2.07223}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1742350549
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1742350547}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e36d5adb5d9cb63419df8b1d41123046, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BuildPlacer
+  globalLockedNames:
+  - glass
+  - "\u0441\u0442\u0435\u043A\u043B\u043E"
+  models:
+  - displayName: "\u0421\u0442\u0435\u043D\u0430"
+    prefab: {fileID: 6138805453376267840, guid: 0c478301b1213974ab3af9e4574c1f8d, type: 3}
+    category: "\u0421\u0442\u0435\u043D\u044B"
+    icon: {fileID: 0}
+    preview: {fileID: 0}
+    description: "\u041E\u0431\u044A\u0451\u043C\u043D\u044B\u0439 \u0431\u043B\u043E\u043A
+      \u043A\u043E\u043C\u043D\u0430\u0442\u044B, \u043A\u043E\u0442\u043E\u0440\u044B\u0439
+      \u043C\u043E\u0436\u043D\u043E \u0440\u0430\u0441\u0442\u044F\u0433\u0438\u0432\u0430\u0442\u044C
+      \u0432\u043E \u0432\u0441\u0435\u0445 \u043D\u0430\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0438\u044F\u0445.\n\u0421\u0442\u0430\u0432\u0438\u0442\u0441\u044F
+      \u0442\u043E\u043B\u044C\u043A\u043E \u043D\u0430 \u0444\u0443\u043D\u0434\u0430\u043C\u0435\u043D\u0442."
+    similarGroup: "\u0421\u0442\u0435\u043D\u044B"
+    defaultAnchor: 0
+    stretchLimit: 0.5
+    tileX: 1
+    tileY: 1
+    tileZ: 1
+    lockedMaterials: []
+    lockedMaterialNames: []
+  - displayName: "\u041A\u0432\u0430\u0434\u0440\u0430\u0442\u043D\u043E\u0435 \u043E\u043A\u043D\u043E"
+    prefab: {fileID: 4045213323917533495, guid: f32c7f136dc940d4596a34eb8791181e, type: 3}
+    category: "\u041E\u043A\u043D\u0430"
+    icon: {fileID: 0}
+    preview: {fileID: 0}
+    description: "\u041A\u0432\u0430\u0434\u0440\u0430\u0442\u043D\u043E\u0435 \u0441\u0440\u0435\u0434\u0441\u0442\u0432\u043E
+      \u043F\u043E\u0434\u0433\u043B\u044F\u0434\u044B\u0432\u0430\u043D\u0438\u044F
+      \u0437\u0430 \u0441\u043E\u0441\u0435\u0434\u044F\u043C\u0438 \u0441 \u043F\u0435\u0440\u0435\u043A\u0440\u0435\u0441\u0442\u044C\u0435\u043C
+      \u0432 \u0446\u0435\u043D\u0442\u0440\u0435.\n\u0421\u0442\u0430\u0432\u0438\u0442\u0441\u044F
+      \u0442\u043E\u043B\u044C\u043A\u043E \u043D\u0430 \u0441\u0442\u0435\u043D\u0443."
+    similarGroup: "\u041E\u043A\u043D\u0430"
+    defaultAnchor: 0
+    stretchLimit: 0.5
+    tileX: 1
+    tileY: 0
+    tileZ: 1
+    lockedMaterials: []
+    lockedMaterialNames: []
+  - displayName: "\u041A\u0440\u0443\u0433\u043B\u043E\u0435 \u043E\u043A\u043D\u043E"
+    prefab: {fileID: 9120041561990258370, guid: ecc0c07bf5cafcf4fa0cc8e06294d9b7, type: 3}
+    category: "\u041E\u043A\u043D\u0430"
+    icon: {fileID: 0}
+    preview: {fileID: 0}
+    description: "\u041A\u0440\u0443\u0433\u043B\u043E\u0435 \u0441\u0440\u0435\u0434\u0441\u0442\u0432\u043E
+      \u043F\u043E\u0434\u0433\u043B\u044F\u0434\u044B\u0432\u0430\u043D\u0438\u044F
+      \u0437\u0430 \u0441\u043E\u0441\u0435\u0434\u044F\u043C\u0438 \u0441 \u043F\u0435\u0440\u0435\u043A\u0440\u0435\u0441\u0442\u044C\u0435\u043C
+      \u0432 \u0446\u0435\u043D\u0442\u0440\u0435.\n\u0421\u0442\u0430\u0432\u0438\u0442\u0441\u044F
+      \u0442\u043E\u043B\u044C\u043A\u043E \u043D\u0430 \u0441\u0442\u0435\u043D\u0443."
+    similarGroup: "\u041E\u043A\u043D\u0430"
+    defaultAnchor: 0
+    stretchLimit: 0.5
+    tileX: 1
+    tileY: 0
+    tileZ: 1
+    lockedMaterials: []
+    lockedMaterialNames: []
+  - displayName: "\u041F\u0440\u044F\u043C\u043E\u0443\u0433\u043E\u043B\u044C\u043D\u043E\u0435
+      \u043E\u043A\u043D\u043E"
+    prefab: {fileID: 5064717053095236879, guid: e27c12bfa122c6a4aa9fd17ce9ba0838, type: 3}
+    category: "\u041E\u043A\u043D\u0430"
+    icon: {fileID: 0}
+    preview: {fileID: 0}
+    description: "\u041F\u0440\u044F\u043C\u043E\u0443\u0433\u043E\u043B\u044C\u043D\u043E\u0435
+      \u0441\u0440\u0435\u0434\u0441\u0442\u0432\u043E \u043F\u043E\u0434\u0433\u043B\u044F\u0434\u044B\u0432\u0430\u043D\u0438\u044F
+      \u0437\u0430 \u0441\u043E\u0441\u0435\u0434\u044F\u043C\u0438 \u0431\u0435\u0437
+      \u043F\u0435\u0440\u0435\u043A\u0440\u0435\u0441\u0442\u044C\u044F.\n\u0421\u0442\u0430\u0432\u0438\u0442\u0441\u044F
+      \u0442\u043E\u043B\u044C\u043A\u043E \u043D\u0430 \u0441\u0442\u0435\u043D\u0443."
+    similarGroup: "\u041E\u043A\u043D\u0430"
+    defaultAnchor: 0
+    stretchLimit: 0.5
+    tileX: 1
+    tileY: 0
+    tileZ: 1
+    lockedMaterials: []
+    lockedMaterialNames: []
+  - displayName: "\u041F\u0440\u044F\u043C\u043E\u0443\u0433\u043E\u043B\u044C\u043D\u043E
+      \u043E\u043A\u043D\u043E \u0441 \u043F\u0435\u0440\u0435\u043A\u0440\u0435\u0441\u0442\u044C\u0435\u043C"
+    prefab: {fileID: 6870948417742226627, guid: 41c939bd394a1544db42190c5df29c3a, type: 3}
+    category: "\u041E\u043A\u043D\u0430"
+    icon: {fileID: 0}
+    preview: {fileID: 0}
+    description: "\u041F\u0440\u044F\u043C\u043E\u0443\u0433\u043E\u043B\u044C\u043D\u043E\u0435
+      \u0441\u0440\u0435\u0434\u0441\u0442\u0432\u043E \u043F\u043E\u0434\u0433\u043B\u044F\u0434\u044B\u0432\u0430\u043D\u0438\u044F
+      \u0437\u0430 \u0441\u043E\u0441\u0435\u0434\u044F\u043C\u0438 \u0441 \u043F\u0435\u0440\u0435\u043A\u0440\u0435\u0441\u0442\u044C\u0435\u043C.\n\u0421\u0442\u0430\u0432\u0438\u0442\u0441\u044F
+      \u0442\u043E\u043B\u044C\u043A\u043E \u043D\u0430 \u0441\u0442\u0435\u043D\u0443."
+    similarGroup: "\u041E\u043A\u043D\u0430"
+    defaultAnchor: 0
+    stretchLimit: 0.5
+    tileX: 1
+    tileY: 0
+    tileZ: 1
+    lockedMaterials: []
+    lockedMaterialNames: []
+  - displayName: "\u0410\u0440\u0445\u0438\u0432\u043E\u043B\u044C\u0442"
+    prefab: {fileID: 8575519671905776340, guid: bcdc16d86349c4846bd4215ae8248c15, type: 3}
+    category: "\u0410\u0440\u043E\u0447\u043D\u044B\u0435 \u0434\u0435\u043A\u043E\u0440\u0430\u0446\u0438\u0438"
+    icon: {fileID: 0}
+    preview: {fileID: 0}
+    description: "\u041D\u0430\u0440\u0443\u0436\u043D\u043E\u0435 \u043E\u0431\u0440\u0430\u043C\u043B\u0435\u043D\u0438\u0435
+      \u0430\u0440\u043E\u0447\u043D\u043E\u0433\u043E \u043F\u0440\u043E\u0451\u043C\u0430.\n\u0421\u0442\u0430\u0432\u0438\u0442\u0441\u044F
+      \u0442\u043E\u043B\u044C\u043A\u043E \u043D\u0430 \u0441\u0442\u0435\u043D\u0443."
+    similarGroup: "\u0410\u0440\u043E\u0447\u043D\u044B\u0435 \u0434\u0435\u043A\u043E\u0440\u0430\u0446\u0438\u0438"
+    defaultAnchor: 0
+    stretchLimit: 0.5
+    tileX: 1
+    tileY: 0
+    tileZ: 1
+    lockedMaterials: []
+    lockedMaterialNames: []
+  - displayName: "\u0417\u0430\u043A\u0440\u044B\u0442\u044B\u0439 \u0431\u0430\u043B\u043A\u043E\u043D"
+    prefab: {fileID: 2424483955451448877, guid: ece10e522280079418a0d5e211dfed8c, type: 3}
+    category: "\u0411\u0430\u043B\u043A\u043E\u043D\u044B"
+    icon: {fileID: 0}
+    preview: {fileID: 0}
+    description: "\u041E\u0441\u0442\u0435\u043A\u043B\u0451\u043D\u043D\u0430\u044F
+      \u0432\u044B\u0441\u0442\u0443\u043F\u0430\u044E\u0449\u0430\u044F \u0438\u0437
+      \u0444\u0430\u0441\u0430\u0434\u0430 \u0437\u0434\u0430\u043D\u0438\u044F \u043F\u043B\u043E\u0449\u0430\u0434\u043A\u0430\n\u0421\u0442\u0430\u0432\u0438\u0442\u0441\u044F
+      \u0442\u043E\u043B\u044C\u043A\u043E \u043D\u0430 \u0441\u0442\u0435\u043D\u0443."
+    similarGroup: "\u0411\u0430\u043B\u043A\u043E\u043D\u044B"
+    defaultAnchor: 0
+    stretchLimit: 0.5
+    tileX: 1
+    tileY: 0
+    tileZ: 1
+    lockedMaterials: []
+    lockedMaterialNames: []
+  - displayName: "\u041E\u0442\u043A\u0440\u044B\u0442\u044B\u0439 \u0431\u0430\u043B\u043A\u043E\u043D"
+    prefab: {fileID: 4576236636188173185, guid: 885022ca5ed70fb45b575161fe30c8a5, type: 3}
+    category: "\u0411\u0430\u043B\u043A\u043E\u043D\u044B"
+    icon: {fileID: 0}
+    preview: {fileID: 0}
+    description: "\u041E\u0442\u043A\u0440\u044B\u0442\u0430\u044F \u0432\u044B\u0441\u0442\u0443\u043F\u0430\u044E\u0449\u0430\u044F
+      \u0438\u0437 \u0444\u0430\u0441\u0430\u0434\u0430 \u0437\u0434\u0430\u043D\u0438\u044F
+      \u043F\u043B\u043E\u0449\u0430\u0434\u043A\u0430 \u0441 \u043E\u0433\u0440\u0430\u0436\u0434\u0435\u043D\u0438\u0435\u043C.\n\u0421\u0442\u0430\u0432\u0438\u0442\u0441\u044F
+      \u0442\u043E\u043B\u044C\u043A\u043E \u043D\u0430 \u0441\u0442\u0435\u043D\u0443."
+    similarGroup: "\u0411\u0430\u043B\u043A\u043E\u043D\u044B"
+    defaultAnchor: 0
+    stretchLimit: 0.5
+    tileX: 1
+    tileY: 0
+    tileZ: 1
+    lockedMaterials: []
+    lockedMaterialNames: []
+  - displayName: "\u0422\u0435\u0440\u0440\u0430\u0441\u0430"
+    prefab: {fileID: 9142605889061026570, guid: 1c75e53a236dcfb4f99b28da9379147c, type: 3}
+    category: "\u0411\u0430\u043B\u043A\u043E\u043D\u044B"
+    icon: {fileID: 0}
+    preview: {fileID: 0}
+    description: "\u041E\u0442\u043A\u0440\u044B\u0442\u0430\u044F \u043F\u043B\u043E\u0449\u0430\u0434\u043A\u0430,
+      \u043F\u0440\u0438\u0441\u0442\u0440\u043E\u0435\u043D\u043D\u0430\u044F \u043A
+      \u0437\u0434\u0430\u043D\u0438\u044E, \u0441 \u043E\u0433\u0440\u0430\u0436\u0434\u0435\u043D\u0438\u0435\u043C.\n\u0421\u0442\u0430\u0432\u0438\u0442\u0441\u044F
+      \u0442\u043E\u043B\u044C\u043A\u043E \u043D\u0430 \u0441\u0442\u0435\u043D\u0443."
+    similarGroup: "\u0411\u0430\u043B\u043A\u043E\u043D\u044B"
+    defaultAnchor: 0
+    stretchLimit: 0.5
+    tileX: 1
+    tileY: 0
+    tileZ: 1
+    lockedMaterials: []
+    lockedMaterialNames: []
+  - displayName: "\u041E\u0434\u043D\u043E\u0441\u0442\u0432\u043E\u0440\u0447\u0430\u0442\u0430\u044F
+      \u0434\u0432\u0435\u0440\u044C"
+    prefab: {fileID: 2630511264371179267, guid: 4e3042c68ba2f58438a65ca645d5f7ef, type: 3}
+    category: "\u0414\u0432\u0435\u0440\u0438"
+    icon: {fileID: 0}
+    preview: {fileID: 0}
+    description: "\u041A\u043E\u043D\u0441\u0442\u0440\u0443\u043A\u0446\u0438\u044F,
+      \u043A\u043E\u0442\u043E\u0440\u0430\u044F \u0437\u0430\u043A\u0440\u044B\u0432\u0430\u0435\u0442
+      \u043F\u0440\u043E\u0451\u043C \u0432 \u0441\u0442\u0435\u043D\u0435.\n\u0421\u0442\u0430\u0432\u0438\u0442\u0441\u044F
+      \u0442\u043E\u043B\u044C\u043A\u043E \u043D\u0430 \u0441\u0442\u0435\u043D\u0443."
+    similarGroup: "\u0414\u0432\u0435\u0440\u0438"
+    defaultAnchor: 0
+    stretchLimit: 0.5
+    tileX: 1
+    tileY: 0
+    tileZ: 1
+    lockedMaterials: []
+    lockedMaterialNames: []
+  - displayName: "\u0414\u0432\u0443\u0441\u0442\u0432\u043E\u0440\u0447\u0430\u0442\u0430\u044F
+      \u0434\u0432\u0435\u0440\u044C"
+    prefab: {fileID: 1804163901870026821, guid: 7dd7e5437f73adf46a256f5c9cacd6ce, type: 3}
+    category: "\u0414\u0432\u0435\u0440\u0438"
+    icon: {fileID: 0}
+    preview: {fileID: 0}
+    description: "\u041A\u043E\u043D\u0441\u0442\u0440\u0443\u043A\u0446\u0438\u044F,
+      \u043A\u043E\u0442\u043E\u0440\u0430\u044F \u0437\u0430\u043A\u0440\u044B\u0432\u0430\u0435\u0442
+      \u043F\u0440\u043E\u0451\u043C \u0432 \u0441\u0442\u0435\u043D\u0435.\n\u0421\u0442\u0430\u0432\u0438\u0442\u0441\u044F
+      \u0442\u043E\u043B\u044C\u043A\u043E \u043D\u0430 \u0441\u0442\u0435\u043D\u0443."
+    similarGroup: "\u0414\u0432\u0435\u0440\u0438"
+    defaultAnchor: 0
+    stretchLimit: 0.5
+    tileX: 1
+    tileY: 0
+    tileZ: 1
+    lockedMaterials: []
+    lockedMaterialNames: []
+  - displayName: "\u042D\u0440\u043A\u0435\u0440"
+    prefab: {fileID: 3004624732053774581, guid: 26ebafe62f74bd24c862446beb9bd9fa, type: 3}
+    category: "\u0411\u0430\u043B\u043A\u043E\u043D\u044B"
+    icon: {fileID: 0}
+    preview: {fileID: 0}
+    description: "\u041E\u0441\u0442\u0435\u043A\u043B\u0451\u043D\u043D\u044B\u0439
+      \u0432\u044B\u0441\u0442\u0443\u043F \u0438\u0437 \u043F\u043B\u043E\u0441\u043A\u043E\u0441\u0442\u0438
+      \u0444\u0430\u0441\u0430\u0434\u043D\u043E\u0439 \u0441\u0442\u0435\u043D\u044B
+      \u0437\u0434\u0430\u043D\u0438\u044F.\n\u0421\u0442\u0430\u0432\u0438\u0442\u0441\u044F
+      \u0442\u043E\u043B\u044C\u043A\u043E \u043D\u0430 \u0441\u0442\u0435\u043D\u0443."
+    similarGroup: "\u0411\u0430\u043B\u043A\u043E\u043D\u044B"
+    defaultAnchor: 0
+    stretchLimit: 0.5
+    tileX: 1
+    tileY: 0
+    tileZ: 1
+    lockedMaterials: []
+    lockedMaterialNames: []
+  - displayName: "\u041F\u043E\u0436\u0430\u0440\u043D\u0430\u044F \u043B\u0435\u0441\u0442\u043D\u0438\u0446\u0430
+      \u0431\u0435\u0437 \u043E\u0433\u0440\u0430\u0436\u0434\u0435\u043D\u0438\u044F"
+    prefab: {fileID: 2443412760346222923, guid: 6ec6c3e69a8e253438c7cf72afdea950, type: 3}
+    category: "\u041F\u043E\u0436\u0430\u0440\u043D\u044B\u0435 \u043B\u0435\u0441\u0442\u043D\u0438\u0446\u044B"
+    icon: {fileID: 0}
+    preview: {fileID: 0}
+    description: "\u041A\u043E\u043D\u0441\u0442\u0440\u0443\u043A\u0446\u0438\u044F
+      \u0434\u043B\u044F \u0431\u044B\u0441\u0442\u0440\u043E\u0433\u043E \u043F\u043E\u0434\u044A\u0451\u043C\u0430
+      \u0441\u043D\u0430\u0440\u043D\u0443\u0436\u0438 \u0437\u0434\u0430\u043D\u0438\u044F
+      \u043D\u0430 \u0432\u044B\u0441\u043E\u0442\u043D\u044B\u0435 \u044D\u0442\u0430\u0436\u0438
+      \u0438\u043B\u0438 \u043A\u0440\u044B\u0448\u0443.\n\u0421\u0442\u0430\u0432\u0438\u0442\u0441\u044F
+      \u0442\u043E\u043B\u044C\u043A\u043E \u043D\u0430 \u0441\u0442\u0435\u043D\u0443."
+    similarGroup: "\u041F\u043E\u0436\u0430\u0440\u043D\u044B\u0435 \u043B\u0435\u0441\u0442\u043D\u0438\u0446\u044B"
+    defaultAnchor: 0
+    stretchLimit: 0.5
+    tileX: 1
+    tileY: 0
+    tileZ: 1
+    lockedMaterials: []
+    lockedMaterialNames: []
+  - displayName: "\u041F\u043E\u0436\u0430\u0440\u043D\u0430\u044F \u043B\u0435\u0441\u0442\u043D\u0438\u0446\u0430
+      \u0441 \u043E\u0433\u0440\u0430\u0436\u0434\u0435\u043D\u0438\u0435\u043C"
+    prefab: {fileID: 4599044384495541474, guid: 9925eba59fac6ff41b95e65eb570032a, type: 3}
+    category: "\u041F\u043E\u0436\u0430\u0440\u043D\u044B\u0435 \u043B\u0435\u0441\u0442\u043D\u0438\u0446\u044B"
+    icon: {fileID: 0}
+    preview: {fileID: 0}
+    description: "\u041A\u043E\u043D\u0441\u0442\u0440\u0443\u043A\u0446\u0438\u044F
+      \u0434\u043B\u044F \u0431\u044B\u0441\u0442\u0440\u043E\u0433\u043E \u043F\u043E\u0434\u044A\u0451\u043C\u0430
+      \u0441\u043D\u0430\u0440\u043D\u0443\u0436\u0438 \u0437\u0434\u0430\u043D\u0438\u044F
+      \u043D\u0430 \u0432\u044B\u0441\u043E\u0442\u043D\u044B\u0435 \u044D\u0442\u0430\u0436\u0438
+      \u0438\u043B\u0438 \u043A\u0440\u044B\u0448\u0443.\n\u0421\u0442\u0430\u0432\u0438\u0442\u0441\u044F
+      \u0442\u043E\u043B\u044C\u043A\u043E \u043D\u0430 \u0441\u0442\u0435\u043D\u0443."
+    similarGroup: "\u041F\u043E\u0436\u0430\u0440\u043D\u044B\u0435 \u043B\u0435\u0441\u0442\u043D\u0438\u0446\u044B"
+    defaultAnchor: 0
+    stretchLimit: 0.5
+    tileX: 1
+    tileY: 0
+    tileZ: 1
+    lockedMaterials: []
+    lockedMaterialNames: []
+  - displayName: "\u0424\u043E\u043D\u0430\u0440\u044C"
+    prefab: {fileID: 1775566417846779161, guid: 7f90ea328a60be1478fbd373b753a57f, type: 3}
+    category: "\u0414\u0435\u043A\u043E\u0440\u0430\u0446\u0438\u0438"
+    icon: {fileID: 0}
+    preview: {fileID: 0}
+    description: "\u041F\u043E\u0434\u0432\u0435\u0441\u043D\u043E\u0439 \u043E\u0441\u0432\u0435\u0442\u0438\u0442\u0435\u043B\u044C\u043D\u044B\u0439
+      \u043F\u0440\u0438\u0431\u043E\u0440.\n\u0421\u0442\u0430\u0432\u0438\u0442\u0441\u044F
+      \u0442\u043E\u043B\u044C\u043A\u043E \u043D\u0430 \u0441\u0442\u0435\u043D\u0443."
+    similarGroup: "\u0424\u043E\u043D\u0430\u0440\u0438"
+    defaultAnchor: 0
+    stretchLimit: 0.5
+    tileX: 1
+    tileY: 0
+    tileZ: 1
+    lockedMaterials: []
+    lockedMaterialNames: []
+  - displayName: "\u0424\u0443\u043D\u0434\u0430\u043C\u0435\u043D\u0442"
+    prefab: {fileID: 4178433357448547340, guid: a001af4f57883f342b582ef45b36554f, type: 3}
+    category: "\u041F\u0435\u0440\u0435\u043A\u0440\u044B\u0442\u0438\u044F"
+    icon: {fileID: 0}
+    preview: {fileID: 0}
+    description: "\u041F\u043E\u0434\u0437\u0435\u043C\u043D\u0430\u044F \u0447\u0430\u0441\u0442\u044C
+      \u0437\u0434\u0430\u043D\u0438\u044F, \u043A\u043E\u0442\u043E\u0440\u0430\u044F
+      \u043F\u0440\u0438\u043D\u0438\u043C\u0430\u0435\u0442 \u043D\u0430 \u0441\u0435\u0431\u044F
+      \u0432\u0441\u0435 \u043D\u0430\u0433\u0440\u0443\u0437\u043A\u0438.\n\u0421\u0442\u0430\u0432\u0438\u0442\u0441\u044F
+      \u0442\u043E\u043B\u044C\u043A\u043E \u043D\u0430 \u0437\u0435\u043C\u043B\u044E."
+    similarGroup: "\u0424\u0443\u043D\u0434\u0430\u043C\u0435\u043D\u0442"
+    defaultAnchor: 0
+    stretchLimit: 0.5
+    tileX: 1
+    tileY: 0
+    tileZ: 1
+    lockedMaterials: []
+    lockedMaterialNames: []
+  - displayName: "\u041F\u0435\u0440\u0435\u043A\u0440\u044B\u0442\u0438\u0435"
+    prefab: {fileID: 3100362250842680375, guid: a6bb7b1672764bd4aa00b3c260b90cd5, type: 3}
+    category: "\u041F\u0435\u0440\u0435\u043A\u0440\u044B\u0442\u0438\u044F"
+    icon: {fileID: 0}
+    preview: {fileID: 0}
+    description: "\u0413\u043E\u0440\u0438\u0437\u043E\u043D\u0442\u0430\u043B\u044C\u043D\u0430\u044F
+      \u043A\u043E\u043D\u0441\u0442\u0440\u0443\u043A\u0446\u0438\u044F \u0432\u043D\u0443\u0442\u0440\u0438
+      \u0437\u0434\u0430\u043D\u0438\u044F, \u043A\u043E\u0442\u043E\u0440\u0430\u044F
+      \u0440\u0430\u0437\u0434\u0435\u043B\u044F\u0435\u0442 \u0435\u0433\u043E \u043F\u043E
+      \u0432\u044B\u0441\u043E\u0442\u0435 \u043D\u0430 \u044D\u0442\u0430\u0436\u0438.\n\u0421\u0442\u0430\u0432\u0438\u0442\u0441\u044F
+      \u0442\u043E\u043B\u044C\u043A\u043E \u043D\u0430 \u0441\u0442\u0435\u043D\u0443."
+    similarGroup: "\u041F\u0435\u0440\u0435\u043A\u0440\u044B\u0442\u0438\u044F"
+    defaultAnchor: 0
+    stretchLimit: 0.5
+    tileX: 1
+    tileY: 0
+    tileZ: 1
+    lockedMaterials: []
+    lockedMaterialNames: []
+  - displayName: "\u041A\u0430\u0440\u043D\u0438\u0437"
+    prefab: {fileID: 8696521036553190536, guid: c61ab425e33e140af9d95b16d8f63e7a, type: 3}
+    category: "\u0410\u0440\u043E\u0447\u043D\u044B\u0435 \u0434\u0435\u043A\u043E\u0440\u0430\u0446\u0438\u0438"
+    icon: {fileID: 0}
+    preview: {fileID: 0}
+    description: "\u0413\u043E\u0440\u0438\u0437\u043E\u043D\u0442\u0430\u043B\u044C\u043D\u044B\u0439
+      \u0432\u044B\u0441\u0442\u0443\u043F \u043D\u0430\u0434 \u043E\u043A\u043E\u043D\u043D\u044B\u043C
+      \u043F\u0440\u043E\u0451\u043C\u043E\u043C \u0438\u043B\u0438 \u043F\u043E\u0434\u043E\u043A\u043E\u043D\u043D\u043E\u0439
+      \u0447\u0430\u0441\u0442\u044C\u044E \u0441\u0442\u0435\u043D\u044B.\n\u0421\u0442\u0430\u0432\u0438\u0442\u0441\u044F
+      \u0442\u043E\u043B\u044C\u043A\u043E \u043D\u0430 \u0441\u0442\u0435\u043D\u0443."
+    similarGroup: "\u0410\u0440\u043E\u0447\u043D\u044B\u0435 \u0434\u0435\u043A\u043E\u0440\u0430\u0446\u0438\u0438"
+    defaultAnchor: 0
+    stretchLimit: 0.5
+    tileX: 1
+    tileY: 0
+    tileZ: 1
+    lockedMaterials: []
+    lockedMaterialNames: []
+  - displayName: "\u041F\u043E\u0447\u0442\u043E\u0432\u044B\u0439 \u044F\u0449\u0438\u043A"
+    prefab: {fileID: 1081114409416083350, guid: 24c54004473439647a2ef108db896765, type: 3}
+    category: "\u0414\u0435\u043A\u043E\u0440\u0430\u0446\u0438\u0438"
+    icon: {fileID: 0}
+    preview: {fileID: 0}
+    description: "\u042F\u0449\u0438\u043A \u0434\u043B\u044F \u043F\u0438\u0441\u0435\u043C.\n\u0421\u0442\u0430\u0432\u0438\u0442\u0441\u044F
+      \u0442\u043E\u043B\u044C\u043A\u043E \u043D\u0430 \u0441\u0442\u0435\u043D\u0443."
+    similarGroup: "\u043F\u043E\u0447\u0442\u0430"
+    defaultAnchor: 0
+    stretchLimit: 0.5
+    tileX: 1
+    tileY: 0
+    tileZ: 1
+    lockedMaterials: []
+    lockedMaterialNames: []
+  - displayName: "\u0420\u0443\u0441\u0442\u043E\u0432\u043A\u0430"
+    prefab: {fileID: 5777397895762743810, guid: d3f31c255dac4954f809c3badaf29db0, type: 3}
+    category: "\u0414\u0435\u043A\u043E\u0440\u0430\u0446\u0438\u0438"
+    icon: {fileID: 0}
+    preview: {fileID: 0}
+    description: "\u0410\u0440\u0445\u0438\u0442\u0435\u043A\u0442\u0443\u0440\u043D\u0430\u044F
+      \u043E\u0442\u0434\u0435\u043B\u043A\u0430, \u043A\u043E\u0442\u043E\u0440\u0430\u044F
+      \u0438\u043C\u0438\u0442\u0438\u0440\u0443\u0435\u0442 \u043A\u043B\u0430\u0434\u043A\u0443
+      \u0438\u0437 \u043A\u0440\u0443\u043F\u043D\u044B\u0445 \u043A\u0430\u043C\u043D\u0435\u0439.\n\u0421\u0442\u0430\u0432\u0438\u0442\u0441\u044F
+      \u0442\u043E\u043B\u044C\u043A\u043E \u043D\u0430 \u0441\u0442\u0435\u043D\u0443."
+    similarGroup: "\u0440\u0443\u0441\u0442\u043E\u0432\u043A\u0430"
+    defaultAnchor: 0
+    stretchLimit: 0.5
+    tileX: 1
+    tileY: 0
+    tileZ: 1
+    lockedMaterials: []
+    lockedMaterialNames: []
+  - displayName: "\u0421\u0430\u043D\u0434\u0440\u0438\u043A"
+    prefab: {fileID: 141241882973141833, guid: 4963ca301602b624bb80f0e4342afb05, type: 3}
+    category: "\u0410\u0440\u043E\u0447\u043D\u044B\u0435 \u0434\u0435\u043A\u043E\u0440\u0430\u0446\u0438\u0438"
+    icon: {fileID: 0}
+    preview: {fileID: 0}
+    description: "\u041D\u0435\u0431\u043E\u043B\u044C\u0448\u043E\u0439 \u0434\u0435\u043A\u043E\u0440\u0430\u0442\u0438\u0432\u043D\u044B\u0439
+      \u043A\u0430\u0440\u043D\u0438\u0437  \u043D\u0430\u0434 \u0430\u0440\u043E\u0447\u043D\u044B\u043C
+      \u043F\u0440\u043E\u0451\u043C\u043E\u043C \u043D\u0430 \u0444\u0430\u0441\u0430\u0434\u0435
+      \u0437\u0434\u0430\u043D\u0438\u044F.\n\u0421\u0442\u0430\u0432\u0438\u0442\u0441\u044F
+      \u0442\u043E\u043B\u044C\u043A\u043E \u043D\u0430 \u0441\u0442\u0435\u043D\u0443."
+    similarGroup: "\u0410\u0440\u043E\u0447\u043D\u044B\u0435 \u0434\u0435\u043A\u043E\u0440\u0430\u0446\u0438\u0438"
+    defaultAnchor: 0
+    stretchLimit: 0.5
+    tileX: 1
+    tileY: 0
+    tileZ: 1
+    lockedMaterials: []
+    lockedMaterialNames: []
+  - displayName: "\u0417\u0430\u0431\u043E\u0440"
+    prefab: {fileID: 3379678305770562449, guid: 3691b3db1e1d94bd5a7b5e9d6058bb10, type: 3}
+    category: "\u0414\u0435\u043A\u043E\u0440\u0430\u0446\u0438\u0438"
+    icon: {fileID: 0}
+    preview: {fileID: 0}
+    description: "\u041E\u0433\u0440\u0430\u0436\u0434\u0435\u043D\u0438\u0435 \u0434\u043B\u044F
+      \u043A\u0440\u044B\u0448 \u0438\u043B\u0438 \u043F\u043B\u043E\u0449\u0430\u0434\u043E\u043A.\n\u0421\u0442\u0430\u0432\u0438\u0442\u0441\u044F
+      \u0442\u043E\u043B\u044C\u043A\u043E \u043D\u0430 \u043F\u0435\u0440\u0435\u043A\u0440\u044B\u0442\u0438\u0435."
+    similarGroup: "\u0437\u0430\u0431\u043E\u0440"
+    defaultAnchor: 0
+    stretchLimit: 0.5
+    tileX: 1
+    tileY: 0
+    tileZ: 1
+    lockedMaterials: []
+    lockedMaterialNames: []
+  rightRay: {fileID: 0}
+  ghostMaterial: {fileID: 0}
+  placementMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  maxDistance: 20
+  allowPlaceInAir: 0
+  blockOnAnyCollider: 1
+  overlapShrink: 0.98
+  snapToGrid: 1
+  gridSize: 0.4
+  gridFocusRadius: 1
+  validColor: {r: 0.3, g: 1, b: 0.4, a: 0.5}
+  invalidColor: {r: 1, g: 0.2, b: 0.2, a: 0.5}
 --- !u!1 &1867669251
 GameObject:
   m_ObjectHideFlags: 0
@@ -2481,54 +2987,6 @@ Transform:
   - {fileID: 1699611834}
   - {fileID: 1218242241}
   m_Father: {fileID: 1299562714}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1991611678
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1991611680}
-  - component: {fileID: 1991611679}
-  m_Layer: 0
-  m_Name: UI launcher
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1991611679
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1991611678}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 83bec0208fb0532449d03d12a601bb7f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::MenuLauncher
-  canvasPrefab: {fileID: 8331158044246658057, guid: bf244668325777d4dbf4b709e792e62a, type: 3}
-  spawnDistance: 2
-  spawnHeightOffset: -0.2
-  dontDestroyOnLoad: 0
---- !u!4 &1991611680
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1991611678}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0, y: 0, z: -0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2093193463
 GameObject:
@@ -2585,8 +3043,7 @@ SceneRoots:
   - {fileID: 2093193465}
   - {fileID: 1299562714}
   - {fileID: 739932580}
-  - {fileID: 1991611680}
-  - {fileID: 860561545}
-  - {fileID: 37100927}
-  - {fileID: 1676496649}
-  - {fileID: 1589343929}
+  - {fileID: 389916475}
+  - {fileID: 1742350548}
+  - {fileID: 479778077}
+  - {fileID: 1461199905}

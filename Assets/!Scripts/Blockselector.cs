@@ -10,13 +10,13 @@ using InputDevice = UnityEngine.XR.InputDevice;
 /// - повторный Trigger по нему или по пустому месту снимает выделение; по другому блоку - выбирает его;
 /// - стик вправо-влево поворачивает выбранный блок вокруг оси Y ступенями (по умолчанию 30°);
 /// - A удаляет выбранный блок.
-/// Пока на луче призрак (GhostPlacing) или луч над меню, выбор не работает.
+/// Пока на луче призрак (BuildPlacer) или луч над меню, выбор не работает.
 /// </summary>
 public class Blockselector : MonoBehaviour
 {
     [Header("Ссылки (если пусто - найдутся сами)")]
     public VRHandRay rightRay;
-    public GhostPlacing placer;
+    public BuildPlacer placer;
 
     [Header("Выбор")]
     public LayerMask selectMask = ~0;
@@ -50,14 +50,14 @@ public class Blockselector : MonoBehaviour
         ReadRightTrigger(out bool triggerDown);
         bool aDown = ReadADown();
 
-        if (placer == null) placer = FindFirstObjectByType<GhostPlacing>();
+        if (placer == null) placer = FindFirstObjectByType<BuildPlacer>();
         if (rightRay == null) FindRightRay();
 
         // убираем рамку, если блок был удалён
         if (Selected == null && outline != null) Deselect();
 
         // на луче призрак: выбор не работает, выделение снимается
-        if (placer != null && placer.IsActive)
+        if (placer != null && placer.HasGhost)
         {
             if (Selected != null) Deselect();
             return;
@@ -66,7 +66,7 @@ public class Blockselector : MonoBehaviour
         if (Selected != null)
         {
             bool dragging = ResizeHandles.Instance != null && ResizeHandles.Instance.IsDragging;
-            if (!dragging) Rotate();
+            if (!dragging) Rotate();          // пока тянется ручка, блок не вращается и не удаляется
             if (aDown && !dragging)
             {
                 DeleteSelected();
@@ -76,15 +76,20 @@ public class Blockselector : MonoBehaviour
 
         if (!triggerDown || rightRay == null) return;
 
-        // Убрали проверки кликов по нашему Mainmenu/EditMenu, оставляем чистый луч
-        if (placer != null && placer.enabled == false) return; // заглушка кадров спавна
+        Mainmenu menu = Mainmenu.Instance;
+        if (menu != null && menu.LastMenuClickFrame == Time.frameCount) return;
+        if (menu != null && menu.IsOpen && menu.IsPointerOverMenu) return;
+        EditMenu edit = EditMenu.Instance;
+        if (edit != null && edit.LastMenuClickFrame == Time.frameCount) return;
+        if (edit != null && edit.IsOpen && edit.IsPointerOverMenu) return;
+        if (placer != null && placer.LastPlaceFrame == Time.frameCount) return;
 
         Ray ray = rightRay.GetPointerRay();
         PlacedBlock hitBlock = null;
         if (Physics.Raycast(ray, out RaycastHit hit, maxDistance, selectMask, QueryTriggerInteraction.Ignore))
             hitBlock = hit.collider.GetComponentInParent<PlacedBlock>();
 
-        if (hitBlock == null || hitBlock == Selected) Deselect();
+        if (hitBlock == null || hitBlock == Selected) Deselect();   // пусто или тот же блок - снять выделение
         else Select(hitBlock);
     }
 
