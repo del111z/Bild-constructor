@@ -105,7 +105,7 @@ public class UI : MonoBehaviour
         if (block != null)
         {
             SetSelectedModel(block.gameObject);
-            OpenModelActionPanel();
+            //OpenModelActionPanel();
         }
         else
         {
@@ -335,12 +335,12 @@ public class UI : MonoBehaviour
         }
 
         // 4. Клик по кнопке курком
-        if (down && hovered != null)
-        {
-            LastMenuClickFrame = Time.frameCount;
-            hovered.onClick.Invoke();
-            Debug.Log("[UI] Нажата кнопка лучом: " + hovered.name);
-        }
+        //if (down && hovered != null)
+        //{
+        //  LastMenuClickFrame = Time.frameCount;
+        //   hovered.onClick.Invoke();
+        //   Debug.Log("[UI] Нажата кнопка лучом: " + hovered.name);
+        //}
     }
 
     private void ResetPointerOverMenu()

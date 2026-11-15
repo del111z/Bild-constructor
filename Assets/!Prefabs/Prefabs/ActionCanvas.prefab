@@ -453,7 +453,7 @@ MonoBehaviour:
   m_FallbackScreenDPI: 96
   m_DefaultSpriteDPI: 96
   m_DynamicPixelsPerUnit: 1
-  m_PresetInfoIsWorld: 0
+  m_PresetInfoIsWorld: 1
 --- !u!114 &8029743837260160775
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1496,8 +1496,8 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 0}
-        m_TargetAssemblyTypeName: ActionCanvasProxy, Assembly-CSharp
+      - m_Target: {fileID: 2477054322843631193}
+        m_TargetAssemblyTypeName: ActionPanelUI, Assembly-CSharp
         m_MethodName: IncreaseWidth
         m_Mode: 1
         m_Arguments:
