@@ -107,6 +107,12 @@ public class BuildPlacer : MonoBehaviour
 
     public bool HasGhost => ghost != null;
 
+    /// <summary>
+    /// Номер модели, которая сейчас лежит в МБС (меню быстрого строительства), или -1.
+    /// Пока он не -1, призрак сам появляется на конце луча и остаётся после каждой постановки.
+    /// </summary>
+    public int QuickIndex { get; private set; } = -1;
+
     /// <summary>Кадр, в котором был поставлен блок (чтобы тот же Trigger не выбрал его сразу).</summary>
     public int LastPlaceFrame { get; private set; } = -1;
 
@@ -126,6 +132,7 @@ public class BuildPlacer : MonoBehaviour
             Mainmenu.Instance.AddItem(new MenuItemData
             {
                 title = m.displayName,
+                modelIndex = index,
                 category = m.category,
                 icon = m.icon,
                 preview = m.preview,
@@ -149,22 +156,32 @@ public class BuildPlacer : MonoBehaviour
         bool down = ReadTriggerDown();
         bool cancel = ReadCancelDown();
 
-        // отмена размещения: Y левого контроллера
-        if (cancel && ghost != null)
+        // отмена размещения: Y левого контроллера. Если блок лежит в МБС, Y убирает его и оттуда
+        if (cancel && (ghost != null || QuickIndex >= 0))
         {
+            bool moving = movingBlock != null;      // отмена переноса блока МБС не трогает
             ClearGhost();
+            if (!moving) QuickIndex = -1;
             return;
         }
 
-        if (ghost == null) return;
+        if (ghost == null)
+        {
+            // МБС: следующий призрак появляется сам (поворот сохраняется, лицом к игроку он встаёт только при выборе в меню)
+            if (QuickIndex >= 0 && movingBlock == null && !SpawnGhostFor(QuickIndex, false))
+                QuickIndex = -1;
+            if (ghost == null) return;
+        }
         if (rightRay == null) FindRightRay();
         if (rightRay == null) return;
 
         // луч над меню: призрак скрыт, Trigger принадлежит меню
         Mainmenu menu = Mainmenu.Instance;
         EditMenu edit = EditMenu.Instance;
+        QuickBuildMenu quick = QuickBuildMenu.Instance;
         bool overMenu = (menu != null && menu.IsOpen && menu.IsPointerOverMenu)
-                     || (edit != null && edit.IsOpen && edit.IsPointerOverMenu);
+                     || (edit != null && edit.IsOpen && edit.IsPointerOverMenu)
+                     || (quick != null && quick.IsPointerOver);
         if (ghost.activeSelf == overMenu) ghost.SetActive(!overMenu);
         if (overMenu)
         {
@@ -178,19 +195,43 @@ public class BuildPlacer : MonoBehaviour
         SetGhostColor(valid ? validColor : invalidColor);
 
         bool menuUsedTrigger = (menu != null && menu.LastMenuClickFrame == Time.frameCount)
-                            || (edit != null && edit.LastMenuClickFrame == Time.frameCount);
+                            || (edit != null && edit.LastMenuClickFrame == Time.frameCount)
+                            || (quick != null && quick.LastClickFrame == Time.frameCount);
         if (down && !menuUsedTrigger && valid) PlaceBlock();
     }
 
     // ---------- выбор модели ----------
 
+    /// <summary>Обычный выбор модели в меню: один призрак, после постановки исчезает. Режим МБС выключается.</summary>
     public void SelectModel(int index)
     {
-        if (models == null || index < 0 || index >= models.Length) return;
+        QuickIndex = -1;
+        SpawnGhostFor(index, true);
+    }
+
+    /// <summary>Модель положена в МБС: призрак на конце луча, после постановки остаётся и появляется снова.</summary>
+    public void StartQuickBuild(int index)
+    {
+        if (!SpawnGhostFor(index, true)) return;
+        QuickIndex = index;
+    }
+
+    /// <summary>Убрать модель из МБС (Y, крестик в окне МБС). Призрак исчезает.</summary>
+    public void EndQuickBuild()
+    {
+        if (QuickIndex < 0) return;
+        QuickIndex = -1;
+        if (movingBlock == null) ClearGhost();
+    }
+
+    /// <summary>Создаёт призрак модели. faceToPlayer - встать лицом к игроку (шаг 90°); иначе сохраняется прежний поворот.</summary>
+    private bool SpawnGhostFor(int index, bool faceToPlayer)
+    {
+        if (models == null || index < 0 || index >= models.Length) return false;
         if (models[index].prefab == null)
         {
             Debug.LogWarning("[BuildPlacer] У модели \"" + models[index].displayName + "\" не назначен prefab.");
-            return;
+            return false;
         }
 
         ClearGhost();
@@ -204,6 +245,7 @@ public class BuildPlacer : MonoBehaviour
         Bounds b = CalcBounds(ghostRenderers);
 
         // Начальный поворот призрака: лицом к игроку, привязан к ортогональной сетке (шаг 90°)
+        if (faceToPlayer)
         {
             Vector3 forward = Camera.main != null ? Camera.main.transform.forward : Vector3.forward;
             forward.y = 0f;
@@ -220,6 +262,7 @@ public class BuildPlacer : MonoBehaviour
         ReadRotateSettings();
 
         FinishGhostSetup();
+        return true;
     }
 
     /// <summary>Отключает коллайдеры призрака, красит его призрачным материалом.</summary>
@@ -527,6 +570,9 @@ public class BuildPlacer : MonoBehaviour
         PlacedBlock block = SpawnBlock(selectedIndex, ghost.transform.position, ghost.transform.rotation);
         if (block == null) return;
         LastPlaceFrame = Time.frameCount;
+
+        // МБС: призрак остаётся на луче, можно ставить такие же блоки дальше
+        if (QuickIndex >= 0) return;
 
         // по ТЗ при нажатии (не удержании) новый призрак не появляется
         ClearGhost();

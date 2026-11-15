@@ -82,6 +82,8 @@ public class Blockselector : MonoBehaviour
         EditMenu edit = EditMenu.Instance;
         if (edit != null && edit.LastMenuClickFrame == Time.frameCount) return;
         if (edit != null && edit.IsOpen && edit.IsPointerOverMenu) return;
+        QuickBuildMenu quick = QuickBuildMenu.Instance;
+        if (quick != null && (quick.LastClickFrame == Time.frameCount || quick.IsPointerOver)) return;
         if (placer != null && placer.LastPlaceFrame == Time.frameCount) return;
 
         Ray ray = rightRay.GetPointerRay();

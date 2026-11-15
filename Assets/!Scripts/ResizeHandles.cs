@@ -279,6 +279,8 @@ public class ResizeHandles : MonoBehaviour
         if (mm != null && mm.IsOpen && mm.IsPointerOverMenu) return true;
         EditMenu em = EditMenu.Instance;
         if (em != null && em.IsOpen && em.IsPointerOverMenu) return true;
+        QuickBuildMenu quick = QuickBuildMenu.Instance;
+        if (quick != null && quick.IsPointerOver) return true;
         return false;
     }
 

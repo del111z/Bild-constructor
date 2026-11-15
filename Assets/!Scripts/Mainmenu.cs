@@ -16,6 +16,8 @@ public class MenuItemData
     public Sprite preview;
     public string description;
     public Action onBuild;
+    /// <summary>Номер модели в BuildPlacer (нужен, чтобы положить модель в МБС). -1 - модель нельзя переносить в МБС.</summary>
+    public int modelIndex = -1;
 }
 
 /// <summary>
@@ -32,6 +34,9 @@ public class Mainmenu : MonoBehaviour
     public bool IsOpen { get; private set; }
     public bool IsPointerOverMenu { get; private set; }
     public bool IsDragging { get; private set; }
+
+    /// <summary>true - игрок тащит иконку модели (Trigger зажат на иконке, луч ушёл с неё), чтобы положить её в МБС.</summary>
+    public bool IsDraggingItem { get; private set; }
 
     /// <summary>true - X не открывает основное меню (пока выбран объект, X вызывает меню редактирования EditMenu).</summary>
     public bool SuppressOpen { get; set; }
@@ -259,6 +264,8 @@ public class Mainmenu : MonoBehaviour
     private Text descText;
     private MenuButton buildButton;
     private Font font;
+    private ItemInfo pressedItem;        // иконка, на которой зажат Trigger
+    private SpriteRenderer dragIcon;     // иконка, которая летит за лучом при переносе в МБС
 
     private float yaw;
     private float heightOffset;
@@ -286,6 +293,7 @@ public class Mainmenu : MonoBehaviour
     {
         if (Instance == this) Instance = null;
         if (canvasRect != null) Destroy(canvasRect.gameObject);
+        if (dragIcon != null) Destroy(dragIcon.gameObject);
     }
 
     private void Update()
@@ -339,6 +347,7 @@ public class Mainmenu : MonoBehaviour
         if (!IsOpen) return;
         IsOpen = false;
         IsDragging = false;
+        ResetItemDrag();
         IsPointerOverMenu = false;
         if (rightRay != null) rightRay.ClearLineLength();
         canvasRect.gameObject.SetActive(false);
@@ -405,6 +414,13 @@ public class Mainmenu : MonoBehaviour
             }
         }
 
+        // перенос иконки модели в МБС (меню остаётся открытым, пока Trigger зажат)
+        if (UpdateItemDrag(ray, held)) return;
+
+        // луч над МБС (окно у левой руки): Trigger принадлежит ему, а не меню позади
+        QuickBuildMenu quick = QuickBuildMenu.Instance;
+        if (quick != null && quick.RaycastPanel(ray, out _)) return;
+
         Plane plane = new Plane(canvasRect.forward, canvasRect.position);
         if (!plane.Raycast(ray, out float d) || d > maxRayDistance) return;
 
@@ -448,8 +464,107 @@ public class Mainmenu : MonoBehaviour
             {
                 Debug.Log("[Mainmenu] нажата кнопка: " + hovered.label);
                 hovered.onClick?.Invoke();
+                pressedItem = FindItem(hovered);     // если это иконка модели, её можно утащить в МБС
             }
         }
+    }
+
+    // ---------- перенос иконки в МБС ----------
+
+    private ItemInfo FindItem(MenuButton b)
+    {
+        foreach (var it in items)
+            if (it.button == b) return it;
+        return null;
+    }
+
+    /// <summary>
+    /// Trigger зажат на иконке: пока луч над ней - это обычное нажатие (иконка уже выбрана).
+    /// Как только луч ушёл с иконки, начинается перенос; отпустили над МБС - модель ложится в МБС.
+    /// В пустом месте ничего не происходит. Возвращает true, если идёт перенос (дальше меню луч не обрабатывает).
+    /// </summary>
+    private bool UpdateItemDrag(Ray ray, bool held)
+    {
+        if (pressedItem == null) return false;
+
+        if (!held)
+        {
+            ItemInfo item = pressedItem;
+            bool wasDrag = IsDraggingItem;
+            ResetItemDrag();
+            if (wasDrag) DropItem(item, ray);
+            return false;
+        }
+
+        if (!IsDraggingItem)
+        {
+            if (RayOverRect(ray, pressedItem.button.rect, 30f)) return false;
+            IsDraggingItem = true;
+        }
+
+        IsPointerOverMenu = true;      // пока тащим, Trigger принадлежит меню (призрак скрыт, выбор блоков не срабатывает)
+        ShowDragIcon(ray, pressedItem.data.icon);
+        return true;
+    }
+
+    private void DropItem(ItemInfo item, Ray ray)
+    {
+        QuickBuildMenu quick = QuickBuildMenu.Instance;
+        if (quick == null || !quick.RaycastPanel(ray, out _)) return;     // отпустили в пустом месте - ничего не происходит
+        if (item == null || item.data == null) return;
+
+        if (quick.TryAssign(item.data.modelIndex))
+            Close();                                                       // меню закрывается после отпускания курка
+    }
+
+    private bool RayOverRect(Ray ray, RectTransform rt, float margin)
+    {
+        Plane plane = new Plane(canvasRect.forward, canvasRect.position);
+        if (!plane.Raycast(ray, out float d) || d > maxRayDistance) return false;
+
+        Vector3 p = rt.InverseTransformPoint(ray.GetPoint(d));
+        Rect r = rt.rect;
+        r.xMin -= margin;
+        r.xMax += margin;
+        r.yMin -= margin;
+        r.yMax += margin;
+        return r.Contains(p);
+    }
+
+    private void ShowDragIcon(Ray ray, Sprite icon)
+    {
+        if (dragIcon == null)
+        {
+            GameObject go = new GameObject("Mainmenu_DragIcon");
+            dragIcon = go.AddComponent<SpriteRenderer>();
+        }
+
+        Sprite sp = icon != null ? icon : GetRoundedSprite(40);
+        dragIcon.sprite = sp;
+        dragIcon.color = icon != null ? Color.white : buttonColor;
+        dragIcon.gameObject.SetActive(true);
+
+        // иконка висит на луче; над МБС - прямо на его окне
+        float dist = 1.2f;
+        QuickBuildMenu quick = QuickBuildMenu.Instance;
+        if (quick != null && quick.RaycastPanel(ray, out float qd)) dist = Mathf.Max(0.1f, qd - 0.01f);
+
+        Vector3 pos = ray.origin + ray.direction * dist;
+        Transform t = dragIcon.transform;
+        t.position = pos;
+        if (head != null && (pos - head.position).sqrMagnitude > 1e-4f)
+            t.rotation = Quaternion.LookRotation(pos - head.position, Vector3.up);
+
+        float size = Mathf.Max(sp.bounds.size.x, sp.bounds.size.y);
+        float target = quick != null && quick.IsOpen ? 0.12f : 0.08f;
+        t.localScale = Vector3.one * (size > 0.0001f ? target / size : 1f);
+    }
+
+    private void ResetItemDrag()
+    {
+        pressedItem = null;
+        IsDraggingItem = false;
+        if (dragIcon != null) dragIcon.gameObject.SetActive(false);
     }
 
     // ---------- ввод ----------
