@@ -9,7 +9,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7999646380634714017}
-  - component: {fileID: 728006682003960237}
   m_Layer: 0
   m_Name: erker
   m_TagString: Untagged
@@ -33,27 +32,6 @@ Transform:
   - {fileID: 8023792340928978731}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &728006682003960237
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6598889047131539566}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 1, y: 1, z: 1}
-  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1001 &396006791614334546
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -109,8 +87,37 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 7020841510957646787, guid: a94bb5531671c2e4cad837019d08d429, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6485947336167000446}
   m_SourcePrefab: {fileID: 100100000, guid: a94bb5531671c2e4cad837019d08d429, type: 3}
+--- !u!1 &7210804185709806993 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7020841510957646787, guid: a94bb5531671c2e4cad837019d08d429, type: 3}
+  m_PrefabInstance: {fileID: 396006791614334546}
+  m_PrefabAsset: {fileID: 0}
+--- !u!65 &6485947336167000446
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7210804185709806993}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.1999998, y: 1.506926, z: 1.9990865}
+  m_Center: {x: 0, y: 0.25000006, z: 0.00045698893}
 --- !u!4 &8023792340928978731 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 7648478359432911225, guid: a94bb5531671c2e4cad837019d08d429, type: 3}
