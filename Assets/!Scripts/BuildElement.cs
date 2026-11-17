@@ -1,11 +1,12 @@
 using UnityEngine;
 public enum BuildElementType
 {
-    Foundation, // Фундамент
-    Wall,       // Стена
-    Window,     // Окно
-    Balcony,     // Балкон
-    Overlap     // Перекрытие
+    Foundation,             // Фундамент
+    Wall,                   // Стена
+    Window,                 // Окно
+    Balcony,                // Балкон
+    Overlap,               // Перекрытие
+    InterfloorCornice      // Межэтажный карниз
 }
 
 

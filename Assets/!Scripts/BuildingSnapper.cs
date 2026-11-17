@@ -12,8 +12,10 @@ public static class BuildingSnapper
                 return childType == BuildElementType.Wall; // На фундамент — только стены
 
             case BuildElementType.Wall:
-
                 return childType == BuildElementType.Wall || childType == BuildElementType.Window || childType == BuildElementType.Balcony || childType == BuildElementType.Overlap; // На стену — окна или балконы
+
+            case BuildElementType.Overlap:
+                return childType == BuildElementType.InterfloorCornice;
 
             default:
                 return false;
