@@ -640,11 +640,21 @@ public class BuildPlacer : MonoBehaviour
             case BuildElementType.Wall:
             case BuildElementType.Window:
             case BuildElementType.Balcony:
-            case BuildElementType.Overlap:
                 // Всё, что крепится к другим элементам, — через общий CanAttach
                 if (!hasHit) return false;
                 BuildElement parent = hit.collider.GetComponentInParent<BuildElement>();
                 return parent != null && BuildingSnapper.CanAttach(parent.type, current.type);
+
+            case BuildElementType.Overlap:
+                // Перекрытие — только к верхней грани стены или перекрытия
+                if (!hasHit) return false;
+                BuildElement overlapParent = hit.collider.GetComponentInParent<BuildElement>();
+                if (overlapParent == null) return false;
+                if (!BuildingSnapper.CanAttach(overlapParent.type, current.type)) return false;
+
+                // только верхняя грань (нормаль вверх)
+                if (Vector3.Dot(hit.normal, Vector3.up) < 0.9f) return false;
+                return true;
 
             default:
                 return true;
