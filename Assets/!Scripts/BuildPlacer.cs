@@ -107,8 +107,17 @@ public class BuildPlacer : MonoBehaviour
 
     public bool HasGhost => ghost != null;
 
+    private GameObject SelectedPrefab =>
+    models != null && selectedIndex >= 0 && selectedIndex < models.Length
+        ? models[selectedIndex].prefab
+        : null;
+
     /// <summary>Кадр, в котором был поставлен блок (чтобы тот же Trigger не выбрал его сразу).</summary>
     public int LastPlaceFrame { get; private set; } = -1;
+
+    [Header("Правила привязки")]
+    [Tooltip("Игровая плоскость (Plane) для проверки границ фундамента.")]
+    public Transform buildPlane;
 
     private void Start()
     {
@@ -451,9 +460,11 @@ public class BuildPlacer : MonoBehaviour
         Ray ray = rightRay.GetPointerRay();
         bool grounded;
         Vector3 pivot;
+        bool hasHit = false;
 
         if (Physics.Raycast(ray, out RaycastHit hit, maxDistance, placementMask, QueryTriggerInteraction.Ignore))
         {
+            hasHit = true;
             Vector3 n = hit.normal;
             Vector3 ax = ghostRot * Vector3.right, ay = ghostRot * Vector3.up, az = ghostRot * Vector3.forward;
             float support = Mathf.Abs(Vector3.Dot(n, ax)) * obbExt.x
@@ -486,6 +497,8 @@ public class BuildPlacer : MonoBehaviour
 
         ghost.transform.SetPositionAndRotation(pivot, ghostRot);
         if (!grounded) return false;
+
+        if (!ValidateAttachment(SelectedPrefab, hasHit, hit)) return false;
 
         Vector3 worldCenter = pivot + obbCenterOffset;
         if (PlayArea.Instance != null && PlayArea.Instance.IsBelowFloor(worldCenter.y - aabbExt.y)) return false;   // под полом (у Plane нет толщины)
@@ -607,4 +620,35 @@ public class BuildPlacer : MonoBehaviour
             }
         }
     }
+
+    /// <summary>Правила типовой привязки: куда какой элемент может ставиться.</summary>
+    private bool ValidateAttachment(GameObject prefab, bool hasHit, RaycastHit hit)
+    {
+        BuildElement current = prefab != null ? prefab.GetComponent<BuildElement>() : null;
+        if (current == null) return true; // старые модели без компонента — только базовая проверка
+
+        switch (current.type)
+        {
+            case BuildElementType.Foundation:
+                // Только на поверхность со слоем "Ground" и строго внутри границ плоскости
+                if (!hasHit || hit.collider.gameObject.layer != LayerMask.NameToLayer("Ground"))
+                    return false;
+                if (buildPlane == null) return true;
+                Vector3 worldCenter = ghost.transform.position + obbCenterOffset;
+                return BuildingSnapper.IsInsideBuildPlane(worldCenter, aabbExt * 2f, buildPlane);
+
+            case BuildElementType.Wall:
+            case BuildElementType.Window:
+            case BuildElementType.Balcony:
+            case BuildElementType.Overlap:
+                // Всё, что крепится к другим элементам, — через общий CanAttach
+                if (!hasHit) return false;
+                BuildElement parent = hit.collider.GetComponentInParent<BuildElement>();
+                return parent != null && BuildingSnapper.CanAttach(parent.type, current.type);
+
+            default:
+                return true;
+        }
+    }
 }
+

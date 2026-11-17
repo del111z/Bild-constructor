@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public static class BuildSnapper
+public static class BuildingSnapper
 {
     // Правила совместимости элементов (кто к чему может крепиться)
     public static bool CanAttach(BuildElementType parentType, BuildElementType childType)
