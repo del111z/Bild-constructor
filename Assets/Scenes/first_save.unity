@@ -2674,7 +2674,7 @@ MonoBehaviour:
     lockedMaterials: []
     lockedMaterialNames: []
   - displayName: "\u0422\u0435\u0440\u0440\u0430\u0441\u0430"
-    prefab: {fileID: 6453663774915805234, guid: 91ceda11946f62648b73cb5ed387f63b, type: 3}
+    prefab: {fileID: 5740871250413883229, guid: 308d7377d16ab154f9dbf96735d09374, type: 3}
     category: "\u0411\u0430\u043B\u043A\u043E\u043D\u044B"
     icon: {fileID: 0}
     preview: {fileID: 0}
@@ -2856,7 +2856,7 @@ MonoBehaviour:
     lockedMaterials: []
     lockedMaterialNames: []
   - displayName: "\u041F\u043E\u0447\u0442\u043E\u0432\u044B\u0439 \u044F\u0449\u0438\u043A"
-    prefab: {fileID: 3634623216411161696, guid: 621253013cb547148b4c70b05cb91a29, type: 3}
+    prefab: {fileID: 8206307087304923869, guid: 7bd4773f9539756459e83f4f25c60fee, type: 3}
     category: "\u0414\u0435\u043A\u043E\u0440\u0430\u0446\u0438\u0438"
     icon: {fileID: 0}
     preview: {fileID: 0}
