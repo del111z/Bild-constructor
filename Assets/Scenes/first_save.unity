@@ -2569,7 +2569,7 @@ MonoBehaviour:
     lockedMaterials: []
     lockedMaterialNames: []
   - displayName: "\u041A\u0432\u0430\u0434\u0440\u0430\u0442\u043D\u043E\u0435 \u043E\u043A\u043D\u043E"
-    prefab: {fileID: 4045213323917533495, guid: f32c7f136dc940d4596a34eb8791181e, type: 3}
+    prefab: {fileID: 8188510715979677130, guid: 394115502e52736499d0cf5accd03c3e, type: 3}
     category: "\u041E\u043A\u043D\u0430"
     icon: {fileID: 0}
     preview: {fileID: 0}
@@ -2587,7 +2587,7 @@ MonoBehaviour:
     lockedMaterials: []
     lockedMaterialNames: []
   - displayName: "\u041A\u0440\u0443\u0433\u043B\u043E\u0435 \u043E\u043A\u043D\u043E"
-    prefab: {fileID: 9120041561990258370, guid: ecc0c07bf5cafcf4fa0cc8e06294d9b7, type: 3}
+    prefab: {fileID: 7987680873526008337, guid: c731e6a7f7ec70f49a03e7c4523cf8d8, type: 3}
     category: "\u041E\u043A\u043D\u0430"
     icon: {fileID: 0}
     preview: {fileID: 0}
@@ -2606,7 +2606,7 @@ MonoBehaviour:
     lockedMaterialNames: []
   - displayName: "\u041F\u0440\u044F\u043C\u043E\u0443\u0433\u043E\u043B\u044C\u043D\u043E\u0435
       \u043E\u043A\u043D\u043E"
-    prefab: {fileID: 5064717053095236879, guid: e27c12bfa122c6a4aa9fd17ce9ba0838, type: 3}
+    prefab: {fileID: 820422736571330010, guid: 25087c7a2a9a7234387870dde1ab782e, type: 3}
     category: "\u041E\u043A\u043D\u0430"
     icon: {fileID: 0}
     preview: {fileID: 0}
@@ -2623,26 +2623,8 @@ MonoBehaviour:
     tileZ: 1
     lockedMaterials: []
     lockedMaterialNames: []
-  - displayName: "\u041F\u0440\u044F\u043C\u043E\u0443\u0433\u043E\u043B\u044C\u043D\u043E
-      \u043E\u043A\u043D\u043E \u0441 \u043F\u0435\u0440\u0435\u043A\u0440\u0435\u0441\u0442\u044C\u0435\u043C"
-    prefab: {fileID: 6870948417742226627, guid: 41c939bd394a1544db42190c5df29c3a, type: 3}
-    category: "\u041E\u043A\u043D\u0430"
-    icon: {fileID: 0}
-    preview: {fileID: 0}
-    description: "\u041F\u0440\u044F\u043C\u043E\u0443\u0433\u043E\u043B\u044C\u043D\u043E\u0435
-      \u0441\u0440\u0435\u0434\u0441\u0442\u0432\u043E \u043F\u043E\u0434\u0433\u043B\u044F\u0434\u044B\u0432\u0430\u043D\u0438\u044F
-      \u0437\u0430 \u0441\u043E\u0441\u0435\u0434\u044F\u043C\u0438 \u0441 \u043F\u0435\u0440\u0435\u043A\u0440\u0435\u0441\u0442\u044C\u0435\u043C.\n\u0421\u0442\u0430\u0432\u0438\u0442\u0441\u044F
-      \u0442\u043E\u043B\u044C\u043A\u043E \u043D\u0430 \u0441\u0442\u0435\u043D\u0443."
-    similarGroup: "\u041E\u043A\u043D\u0430"
-    defaultAnchor: 0
-    stretchLimit: 0.5
-    tileX: 1
-    tileY: 0
-    tileZ: 1
-    lockedMaterials: []
-    lockedMaterialNames: []
   - displayName: "\u0410\u0440\u0445\u0438\u0432\u043E\u043B\u044C\u0442"
-    prefab: {fileID: 8575519671905776340, guid: bcdc16d86349c4846bd4215ae8248c15, type: 3}
+    prefab: {fileID: 2200063279519812245, guid: 20cf93297f56db64b800a785e374ee7e, type: 3}
     category: "\u0410\u0440\u043E\u0447\u043D\u044B\u0435 \u0434\u0435\u043A\u043E\u0440\u0430\u0446\u0438\u0438"
     icon: {fileID: 0}
     preview: {fileID: 0}
@@ -2675,7 +2657,7 @@ MonoBehaviour:
     lockedMaterials: []
     lockedMaterialNames: []
   - displayName: "\u041E\u0442\u043A\u0440\u044B\u0442\u044B\u0439 \u0431\u0430\u043B\u043A\u043E\u043D"
-    prefab: {fileID: 4576236636188173185, guid: 885022ca5ed70fb45b575161fe30c8a5, type: 3}
+    prefab: {fileID: 4367843108841403866, guid: 86977a73a0a4a09419f3f2ba865a999a, type: 3}
     category: "\u0411\u0430\u043B\u043A\u043E\u043D\u044B"
     icon: {fileID: 0}
     preview: {fileID: 0}
@@ -2692,7 +2674,7 @@ MonoBehaviour:
     lockedMaterials: []
     lockedMaterialNames: []
   - displayName: "\u0422\u0435\u0440\u0440\u0430\u0441\u0430"
-    prefab: {fileID: 9142605889061026570, guid: 1c75e53a236dcfb4f99b28da9379147c, type: 3}
+    prefab: {fileID: 6453663774915805234, guid: 91ceda11946f62648b73cb5ed387f63b, type: 3}
     category: "\u0411\u0430\u043B\u043A\u043E\u043D\u044B"
     icon: {fileID: 0}
     preview: {fileID: 0}
@@ -2710,7 +2692,7 @@ MonoBehaviour:
     lockedMaterialNames: []
   - displayName: "\u041E\u0434\u043D\u043E\u0441\u0442\u0432\u043E\u0440\u0447\u0430\u0442\u0430\u044F
       \u0434\u0432\u0435\u0440\u044C"
-    prefab: {fileID: 2630511264371179267, guid: 4e3042c68ba2f58438a65ca645d5f7ef, type: 3}
+    prefab: {fileID: 952528976917596722, guid: 4d39bcc3a7a7c054588c1de35c763a21, type: 3}
     category: "\u0414\u0432\u0435\u0440\u0438"
     icon: {fileID: 0}
     preview: {fileID: 0}
@@ -2764,7 +2746,7 @@ MonoBehaviour:
     lockedMaterialNames: []
   - displayName: "\u041F\u043E\u0436\u0430\u0440\u043D\u0430\u044F \u043B\u0435\u0441\u0442\u043D\u0438\u0446\u0430
       \u0431\u0435\u0437 \u043E\u0433\u0440\u0430\u0436\u0434\u0435\u043D\u0438\u044F"
-    prefab: {fileID: 2443412760346222923, guid: 6ec6c3e69a8e253438c7cf72afdea950, type: 3}
+    prefab: {fileID: 5278028528162857749, guid: bf4c421928f90264d86d0c11f0a08164, type: 3}
     category: "\u041F\u043E\u0436\u0430\u0440\u043D\u044B\u0435 \u043B\u0435\u0441\u0442\u043D\u0438\u0446\u044B"
     icon: {fileID: 0}
     preview: {fileID: 0}
@@ -2784,7 +2766,7 @@ MonoBehaviour:
     lockedMaterialNames: []
   - displayName: "\u041F\u043E\u0436\u0430\u0440\u043D\u0430\u044F \u043B\u0435\u0441\u0442\u043D\u0438\u0446\u0430
       \u0441 \u043E\u0433\u0440\u0430\u0436\u0434\u0435\u043D\u0438\u0435\u043C"
-    prefab: {fileID: 4599044384495541474, guid: 9925eba59fac6ff41b95e65eb570032a, type: 3}
+    prefab: {fileID: 2799659727704992055, guid: 5e9b25ea4aef5f944bdcbf9558129739, type: 3}
     category: "\u041F\u043E\u0436\u0430\u0440\u043D\u044B\u0435 \u043B\u0435\u0441\u0442\u043D\u0438\u0446\u044B"
     icon: {fileID: 0}
     preview: {fileID: 0}
@@ -2856,7 +2838,7 @@ MonoBehaviour:
     lockedMaterials: []
     lockedMaterialNames: []
   - displayName: "\u041A\u0430\u0440\u043D\u0438\u0437"
-    prefab: {fileID: 8696521036553190536, guid: c61ab425e33e140af9d95b16d8f63e7a, type: 3}
+    prefab: {fileID: 1537734678387346594, guid: f0a736407dbc7794fb1505ae46e551a0, type: 3}
     category: "\u0410\u0440\u043E\u0447\u043D\u044B\u0435 \u0434\u0435\u043A\u043E\u0440\u0430\u0446\u0438\u0438"
     icon: {fileID: 0}
     preview: {fileID: 0}
@@ -2874,7 +2856,7 @@ MonoBehaviour:
     lockedMaterials: []
     lockedMaterialNames: []
   - displayName: "\u041F\u043E\u0447\u0442\u043E\u0432\u044B\u0439 \u044F\u0449\u0438\u043A"
-    prefab: {fileID: 1081114409416083350, guid: 24c54004473439647a2ef108db896765, type: 3}
+    prefab: {fileID: 3634623216411161696, guid: 621253013cb547148b4c70b05cb91a29, type: 3}
     category: "\u0414\u0435\u043A\u043E\u0440\u0430\u0446\u0438\u0438"
     icon: {fileID: 0}
     preview: {fileID: 0}
@@ -2889,7 +2871,7 @@ MonoBehaviour:
     lockedMaterials: []
     lockedMaterialNames: []
   - displayName: "\u0420\u0443\u0441\u0442\u043E\u0432\u043A\u0430"
-    prefab: {fileID: 5777397895762743810, guid: d3f31c255dac4954f809c3badaf29db0, type: 3}
+    prefab: {fileID: 5525577405150150025, guid: 9a24b23331cbe3c45a54eff5da60ca57, type: 3}
     category: "\u0414\u0435\u043A\u043E\u0440\u0430\u0446\u0438\u0438"
     icon: {fileID: 0}
     preview: {fileID: 0}
@@ -2907,7 +2889,7 @@ MonoBehaviour:
     lockedMaterials: []
     lockedMaterialNames: []
   - displayName: "\u0421\u0430\u043D\u0434\u0440\u0438\u043A"
-    prefab: {fileID: 141241882973141833, guid: 4963ca301602b624bb80f0e4342afb05, type: 3}
+    prefab: {fileID: 3785637742334074377, guid: 0b0b9fcffd432d14ca426fe28f7f31d7, type: 3}
     category: "\u0410\u0440\u043E\u0447\u043D\u044B\u0435 \u0434\u0435\u043A\u043E\u0440\u0430\u0446\u0438\u0438"
     icon: {fileID: 0}
     preview: {fileID: 0}
@@ -2924,14 +2906,68 @@ MonoBehaviour:
     tileZ: 1
     lockedMaterials: []
     lockedMaterialNames: []
+  - displayName: "\u0423\u0433\u043E\u043B \u043B\u0435\u0441\u0442\u043D\u0438\u0446\u044B"
+    prefab: {fileID: 6920490218592247983, guid: d15c1266896adb4418f3c060fcdf0fc9, type: 3}
+    category: "\u041B\u0435\u0441\u0442\u043D\u0438\u0446\u044B"
+    icon: {fileID: 0}
+    preview: {fileID: 0}
+    description: "\u0420\u044F\u0434 \u0441\u0442\u0443\u043F\u0435\u043D\u0435\u0439
+      \u0434\u043B\u044F \u043F\u043E\u0434\u044A\u0451\u043C\u0430 \u0438 \u0441\u043F\u0443\u0441\u043A\u0430
+      \u043C\u0435\u0436\u0434\u0443 \u0443\u0440\u043E\u0432\u043D\u044F\u043C\u0438
+      \u0437\u0434\u0430\u043D\u0438\u044F.\n\u0421\u0442\u0430\u0432\u0438\u0442\u0441\u044F
+      \u0442\u043E\u043B\u044C\u043A\u043E \u043D\u0430 \u0437\u0435\u043C\u043B\u044E."
+    similarGroup: "\u041B\u0435\u0441\u0442\u043D\u0438\u0446\u044B"
+    defaultAnchor: 0
+    stretchLimit: 0.5
+    tileX: 1
+    tileY: 0
+    tileZ: 1
+    lockedMaterials: []
+    lockedMaterialNames: []
+  - displayName: "\u041F\u0440\u044F\u043C\u0430\u044F \u043B\u0435\u0441\u0442\u043D\u0438\u0446\u0430"
+    prefab: {fileID: 3271428736052619208, guid: f3da3fb2efadff84b94a89bc8477d8ed, type: 3}
+    category: "\u041B\u0435\u0441\u0442\u043D\u0438\u0446\u044B"
+    icon: {fileID: 0}
+    preview: {fileID: 0}
+    description: "\u0420\u044F\u0434 \u0441\u0442\u0443\u043F\u0435\u043D\u0435\u0439
+      \u0434\u043B\u044F \u043F\u043E\u0434\u044A\u0451\u043C\u0430 \u0438 \u0441\u043F\u0443\u0441\u043A\u0430
+      \u043C\u0435\u0436\u0434\u0443 \u0443\u0440\u043E\u0432\u043D\u044F\u043C\u0438
+      \u0437\u0434\u0430\u043D\u0438\u044F.\n\u0421\u0442\u0430\u0432\u0438\u0442\u0441\u044F
+      \u0442\u043E\u043B\u044C\u043A\u043E \u043D\u0430 \u0437\u0435\u043C\u043B\u044E."
+    similarGroup: "\u041B\u0435\u0441\u0442\u043D\u0438\u0446\u044B"
+    defaultAnchor: 0
+    stretchLimit: 0.5
+    tileX: 1
+    tileY: 0
+    tileZ: 1
+    lockedMaterials: []
+    lockedMaterialNames: []
+  - displayName: "\u041F\u0435\u0440\u0438\u043B\u0430"
+    prefab: {fileID: 131476993008191702, guid: d7e1c3594008bb444ae718ea814fae49, type: 3}
+    category: "\u041B\u0435\u0441\u0442\u043D\u0438\u0446\u044B"
+    icon: {fileID: 0}
+    preview: {fileID: 0}
+    description: "\u041E\u0433\u0440\u0430\u0436\u0434\u0435\u043D\u0438\u0435 \u0434\u043B\u044F
+      \u043B\u0435\u0441\u0442\u043D\u0438\u0446.\n\u0421\u0442\u0430\u0432\u0438\u0442\u0441\u044F
+      \u0442\u043E\u043B\u044C\u043A\u043E \u043D\u0430 \u043B\u0435\u0441\u0442\u043D\u0438\u0446\u0443."
+    similarGroup: "\u043F\u0435\u0440\u0438\u043B\u0430"
+    defaultAnchor: 0
+    stretchLimit: 0.5
+    tileX: 1
+    tileY: 0
+    tileZ: 1
+    lockedMaterials: []
+    lockedMaterialNames: []
   - displayName: "\u0417\u0430\u0431\u043E\u0440"
-    prefab: {fileID: 3379678305770562449, guid: 3691b3db1e1d94bd5a7b5e9d6058bb10, type: 3}
+    prefab: {fileID: 508896058040842171, guid: bf8354397b0df6c47b62c56749cedbce, type: 3}
     category: "\u0414\u0435\u043A\u043E\u0440\u0430\u0446\u0438\u0438"
     icon: {fileID: 0}
     preview: {fileID: 0}
     description: "\u041E\u0433\u0440\u0430\u0436\u0434\u0435\u043D\u0438\u0435 \u0434\u043B\u044F
-      \u043A\u0440\u044B\u0448 \u0438\u043B\u0438 \u043F\u043B\u043E\u0449\u0430\u0434\u043E\u043A.\n\u0421\u0442\u0430\u0432\u0438\u0442\u0441\u044F
-      \u0442\u043E\u043B\u044C\u043A\u043E \u043D\u0430 \u043F\u0435\u0440\u0435\u043A\u0440\u044B\u0442\u0438\u0435."
+      \u043E\u0442\u043A\u0440\u044B\u0442\u044B\u0445 \u043F\u043B\u043E\u0449\u0430\u0434\u043E\u043A
+      \u0438\u043B\u0438 \u043A\u0440\u044B\u0448\u0438.\n\u0421\u0442\u0430\u0432\u0438\u0442\u0441\u044F
+      \u0442\u043E\u043B\u044C\u043A\u043E \u043D\u0430 \u043F\u0435\u0440\u0435\u043A\u0440\u044B\u0442\u0438\u0435
+      \u0438 \u0444\u0443\u043D\u0434\u0430\u043C\u0435\u043D\u0442."
     similarGroup: "\u0437\u0430\u0431\u043E\u0440"
     defaultAnchor: 0
     stretchLimit: 0.5
