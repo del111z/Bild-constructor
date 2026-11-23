@@ -28,6 +28,11 @@ public class BuildPlacer : MonoBehaviour
         public string similarGroup = "";
         [Tooltip("Какая точка блока остаётся на месте при изменении размера в меню редактирования.")]
         public EditAnchor defaultAnchor = EditAnchor.BottomCenter;
+
+        [Header("Врезка в поверхность")]
+        [Tooltip("На сколько метров утопить элемент внутрь поверхности при установке (для окон/дверей). 0 = как раньше, вплотную к стене.")]
+        public float embedDepth = 0f;
+
         [Header("Модульное растягивание")]
         [Range(0f, 0.95f)]
         [Tooltip("Насколько одну копию можно растянуть или сжать (0.5 = на 50%). Дальше добавляются/убираются соседние копии.")]
@@ -111,6 +116,11 @@ public class BuildPlacer : MonoBehaviour
     models != null && selectedIndex >= 0 && selectedIndex < models.Length
         ? models[selectedIndex].prefab
         : null;
+
+    private float SelectedEmbedDepth =>
+        models != null && selectedIndex >= 0 && selectedIndex < models.Length
+            ? models[selectedIndex].embedDepth
+            : 0f;
 
     /// <summary>Кадр, в котором был поставлен блок (чтобы тот же Trigger не выбрал его сразу).</summary>
     public int LastPlaceFrame { get; private set; } = -1;
@@ -483,7 +493,13 @@ public class BuildPlacer : MonoBehaviour
                 if (Mathf.Abs(Vector3.Dot(axisA, n)) > 0.9f) push = Vector3.zero;   // поверхность вдоль оси привязки
                 else push -= axisA * Vector3.Dot(push, axisA);                      // поверхность сбоку: прижимаем, ось привязки не трогаем
             }
+
             center += push;
+
+            // Врезка: утопить элемент внутрь стены (для окон и т.п.)
+            float embed = SelectedEmbedDepth;
+            if (embed > 0f) center -= n * embed;
+
             if (snapToGrid && gridSize > 0.0001f) center = SnapCenter(center, n);
             pivot = center - obbCenterOffset;
             grounded = true;
@@ -502,10 +518,15 @@ public class BuildPlacer : MonoBehaviour
 
         Vector3 worldCenter = pivot + obbCenterOffset;
         if (PlayArea.Instance != null && PlayArea.Instance.IsBelowFloor(worldCenter.y - aabbExt.y)) return false;   // под полом (у Plane нет толщины)
+        
+        // Стена, к которой крепимся, пересекаться с окном может (оно в неё врезается)
+        PlacedBlock attachParent = hasHit ? hit.collider.GetComponentInParent<PlacedBlock>() : null;
+
         Collider[] overlaps = Physics.OverlapBox(worldCenter, obbExt * overlapShrink,
             ghostRot, ~0, QueryTriggerInteraction.Ignore);
         foreach (var c in overlaps)
         {
+            if (attachParent != null && c.GetComponentInParent<PlacedBlock>() == attachParent) continue;
             if (blockOnAnyCollider || c.GetComponentInParent<PlacedBlock>() != null) return false;
         }
         return true;
