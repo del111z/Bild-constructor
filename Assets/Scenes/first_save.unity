@@ -2581,7 +2581,7 @@ MonoBehaviour:
       \u0442\u043E\u043B\u044C\u043A\u043E \u043D\u0430 \u0441\u0442\u0435\u043D\u0443."
     similarGroup: "\u041E\u043A\u043D\u0430"
     defaultAnchor: 0
-    embedDepth: 0.4
+    embedDepth: 0.2
     stretchLimit: 0.5
     tileX: 1
     tileY: 0
@@ -2600,7 +2600,7 @@ MonoBehaviour:
       \u0442\u043E\u043B\u044C\u043A\u043E \u043D\u0430 \u0441\u0442\u0435\u043D\u0443."
     similarGroup: "\u041E\u043A\u043D\u0430"
     defaultAnchor: 0
-    embedDepth: 0.4
+    embedDepth: 0.2
     stretchLimit: 0.5
     tileX: 1
     tileY: 0
