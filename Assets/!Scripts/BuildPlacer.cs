@@ -667,6 +667,16 @@ public class BuildPlacer : MonoBehaviour
                 if (Mathf.Abs(hit.normal.y) > 0.1f) return false;
                 return true;
 
+            case BuildElementType.Roof:
+                // Только к верхней грани перекрытия
+                if (!hasHit) return false;
+                BuildElement roofParent = hit.collider.GetComponentInParent<BuildElement>();
+                if (roofParent == null) return false;
+                if (!BuildingSnapper.CanAttach(roofParent.type, current.type)) return false;
+
+                if (Vector3.Dot(hit.normal, Vector3.up) < 0.9f) return false;
+                return true;
+
             default:
                 return true;
         }
