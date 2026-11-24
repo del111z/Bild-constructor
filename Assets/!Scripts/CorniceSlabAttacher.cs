@@ -88,4 +88,55 @@ public class CorniceSlabAttacher : MonoBehaviour
     {
         
     }
+
+
+    #region для placer скриптов (вызов на префабе)
+
+    #endregion
+
+    #region геометрия
+
+    // Размеры самой модели считаем один раз (работает и на префабе-ассете, где Awake не вызывается)
+    private void EnsureMeasured()
+    {
+        if (measured) return;
+
+        measured = Measure(transform, out meshSize, out _);
+        if (lengthAxisMode == LengthAxis.X) lengthAxis = 0;
+        else if (lengthAxisMode == LengthAxis.Z) lengthAxis = 2;
+        else lengthAxis = meshSize.x >= meshSize.z ? 0 : 2;
+        depthAxis = lengthAxis == 0 ? 2 : 0;
+    }
+
+    // Габариты всех мешей внутри объекта в его собственных осях. Возвращает false, если мешей нет
+    private static bool Measure(Transform root, out Vector3 size, out Vector3 center)
+    {
+        Bounds bounds = new Bounds();
+        bool hasMesh = false;
+        foreach (MeshFilter meshFilter in root.GetComponentsInChildren<MeshFilter>())
+        {
+            if (meshFilter.sharedMesh == null) continue;
+            Matrix4x4 toLocal = root.worldToLocalMatrix * meshFilter.transform.localToWorldMatrix;
+            Bounds mesh = meshFilter.sharedMesh.bounds;
+            for (int i = 0; i < 8; i++)// 8 углов меша
+            {
+                Vector3 corner = mesh.center + Vector3.Scale(mesh.extents, new Vector3(i & 1, i >> 1 & 1, i >> 2 & 1) * 2f - Vector3.one);
+                Vector3 point = toLocal.MultiplyPoint3x4(corner);
+                if (hasMesh) bounds.Encapsulate(point);
+                else bounds = new Bounds(point, Vector3.zero);
+                hasMesh = true;
+            }
+        }
+        size = hasMesh ? bounds.size : Vector3.one;
+        center = hasMesh ? bounds.center : Vector3.zero;
+        return hasMesh;
+    }
+
+    #endregion
+
+    #region привязка и следование
+
+
+
+    #endregion
 }
