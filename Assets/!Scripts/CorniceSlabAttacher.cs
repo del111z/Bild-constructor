@@ -108,6 +108,13 @@ public class CorniceSlabAttacher : MonoBehaviour
         depthAxis = lengthAxis == 0 ? 2 : 0;
     }
 
+    // Минимальная длина стены для этого элемента
+    private float MinLength()
+    {
+        if (minWallLength > 0f) return minWallLength;
+        return meshSize[lengthAxis] * Mathf.Abs(transform.lossyScale[lengthAxis]);
+    }
+
     // Габариты всех мешей внутри объекта в его собственных осях. Возвращает false, если мешей нет
     private static bool Measure(Transform root, out Vector3 size, out Vector3 center)
     {
@@ -171,6 +178,46 @@ public class CorniceSlabAttacher : MonoBehaviour
         box.length = sizeA >= sizeB ? a : b;
         box.thickness = sizeA >= sizeB ? b : a;
         return true;
+    }
+
+    // Ближайшая стена рядом с bounds, у верха которой стоит элемент. Стена — объект с BuildElement типа Wall,
+    // к которой по BuildingSnapper.CanAttach можно крепить элемент типа childType, и не короче minLength
+    private bool FindWall(Bounds bounds, BuildElementType childType, float minLength, out BuildElement wallElement, out WallBox wallBox)
+    {
+        wallElement = null;
+        wallBox = default;
+        float bestDistance = float.MaxValue;
+
+        Vector3 extents = bounds.extents + Vector3.one * searchDistance;
+        foreach (Collider hit in Physics.OverlapBox(bounds.center, extents, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore))
+        {
+            BuildElement candidate = hit.GetComponentInParent<BuildElement>();
+            if (candidate == null || candidate.type != BuildElementType.Wall) continue;
+            if (!BuildingSnapper.CanAttach(candidate.type, childType)) continue;
+            if (!GetWallBox(candidate, out WallBox box)) continue;
+
+            // по высоте элемент должен задевать зону верха стены
+            if (bounds.max.y < box.Top - topZone || bounds.min.y > box.Top + topZone) continue;
+            if (box.Length < minLength - 0.001f) continue;// стена короче элемента
+
+            float distance = (hit.bounds.ClosestPoint(bounds.center) - bounds.center).sqrMagnitude;
+            if (distance < bestDistance)
+            {
+                bestDistance = distance;
+                wallElement = candidate;
+                wallBox = box;
+            }
+        }
+        return wallElement != null;
+    }
+
+    // Габариты элемента в мире (по осям мира; элемент стоит вдоль осей стены)
+    private Bounds WorldBounds()
+    {
+        Bounds local = block.LocalBounds;
+        Vector3 size = transform.rotation * Vector3.Scale(local.size, new Vector3(
+            Mathf.Abs(transform.lossyScale.x), Mathf.Abs(transform.lossyScale.y), Mathf.Abs(transform.lossyScale.z)));
+        return new Bounds(transform.TransformPoint(local.center), new Vector3(Mathf.Abs(size.x), Mathf.Abs(size.y), Mathf.Abs(size.z)));
     }
 
     #endregion
