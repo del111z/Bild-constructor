@@ -1,5 +1,7 @@
 using UnityEngine;
 
+
+
 public class CorniceSlabAttacher : MonoBehaviour
 {
 
@@ -77,16 +79,83 @@ public class CorniceSlabAttacher : MonoBehaviour
     private Quaternion lastRotation = Quaternion.identity;
     private float failedLength = -1f;// длина, которую не удалось выставить (чтобы не пробовать каждый кадр)
 
+    private void Awake()
+    {
+        block = GetComponentInParent<PlacedBlock>();
+        if (block == null) return;// призрак или префаб: сам ничего не делает
+
+        if (block.gameObject == gameObject)
+        {
+            isDriver = true;
+            return;
+        }
+
+        // копия префаба внутри контейнера: ставим водителя на контейнер (один на все копии) и убираем себя
+        CorniceSlabAttacher driver = block.GetComponent<CorniceSlabAttacher>();
+        if (driver == null)
+        {
+            driver = block.gameObject.AddComponent<CorniceSlabAttacher>();
+            driver.topZone = topZone;
+            driver.searchDistance = searchDistance;
+            driver.minWallLength = minWallLength;
+            driver.lengthAxisMode = lengthAxisMode;
+            driver.flipFacing = flipFacing;
+        }
+        Destroy(this);
+    }
+
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        
+        if (!isDriver) return;
+        if (block == null)// копия контейнера для призрака переноса: PlacedBlock с неё уже удалён
+        {
+            enabled = false;
+            return;
+        }
+
+        element = GetComponentInChildren<BuildElement>();
+        if (element == null || (element.type != BuildElementType.Overlap && element.type != BuildElementType.InterfloorCornice))
+        {
+            Debug.LogWarning($"WallAttachment '{name}': нужен BuildElement с типом Overlap или InterfloorCornice, привязка отключена");
+            enabled = false;
+            return;
+        }
+        EnsureMeasured();
     }
 
     // Update is called once per frame
     void Update()
     {
-        
+        if (!isDriver || !measured) return;
+        if (block == null)// PlacedBlock удалён (призрак переноса): привязывать нечего
+        {
+            enabled = false;
+            return;
+        }
+
+        // поставили или перенесли в другое место (или первый кадр) — ищем стену заново
+        bool moved = firstUpdate
+            || (transform.position - lastPosition).sqrMagnitude > 1e-6f
+            || Quaternion.Angle(transform.rotation, lastRotation) > 0.1f;
+        if (moved)
+        {
+            firstUpdate = false;
+            TryBind();
+            return;
+        }
+
+        if (!bound) return;
+
+        // стену удалили — элемент удаляется вместе с ней
+        if (supportRoot == null)
+        {
+            Destroy(gameObject);
+            return;
+        }
+        if (!supportRoot.gameObject.activeInHierarchy) return;// стену сейчас переносят
+
+        Apply();
     }
 
 
