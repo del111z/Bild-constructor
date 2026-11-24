@@ -656,6 +656,17 @@ public class BuildPlacer : MonoBehaviour
                 if (Vector3.Dot(hit.normal, Vector3.up) < 0.9f) return false;
                 return true;
 
+            case BuildElementType.InterfloorCornice:
+                // Только к боковым граням перекрытия
+                if (!hasHit) return false;
+                BuildElement corniceParent = hit.collider.GetComponentInParent<BuildElement>();
+                if (corniceParent == null) return false;
+                if (!BuildingSnapper.CanAttach(corniceParent.type, current.type)) return false;
+
+                // боковая грань: нормаль горизонтальна (верхняя грань запрещена — там стена/крыша)
+                if (Mathf.Abs(hit.normal.y) > 0.1f) return false;
+                return true;
+
             default:
                 return true;
         }
