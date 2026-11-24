@@ -646,15 +646,15 @@ public class BuildPlacer : MonoBehaviour
                 return parent != null && BuildingSnapper.CanAttach(parent.type, current.type);
 
             case BuildElementType.Overlap:
-                // Перекрытие — только к верхней грани стены или перекрытия
-                if (!hasHit) return false;
-                BuildElement overlapParent = hit.collider.GetComponentInParent<BuildElement>();
-                if (overlapParent == null) return false;
-                if (!BuildingSnapper.CanAttach(overlapParent.type, current.type)) return false;
-
-                // только верхняя грань (нормаль вверх)
-                if (Vector3.Dot(hit.normal, Vector3.up) < 0.9f) return false;
-                return true;
+            case BuildElementType.InterfloorCornice:
+                {
+                    // Перекрытие и межэтажный карниз — только у верха стены. Правила и сама привязка — в WallAttachment (на префабе элемента)
+                    if (!hasHit) return false;
+                    CorniceSlabAttacher attachment = prefab.GetComponent<CorniceSlabAttacher>();
+                    if (attachment == null) return false;
+                    Vector3 attachCenter = ghost.transform.position + obbCenterOffset;
+                    return attachment.CanPlaceAt(new Bounds(attachCenter, aabbExt * 2f));
+                }
 
             default:
                 return true;
