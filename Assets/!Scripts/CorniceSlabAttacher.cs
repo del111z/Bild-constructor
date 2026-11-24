@@ -58,6 +58,25 @@ public class CorniceSlabAttacher : MonoBehaviour
     [Tooltip("Выключено: лицевая сторона модели — в сторону плюса глубинной оси (от стены), задняя прижимается к стене. Включить, если элемент ставится лицом к стене")]
     public bool flipFacing = false;
 
+
+    // габариты самой модели (в осях корня при масштабе 1)
+    private bool measured;
+    private Vector3 meshSize = Vector3.one;
+    private int lengthAxis;// ось, вдоль которой элемент подгоняется под стену: 0 — X, 2 — Z
+    private int depthAxis;// ось, по которой элемент «выступает» от стены: другая горизонтальная ось
+
+    // компонент на контейнере PlacedBlock
+    private PlacedBlock block;
+    private BuildElement element;
+    private bool isDriver;
+    private Transform supportRoot;// корень стены (контейнер PlacedBlock стены или сам объект стены)
+    private int supportFace;// 0 — длинная грань +Across, 1 — длинная грань −Across, 2 — торец +Along, 3 — торец −Along
+    private bool bound;// элемент привязан к стене
+    private bool firstUpdate = true;// в первом кадре всегда ищем стену (элемент мог встать ровно в нулевую позу)
+    private Vector3 lastPosition;
+    private Quaternion lastRotation = Quaternion.identity;
+    private float failedLength = -1f;// длина, которую не удалось выставить (чтобы не пробовать каждый кадр)
+
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
