@@ -224,7 +224,44 @@ public class CorniceSlabAttacher : MonoBehaviour
 
     #region привязка и следование
 
+    
 
+    // Стена по корню: у стены из PlacedBlock BuildElement лежит на копии внутри контейнера
+    private static BuildElement wallOf(Transform root)
+    {
+        return root == null ? null : root.GetComponentInChildren<BuildElement>();
+    }
+
+    // Поза элемента у выбранной грани стены: верх на уровне верха стены, задняя сторона прижата к грани без зазора
+    private void MoveToPose(WallBox wall)
+    {
+        Bounds local = block.LocalBounds;
+        Vector3 scaleAbs = new Vector3(Mathf.Abs(transform.lossyScale.x), Mathf.Abs(transform.lossyScale.y), Mathf.Abs(transform.lossyScale.z));
+        float height = local.size.y * scaleAbs.y;
+        float depth = local.size[depthAxis] * scaleAbs[depthAxis];
+
+        bool endFace = supportFace >= 2;
+        float sign = supportFace % 2 == 0 ? 1f : -1f;
+        Vector3 outward = (endFace ? wall.Along : wall.Across) * sign;// от стены наружу
+        Vector3 wallCenter = wall.Center;
+        float wallHalf = endFace ? wall.Length * 0.5f : wall.Thickness * 0.5f;
+
+        Vector3 center = new Vector3(wallCenter.x, wall.Top - height * 0.5f, wallCenter.z) + outward * (wallHalf + depth * 0.5f);
+
+        // поворот вокруг Y: лицевая сторона (локальное направление +глубинной оси) смотрит от стены.
+        // Euler(0, a, 0) переводит X в (cos a, 0, −sin a), а Z в (sin a, 0, cos a)
+        Vector3 front = flipFacing ? -outward : outward;
+        float yaw = (depthAxis == 2 ? Mathf.Atan2(front.x, front.z) : Mathf.Atan2(-front.z, front.x)) * Mathf.Rad2Deg;
+        Quaternion rotation = Quaternion.Euler(0f, yaw, 0f);
+
+        Vector3 position = center - rotation * Vector3.Scale(local.center, transform.localScale);
+        bool same = (position - transform.position).sqrMagnitude < 1e-8f && Quaternion.Angle(rotation, transform.rotation) < 0.01f;
+        if (same) return;
+
+        transform.rotation = rotation;
+        transform.position = position;
+    }
 
     #endregion
 }
+
