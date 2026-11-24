@@ -92,6 +92,17 @@ public class CorniceSlabAttacher : MonoBehaviour
 
     #region для placer скриптов (вызов на префабе)
 
+    // Можно ли поставить элемент, если его габариты в мире — ghostBounds: рядом должна быть стена, к которой разрешено крепиться
+    // (BuildingSnapper.CanAttach), у верха которой стоит элемент, и стена не короче элемента
+    public bool CanPlaceAt(Bounds ghostBounds)
+    {
+        BuildElement prefabElement = GetComponent<BuildElement>();
+        if (prefabElement == null) return false;
+
+        EnsureMeasured();
+        return FindWall(ghostBounds, prefabElement.type, MinLength(), out _, out _);
+    }
+
     #endregion
 
     #region геометрия
