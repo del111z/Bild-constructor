@@ -132,6 +132,47 @@ public class CorniceSlabAttacher : MonoBehaviour
         return hasMesh;
     }
 
+    // Габариты стены. У стены из PlacedBlock берутся габариты группы (они меняются при растягивании копиями),
+    // иначе размеры считаются по мешам каждый раз: ничего не запоминаем, поэтому растянутая стена всегда измеряется заново
+    private static bool GetWallBox(BuildElement wallElement, out WallBox box)
+    {
+        box = default;
+        if (wallElement == null) return false;
+
+        PlacedBlock wallBlock = wallElement.GetComponentInParent<PlacedBlock>();
+        Transform root;
+        Vector3 size;
+        Vector3 center;
+        if (wallBlock != null)
+        {
+            root = wallBlock.transform;
+            Bounds local = wallBlock.LocalBounds;
+            size = local.size;
+            center = local.center;
+        }
+        else
+        {
+            root = wallElement.transform;
+            if (!Measure(root, out size, out center)) return false;
+        }
+
+        box.root = root;
+        box.localCenter = center;
+        box.localSize = size;
+
+        // вертикальная ось — та, что ближе всего к «вверх» (стена может быть из Blender с повёрнутой моделью)
+        float right = Mathf.Abs(root.right.y), up = Mathf.Abs(root.up.y), forward = Mathf.Abs(root.forward.y);
+        box.vertical = right >= up && right >= forward ? 0 : (up >= forward ? 1 : 2);
+
+        // из двух горизонтальных осей длина — та, где стена больше
+        int a = (box.vertical + 1) % 3, b = (box.vertical + 2) % 3;
+        float sizeA = size[a] * Mathf.Abs(root.lossyScale[a]);
+        float sizeB = size[b] * Mathf.Abs(root.lossyScale[b]);
+        box.length = sizeA >= sizeB ? a : b;
+        box.thickness = sizeA >= sizeB ? b : a;
+        return true;
+    }
+
     #endregion
 
     #region привязка и следование
