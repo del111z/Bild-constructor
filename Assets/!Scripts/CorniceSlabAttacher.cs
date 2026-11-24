@@ -41,7 +41,22 @@ public class CorniceSlabAttacher : MonoBehaviour
         }
     }
 
-    
+    [Header("Привязка к стене")]
+    [Tooltip("Привязка только у верха стены: по высоте элемент должен задевать зону от «верх стены − это число» до «верх стены + это число» (в метрах)")]
+    public float topZone = 0.3f;
+
+    [Tooltip("Насколько далеко (в метрах) от элемента искать стену")]
+    public float searchDistance = 0.5f;
+
+    [Tooltip("Минимальная длина стены (в метрах). 0 — длина самого элемента: стена короче элемента не подходит")]
+    public float minWallLength = 0f;
+
+    [Header("Модель")]
+    [Tooltip("Ось модели, вдоль которой элемент подгоняется под длину стены. Auto — большая из двух горизонтальных осей (при равенстве — X)")]
+    public LengthAxis lengthAxisMode = LengthAxis.Auto;
+
+    [Tooltip("Выключено: лицевая сторона модели — в сторону плюса глубинной оси (от стены), задняя прижимается к стене. Включить, если элемент ставится лицом к стене")]
+    public bool flipFacing = false;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
