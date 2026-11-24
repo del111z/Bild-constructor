@@ -6,7 +6,8 @@ public enum BuildElementType
     Window,                 // Окно
     Balcony,                // Балкон
     Overlap,               // Перекрытие
-    InterfloorCornice      // Межэтажный карниз
+    InterfloorCornice,      // Межэтажный карниз
+    Roof                    // Крыша
 }
 
 
