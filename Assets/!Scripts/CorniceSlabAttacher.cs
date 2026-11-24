@@ -224,7 +224,75 @@ public class CorniceSlabAttacher : MonoBehaviour
 
     #region привязка и следование
 
-    
+    // Ищем стену рядом с элементом, выбираем грань и привязываемся
+    private void TryBind()
+    {
+        bound = false;
+        supportRoot = null;
+        failedLength = -1f;
+
+        Bounds area = WorldBounds();
+        if (FindWall(area, element.type, MinLength(), out BuildElement wallElement, out WallBox wall))
+        {
+            Vector3 offset = area.center - wall.Center;
+            float along = Vector3.Dot(offset, wall.Along);
+            float across = Vector3.Dot(offset, wall.Across);
+
+            // у какой стороны стены стоит элемент. Торцы — только у перекрытия, и только если центр элемента правда за концом стены
+            int face = across >= 0f ? 0 : 1;
+            if (element.type == BuildElementType.Overlap)
+            {
+                float overAlong = Mathf.Abs(along) - wall.Length * 0.5f;
+                float overAcross = Mathf.Abs(across) - wall.Thickness * 0.5f;
+                if (overAlong > 0f && overAlong > overAcross) face = along >= 0f ? 2 : 3;
+            }
+
+            supportRoot = wall.root;
+            supportFace = face;
+            bound = true;
+            Apply();
+            string[] faceNames = { "длинной грани (+)", "длинной грани (−)", "торцу (+)", "торцу (−)" };
+            Debug.Log($"WallAttachment '{name}' привязан к стене '{wall.root.name}', к {faceNames[face]}");
+        }
+        else
+        {
+            Debug.Log($"WallAttachment '{name}': у верха стены элемент не стоит (или стена короче элемента), остаётся где стоит");
+        }
+
+        lastPosition = transform.position;
+        lastRotation = transform.rotation;
+    }
+
+    // Элемент встаёт в позу у стены, длина подгоняется под стену. Вызывается каждый кадр: если ничего не изменилось, ничего не делает
+    private void Apply()
+    {
+        if (!GetWallBox(wallOf(supportRoot), out WallBox wall)) return;
+
+        MoveToPose(wall);
+
+        // длина элемента вдоль стены = длина стены (у торца — толщина стены)
+        float target = (supportFace >= 2 ? wall.Thickness : wall.Length) / Mathf.Max(Mathf.Abs(transform.lossyScale[lengthAxis]), 0.0001f);
+        Vector3 size = block.GetSize();
+        if (Mathf.Abs(size[lengthAxis] - target) > 0.002f && Mathf.Abs(target - failedLength) > 0.002f)
+        {
+            Vector3 want = size;
+            want[lengthAxis] = target;
+            ResizeResult result = block.SetSize(want);
+            if (result == ResizeResult.Ok)
+            {
+                failedLength = -1f;
+                MoveToPose(wall);// SetSize держит свою точку привязки на месте, возвращаем элемент к стене
+            }
+            else
+            {
+                failedLength = target;
+                Debug.Log($"WallAttachment '{name}': длину {target:0.##} м выставить не удалось ({result})");
+            }
+        }
+
+        lastPosition = transform.position;
+        lastRotation = transform.rotation;
+    }
 
     // Стена по корню: у стены из PlacedBlock BuildElement лежит на копии внутри контейнера
     private static BuildElement wallOf(Transform root)
