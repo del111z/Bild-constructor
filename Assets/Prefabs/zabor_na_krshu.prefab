@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1842729125870374581}
   - component: {fileID: 900838396852434619}
+  - component: {fileID: -1659424221771686339}
   m_Layer: 0
   m_Name: zabor_na_krshu
   m_TagString: Untagged
@@ -54,6 +55,22 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.111694336, y: 1.0119629, z: 2.0079803}
   m_Center: {x: 0.0021362305, y: 0.0059814453, z: 0.0011978149}
+--- !u!114 &-1659424221771686339
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 508896058040842171}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8bd72b181727e6543a04e44bbd194315, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Scripts_asmdef::BuildElement
+  type: 6
+  wallAnchors: []
+  windowAnchors: []
+  topOverlapAnchors: []
 --- !u!1001 &500724937919504412
 PrefabInstance:
   m_ObjectHideFlags: 0

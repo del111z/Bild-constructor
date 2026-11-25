@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8787518740130880989}
   - component: {fileID: 3450612605235570485}
+  - component: {fileID: 5177822406845651632}
   m_Layer: 0
   m_Name: dver_odin
   m_TagString: Untagged
@@ -54,6 +55,22 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.16369629, y: 2.007965, z: 1.2115326}
   m_Center: {x: 0.035949707, y: 0.0004272461, z: 0.0000076293945}
+--- !u!114 &5177822406845651632
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 952528976917596722}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8bd72b181727e6543a04e44bbd194315, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Scripts_asmdef::BuildElement
+  type: 2
+  wallAnchors: []
+  windowAnchors: []
+  topOverlapAnchors: []
 --- !u!1001 &3269467503207693225
 PrefabInstance:
   m_ObjectHideFlags: 0
