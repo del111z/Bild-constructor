@@ -46,6 +46,8 @@ public class BuildPlacer : MonoBehaviour
         public Material[] lockedMaterials;
         [Tooltip("То же по названию: если имя материала содержит этот текст (без учёта регистра), он не меняется.")]
         public string[] lockedMaterialNames;
+
+        public float openingMargin { get; internal set; }
     }
 
     [Header("Неизменяемые материалы для ВСЕХ моделей (по части названия)")]
@@ -94,6 +96,7 @@ public class BuildPlacer : MonoBehaviour
     private Vector3 ghostAnchorOffset;    // от центра габаритов до точки привязки (в мире)
     private Vector3 aabbExt;              // половинные размеры мирового AABB (для привязки к сетке)
     private PlacedBlock movingBlock;      // блок, который сейчас переносится (скрыт, пока виден призрак)
+    private PlacedBlock attachTarget;       // стена, к которой привязан призрак (вырезаем под неё проём)
     private bool prevTrigger;
     private bool prevCancel;
 
@@ -281,6 +284,7 @@ public class BuildPlacer : MonoBehaviour
     public void BeginMove(PlacedBlock block)
     {
         if (block == null) return;
+        block.DetachFromWall();                         // пока окно несём, проём в старой стене закрыт
         ClearGhost();                                   // если уже был призрак или перенос - сбросить
 
         Bounds lb = block.LocalBounds;
@@ -322,14 +326,14 @@ public class BuildPlacer : MonoBehaviour
     }
 
     /// <summary>Свободен ли объём (для проверки роста блока в меню редактирования). ignore - сам блок.</summary>
-    public bool IsBoxFree(Vector3 center, Vector3 extents, Quaternion rotation, PlacedBlock ignore)
+    public bool IsBoxFree(Vector3 center, Vector3 extents, Quaternion rotation, PlacedBlock ignore, PlacedBlock ignore2 = null)
     {
         if (PlayArea.Instance != null && PlayArea.Instance.IsBelowFloor(center.y - RotatedExtents(rotation, extents).y)) return false;
         Collider[] overlaps = Physics.OverlapBox(center, extents * overlapShrink, rotation, ~0, QueryTriggerInteraction.Ignore);
         foreach (var c in overlaps)
         {
             PlacedBlock owner = c.GetComponentInParent<PlacedBlock>();
-            if (owner != null && owner == ignore) continue;
+            if (owner != null && (owner == ignore || owner == ignore2)) continue;
             if (blockOnAnyCollider || owner != null) return false;
         }
         return true;
@@ -518,9 +522,10 @@ public class BuildPlacer : MonoBehaviour
 
         Vector3 worldCenter = pivot + obbCenterOffset;
         if (PlayArea.Instance != null && PlayArea.Instance.IsBelowFloor(worldCenter.y - aabbExt.y)) return false;   // под полом (у Plane нет толщины)
-        
+
         // Стена, к которой крепимся, пересекаться с окном может (оно в неё врезается)
         PlacedBlock attachParent = hasHit ? hit.collider.GetComponentInParent<PlacedBlock>() : null;
+        attachTarget = attachParent;
 
         Collider[] overlaps = Physics.OverlapBox(worldCenter, obbExt * overlapShrink,
             ghostRot, ~0, QueryTriggerInteraction.Ignore);
@@ -553,6 +558,7 @@ public class BuildPlacer : MonoBehaviour
             movingBlock = null;
             mb.transform.SetPositionAndRotation(ghost.transform.position, ghost.transform.rotation);
             mb.gameObject.SetActive(true);
+            AttachWindowToWall(mb);
             LastPlaceFrame = Time.frameCount;
             ClearGhost();
             return;
@@ -560,6 +566,7 @@ public class BuildPlacer : MonoBehaviour
 
         PlacedBlock block = SpawnBlock(selectedIndex, ghost.transform.position, ghost.transform.rotation);
         if (block == null) return;
+        AttachWindowToWall(block);
         LastPlaceFrame = Time.frameCount;
 
         // по ТЗ при нажатии (не удержании) новый призрак не появляется
@@ -681,5 +688,19 @@ public class BuildPlacer : MonoBehaviour
                 return true;
         }
     }
+
+    /// <summary>Если блок — окно и призрак привязан к стене — вырезать в стене проём.</summary>
+    private void AttachWindowToWall(PlacedBlock block)
+    {
+        if (block == null || attachTarget == null) return;
+        BuildElement be = block.GetComponentInChildren<BuildElement>();
+        if (be == null || be.type != BuildElementType.Window) return;
+        float margin = 0.01f;
+        if (models != null && block.modelIndex >= 0 && block.modelIndex < models.Length)
+            margin = models[block.modelIndex].openingMargin;
+        block.AttachToWall(attachTarget, margin);
+    }
+
+
 }
 

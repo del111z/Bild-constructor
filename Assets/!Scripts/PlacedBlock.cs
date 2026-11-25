@@ -63,6 +63,7 @@ public class PlacedBlock : MonoBehaviour
         public Transform t;
         public Renderer[] rends;
         public Material[][] orig;
+        public Bounds local;
     }
 
     private readonly List<Copy> copies = new List<Copy>();
@@ -263,13 +264,14 @@ public class PlacedBlock : MonoBehaviour
                 Vector3 newPos = transform.position + (before - anchorAfter);
                 Vector3 centerW = newPos + rot * Vector3.Scale(sc, nb.center);
                 Vector3 ext = Vector3.Scale(nb.extents, new Vector3(Mathf.Abs(sc.x), Mathf.Abs(sc.y), Mathf.Abs(sc.z)));
-                if (!bp.IsBoxFree(centerW, ext, rot, this)) return ResizeResult.Blocked;
+                if (!bp.IsBoxFree(centerW, ext, rot, this, hostWall)) return ResizeResult.Blocked;
             }
         }
 
         Apply(n, f);
         Vector3 after = transform.TransformPoint(PinPoint(LocalBounds, faceAxis, faceSign));
         transform.position += before - after;       // точка привязки (или противоположная грань) остаётся на месте
+        if (hostWall != null) hostWall.UpdateOpening(this, ComputeWorldBounds(), openingMargin);   // дыра растёт вместе с окном
         return ResizeResult.Ok;
     }
 
@@ -344,13 +346,17 @@ public class PlacedBlock : MonoBehaviour
             Copy c = copies[i + n[0] * (j + n[1] * k)];
             c.t.localRotation = Quaternion.identity;
             c.t.localScale = Vector3.Scale(baseScale, fv);
-            // нижний угол копии (umin умноженный на масштаб) встаёт на свою ячейку
-            c.t.localPosition = umin + new Vector3(i * s.x, j * s.y, k * s.z) - Vector3.Scale(fv, umin);
-        }
+                    
+                    c.t.localPosition = umin + new Vector3(i * s.x, j * s.y, k * s.z) - Vector3.Scale(fv, umin);
+                    c.local = new Bounds(
+                        c.t.localPosition + Vector3.Scale(fv, unitBounds.center),
+                        Vector3.Scale(fv, unitBounds.extents) * 2f);
+                }
 
         counts = new Vector3Int(n[0], n[1], n[2]);
         totalSize = new Vector3(n[0] * s.x, n[1] * s.y, n[2] * s.z);
         ReapplyLook();
+        RefreshOpenings();
     }
 
     // ---------- отражение ----------
@@ -461,5 +467,125 @@ public class PlacedBlock : MonoBehaviour
 
         if (s.colorIndex >= 0) SetColor(s.customColor, s.colorIndex);
         else ClearColor();
+    }
+
+    // ---------- проёмы под окна ----------
+
+    private class Opening
+    {
+        public PlacedBlock owner;   // окно, которое вырезало проём
+        public Bounds local;        // проём в локальных координатах контейнера
+    }
+
+    private readonly List<Opening> openings = new List<Opening>();
+
+    /// <summary>Окно встало в стену — вырезать проём под него.</summary>
+    public void AddOpening(PlacedBlock owner, Bounds worldBounds, float margin)
+    {
+        if (owner == null) return;
+        RemoveOpening(owner);                       // на случай повторной регистрации
+        Bounds lb = WorldToLocalBounds(worldBounds);
+        lb.Expand(margin);                          // проём чуть больше окна, чтобы рама перекрыла срез
+        openings.Add(new Opening { owner = owner, local = lb });
+        RefreshOpenings();
+    }
+
+    /// <summary>Окно растянули/переместили — пересчитать проём.</summary>
+    public void UpdateOpening(PlacedBlock owner, Bounds worldBounds, float margin)
+    {
+        for (int i = 0; i < openings.Count; i++)
+        {
+            if (openings[i].owner != owner) continue;
+            Bounds lb = WorldToLocalBounds(worldBounds);
+            lb.Expand(margin);
+            openings[i].local = lb;
+            RefreshOpenings();
+            return;
+        }
+    }
+
+    /// <summary>Окно убрали/перенесли — закрыть проём.</summary>
+    public void RemoveOpening(PlacedBlock owner)
+    {
+        if (openings.RemoveAll(o => o.owner == owner) > 0) RefreshOpenings();
+    }
+
+    private Bounds WorldToLocalBounds(Bounds b)
+    {
+        Vector3 c = transform.InverseTransformPoint(b.center);
+        Vector3 e = AbsRot(Quaternion.Inverse(transform.rotation), b.extents);
+        e = Vector3.Scale(e, new Vector3(Mathf.Abs(transform.localScale.x),
+                                         Mathf.Abs(transform.localScale.y),
+                                         Mathf.Abs(transform.localScale.z)));
+        return new Bounds(c, e * 2f);
+    }
+
+    private static Vector3 AbsRot(Quaternion rot, Vector3 v)
+    {
+        Vector3 ax = rot * Vector3.right, ay = rot * Vector3.up, az = rot * Vector3.forward;
+        return new Vector3(
+            Mathf.Abs(ax.x) * v.x + Mathf.Abs(ay.x) * v.y + Mathf.Abs(az.x) * v.z,
+            Mathf.Abs(ax.y) * v.x + Mathf.Abs(ay.y) * v.y + Mathf.Abs(az.y) * v.z,
+            Mathf.Abs(ax.z) * v.x + Mathf.Abs(ay.z) * v.y + Mathf.Abs(az.z) * v.z);
+    }
+
+    /// <summary>Спрятать копии, попавшие в проёмы, остальные показать.</summary>
+    private void RefreshOpenings()
+    {
+        if (openings.Count == 0)
+        {
+            foreach (Copy c in copies)
+                if (c.t != null && !c.t.gameObject.activeSelf) c.t.gameObject.SetActive(true);
+            return;
+        }
+        foreach (Copy c in copies)
+        {
+            if (c.t == null) continue;
+            bool inside = false;
+            foreach (Opening o in openings)
+                if (o.local.Intersects(c.local)) { inside = true; break; }
+            c.t.gameObject.SetActive(!inside);
+        }
+    }
+
+    // ---------- сторона окна: привязка к стене ----------
+
+    [Header("Проём в стене (только для окон)")]
+    [Tooltip("Стена, в которой вырезан проём под этот блок. Заполняется автоматически.")]
+    public PlacedBlock hostWall;
+    [Tooltip("Запас проёма вокруг окна, м — чтобы рама перекрывала срез стены.")]
+    public float openingMargin = 0.01f;
+
+    /// <summary>Габариты всей группы в мировых координатах.</summary>
+    public Bounds ComputeWorldBounds()
+    {
+        Bounds lb = LocalBounds;
+        Vector3 sc = transform.localScale;
+        Vector3 c = transform.TransformPoint(lb.center);
+        Vector3 e = AbsRot(transform.rotation, Vector3.Scale(lb.extents,
+            new Vector3(Mathf.Abs(sc.x), Mathf.Abs(sc.y), Mathf.Abs(sc.z))));
+        return new Bounds(c, e * 2f);
+    }
+
+    /// <summary>Окно встало в стену — вырезать проём.</summary>
+    public void AttachToWall(PlacedBlock wall, float margin)
+    {
+        DetachFromWall();
+        hostWall = wall;
+        openingMargin = margin;
+        if (wall != null) wall.AddOpening(this, ComputeWorldBounds(), openingMargin);
+    }
+
+    /// <summary>Окно ушло со стены (перенос) — закрыть проём.</summary>
+    public void DetachFromWall()
+    {
+        if (hostWall != null) hostWall.RemoveOpening(this);
+        hostWall = null;
+    }
+
+    private void OnDestroy()
+    {
+        // окно уничтожено (удаление в меню) — проём закрывается
+        if (hostWall != null) hostWall.RemoveOpening(this);
     }
 }
