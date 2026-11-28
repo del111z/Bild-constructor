@@ -699,6 +699,9 @@ public class BuildPlacer : MonoBehaviour
         if (models != null && block.modelIndex >= 0 && block.modelIndex < models.Length)
             margin = models[block.modelIndex].openingMargin;
         block.AttachToWall(attachTarget, margin);
+
+        block.AttachToWall(attachTarget, margin);
+        Debug.Log("[BuildPlacer] Окно вставлено в стену: " + attachTarget.name);   // ← временно
     }
 
 
