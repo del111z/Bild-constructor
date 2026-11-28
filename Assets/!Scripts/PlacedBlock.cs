@@ -480,13 +480,12 @@ public class PlacedBlock : MonoBehaviour
     private readonly List<Opening> openings = new List<Opening>();
 
     /// <summary>Окно встало в стену — вырезать проём под него.</summary>
+    /// <summary>Окно встало в стену — вырезать проём под него (на всю толщину стены).</summary>
     public void AddOpening(PlacedBlock owner, Bounds worldBounds, float margin)
     {
         if (owner == null) return;
         RemoveOpening(owner);                       // на случай повторной регистрации
-        Bounds lb = WorldToLocalBounds(worldBounds);
-        lb.Expand(margin);                          // проём чуть больше окна, чтобы рама перекрыла срез
-        openings.Add(new Opening { owner = owner, local = lb });
+        openings.Add(new Opening { owner = owner, local = MakeOpeningLocal(worldBounds, margin) });
         RefreshOpenings();
     }
 
@@ -496,12 +495,25 @@ public class PlacedBlock : MonoBehaviour
         for (int i = 0; i < openings.Count; i++)
         {
             if (openings[i].owner != owner) continue;
-            Bounds lb = WorldToLocalBounds(worldBounds);
-            lb.Expand(margin);
-            openings[i].local = lb;
+            openings[i].local = MakeOpeningLocal(worldBounds, margin);
             RefreshOpenings();
             return;
         }
+    }
+
+    /// <summary>Проём в локальных координатах: габариты окна + запас, растянутые на всю толщину стены.</summary>
+    private Bounds MakeOpeningLocal(Bounds worldBounds, float margin)
+    {
+        Bounds lb = WorldToLocalBounds(worldBounds);
+        lb.Expand(margin);
+
+        // Ось толщины стены — самая короткая из габаритов одной копии.
+        // Растягиваем проём по ней так, чтобы дыра была гарантированно насквозь.
+        Vector3 u = unitBounds.size;
+        int depthAxis = u.x <= u.y && u.x <= u.z ? 0 : (u.y <= u.z ? 1 : 2);
+        Vector3 e = lb.extents;
+        e[depthAxis] = 1000f;
+        return new Bounds(lb.center, e * 2f);
     }
 
     /// <summary>Окно убрали/перенесли — закрыть проём.</summary>
@@ -530,6 +542,20 @@ public class PlacedBlock : MonoBehaviour
     }
 
     /// <summary>Спрятать копии, попавшие в проёмы, остальные показать.</summary>
+    /// <summary>Локальные габариты копии считаем из трансформа — корректно даже до первого Apply().</summary>
+    private Bounds CopyLocalBounds(Copy c)
+    {
+        Vector3 bs = baseScale;
+        Vector3 fv = new Vector3(
+            c.t.localScale.x / (Mathf.Abs(bs.x) > 1e-6f ? bs.x : 1f),
+            c.t.localScale.y / (Mathf.Abs(bs.y) > 1e-6f ? bs.y : 1f),
+            c.t.localScale.z / (Mathf.Abs(bs.z) > 1e-6f ? bs.z : 1f));
+        return new Bounds(
+            c.t.localPosition + Vector3.Scale(fv, unitBounds.center),
+            Vector3.Scale(fv, unitBounds.extents) * 2f);
+    }
+
+    /// <summary>Спрятать копии, попавшие в проёмы, остальные показать.</summary>
     private void RefreshOpenings()
     {
         if (openings.Count == 0)
@@ -541,9 +567,10 @@ public class PlacedBlock : MonoBehaviour
         foreach (Copy c in copies)
         {
             if (c.t == null) continue;
+            Bounds cell = CopyLocalBounds(c);
             bool inside = false;
             foreach (Opening o in openings)
-                if (o.local.Intersects(c.local)) { inside = true; break; }
+                if (o.local.Intersects(cell)) { inside = true; break; }
             c.t.gameObject.SetActive(!inside);
         }
     }
