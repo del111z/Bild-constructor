@@ -67,6 +67,25 @@ public class PlacedBlock : MonoBehaviour
     }
 
     private readonly List<Copy> copies = new List<Copy>();
+    private readonly List<Copy> pieces = new List<Copy>();   // куски стены вокруг проёмов
+
+    private System.Collections.Generic.IEnumerable<Copy> AllCopies()
+    {
+        foreach (Copy c in copies) yield return c;
+        foreach (Copy c in pieces) yield return c;
+    }
+
+    /// <summary>Ось толщины стены (самая короткая сторона одной копии) в мировых координатах.</summary>
+    public Vector3 ThicknessAxisWorld()
+    {
+        Vector3 local = Vector3.zero;
+        local[DepthAxis()] = 1f;
+        return (transform.rotation * local).normalized;
+    }
+
+    /// <summary>Центр габаритов группы в мировых координатах.</summary>
+    public Vector3 WorldCenter { get { return transform.TransformPoint(LocalBounds.center); } }
+
     private GameObject prefab;
     private Bounds unitBounds;          // габариты одной копии (масштаб 1) в локальных координатах контейнера
     private Vector3 baseScale = Vector3.one;
@@ -75,6 +94,7 @@ public class PlacedBlock : MonoBehaviour
     private MaterialPropertyBlock mpb;
     private Material[] lockedMats = new Material[0];
     private string[] lockedNames = new string[0];
+
 
     // ---------- создание ----------
 
@@ -103,7 +123,7 @@ public class PlacedBlock : MonoBehaviour
     /// <summary>Оставлено для совместимости: всё готово после Init.</summary>
     public void EnsureInit() { }
 
-    private Copy CreateCopy()
+    private Copy CreateCopy(bool piece = false)
     {
         GameObject go = Instantiate(prefab, transform, false);
         go.name = prefab.name;
@@ -126,7 +146,7 @@ public class PlacedBlock : MonoBehaviour
         Copy c = new Copy { t = go.transform, rends = list.ToArray() };
         c.orig = new Material[c.rends.Length][];
         for (int i = 0; i < c.rends.Length; i++) c.orig[i] = c.rends[i].sharedMaterials;
-        copies.Add(c);
+        (piece ? pieces : copies).Add(c);
         return c;
     }
 
@@ -410,7 +430,7 @@ public class PlacedBlock : MonoBehaviour
 
     private void ApplyMaterialAll()
     {
-        foreach (Copy c in copies)
+        foreach (Copy c in AllCopies())
         {
             for (int i = 0; i < c.rends.Length; i++)
             {
@@ -426,7 +446,7 @@ public class PlacedBlock : MonoBehaviour
 
     private void ApplyColorAll()
     {
-        foreach (Copy c in copies)
+        foreach (Copy c in AllCopies())
         {
             for (int i = 0; i < c.rends.Length; i++)
             {
@@ -502,15 +522,17 @@ public class PlacedBlock : MonoBehaviour
     }
 
     /// <summary>Проём в локальных координатах: габариты окна + запас, растянутые на всю толщину стены.</summary>
+    private int DepthAxis()
+    {
+        Vector3 u = unitBounds.size;
+        return u.x <= u.y && u.x <= u.z ? 0 : (u.y <= u.z ? 1 : 2);
+    }
+
     private Bounds MakeOpeningLocal(Bounds worldBounds, float margin)
     {
         Bounds lb = WorldToLocalBounds(worldBounds);
         lb.Expand(margin);
-
-        // Ось толщины стены — самая короткая из габаритов одной копии.
-        // Растягиваем проём по ней так, чтобы дыра была гарантированно насквозь.
-        Vector3 u = unitBounds.size;
-        int depthAxis = u.x <= u.y && u.x <= u.z ? 0 : (u.y <= u.z ? 1 : 2);
+        int depthAxis = DepthAxis();
         Vector3 e = lb.extents;
         e[depthAxis] = 1000f;
         return new Bounds(lb.center, e * 2f);
@@ -556,23 +578,116 @@ public class PlacedBlock : MonoBehaviour
     }
 
     /// <summary>Спрятать копии, попавшие в проёмы, остальные показать.</summary>
+    private void ClearPieces()
+    {
+        foreach (Copy p in pieces)
+            if (p.t != null)
+            {
+                p.t.gameObject.SetActive(false);    // коллайдеры пропадают сразу, не ждут конца кадра
+                Destroy(p.t.gameObject);
+            }
+        pieces.Clear();
+    }
+
     private void RefreshOpenings()
     {
+        ClearPieces();
+
         if (openings.Count == 0)
         {
             foreach (Copy c in copies)
                 if (c.t != null && !c.t.gameObject.activeSelf) c.t.gameObject.SetActive(true);
             return;
         }
+
+        int depth = DepthAxis();
+        bool created = false;
+
         foreach (Copy c in copies)
         {
             if (c.t == null) continue;
             Bounds cell = CopyLocalBounds(c);
-            bool inside = false;
+
+            List<Bounds> rects = new List<Bounds> { cell };
+            bool cut = false;
             foreach (Opening o in openings)
-                if (o.local.Intersects(cell)) { inside = true; break; }
-            c.t.gameObject.SetActive(!inside);
+            {
+                if (!o.local.Intersects(cell)) continue;
+                cut = true;
+                List<Bounds> next = new List<Bounds>();
+                foreach (Bounds r in rects) SubtractOpening(r, o.local, depth, next);
+                rects = next;
+            }
+
+            c.t.gameObject.SetActive(!cut);     // целую копию прячем только если из неё вырезали проём
+            if (!cut) continue;
+
+            foreach (Bounds r in rects) { CreatePiece(r); created = true; }
         }
+
+        if (created) ReapplyLook();             // куски должны выглядеть как остальная стена
+    }
+
+    /// <summary>Вычитает проём из прямоугольника r (по двум осям вдоль стены), толщина не режется.</summary>
+    private static void SubtractOpening(Bounds r, Bounds o, int depth, List<Bounds> result)
+    {
+        const float eps = 0.001f;
+        int a = (depth + 1) % 3, b = (depth + 2) % 3;
+        Vector3 rmin = r.min, rmax = r.max, omin = o.min, omax = o.max;
+
+        if (omax[a] <= rmin[a] + eps || omin[a] >= rmax[a] - eps ||
+            omax[b] <= rmin[b] + eps || omin[b] >= rmax[b] - eps)
+        {
+            result.Add(r);                      // проём этого куска не касается
+            return;
+        }
+
+        float a0 = Mathf.Max(omin[a], rmin[a]), a1 = Mathf.Min(omax[a], rmax[a]);
+        float b0 = Mathf.Max(omin[b], rmin[b]), b1 = Mathf.Min(omax[b], rmax[b]);
+
+        Vector3 mn, mx;
+
+        if (a0 - rmin[a] > eps)                 // полоса "до проёма" по оси a
+        {
+            mn = rmin; mx = rmax; mx[a] = a0;
+            result.Add(MakeBox(mn, mx));
+        }
+        if (rmax[a] - a1 > eps)                 // полоса "после проёма" по оси a
+        {
+            mn = rmin; mx = rmax; mn[a] = a1;
+            result.Add(MakeBox(mn, mx));
+        }
+        if (b0 - rmin[b] > eps)                 // под проёмом
+        {
+            mn = rmin; mx = rmax; mn[a] = a0; mx[a] = a1; mx[b] = b0;
+            result.Add(MakeBox(mn, mx));
+        }
+        if (rmax[b] - b1 > eps)                 // над проёмом
+        {
+            mn = rmin; mx = rmax; mn[a] = a0; mx[a] = a1; mn[b] = b1;
+            result.Add(MakeBox(mn, mx));
+        }
+    }
+
+    private static Bounds MakeBox(Vector3 min, Vector3 max)
+    {
+        Bounds b = new Bounds();
+        b.SetMinMax(min, max);
+        return b;
+    }
+
+    /// <summary>Копия префаба, растянутая ровно под заданный объём (та же формула, что в Apply).</summary>
+    private void CreatePiece(Bounds pb)
+    {
+        Copy p = CreateCopy(true);
+        Vector3 u = unitBounds.size;
+        Vector3 fv = new Vector3(
+            pb.size.x / Mathf.Max(u.x, 1e-4f),
+            pb.size.y / Mathf.Max(u.y, 1e-4f),
+            pb.size.z / Mathf.Max(u.z, 1e-4f));
+        p.t.localRotation = Quaternion.identity;
+        p.t.localScale = Vector3.Scale(baseScale, fv);
+        p.t.localPosition = pb.min - Vector3.Scale(fv, unitBounds.min);
     }
 
     // ---------- сторона окна: привязка к стене ----------

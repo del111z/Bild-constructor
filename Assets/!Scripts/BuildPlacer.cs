@@ -47,7 +47,9 @@ public class BuildPlacer : MonoBehaviour
         [Tooltip("То же по названию: если имя материала содержит этот текст (без учёта регистра), он не меняется.")]
         public string[] lockedMaterialNames;
 
-        public float openingMargin { get; internal set; }
+        [Header("Проём в стене")]
+        [Tooltip("Запас проёма вокруг окна, м (чтобы рама перекрывала срез стены).")]
+        public float openingMargin = 0.01f;
     }
 
     [Header("Неизменяемые материалы для ВСЕХ моделей (по части названия)")]
@@ -124,6 +126,13 @@ public class BuildPlacer : MonoBehaviour
         models != null && selectedIndex >= 0 && selectedIndex < models.Length
             ? models[selectedIndex].embedDepth
             : 0f;
+
+    private bool SelectedIsWindow()
+    {
+        GameObject p = SelectedPrefab;
+        BuildElement be = p != null ? p.GetComponent<BuildElement>() : null;
+        return be != null && be.type == BuildElementType.Window;
+    }
 
     /// <summary>Кадр, в котором был поставлен блок (чтобы тот же Trigger не выбрал его сразу).</summary>
     public int LastPlaceFrame { get; private set; } = -1;
@@ -501,8 +510,23 @@ public class BuildPlacer : MonoBehaviour
             center += push;
 
             // Врезка: утопить элемент внутрь стены (для окон и т.п.)
+            // Окно: ставим в середину толщины стены. Для остальных - прежняя врезка embedDepth.
+            bool centeredInWall = false;
+            if (SelectedIsWindow())
+            {
+                PlacedBlock wallHit = hit.collider.GetComponentInParent<PlacedBlock>();
+                if (wallHit != null && wallHit != movingBlock)
+                {
+                    Vector3 thick = wallHit.ThicknessAxisWorld();
+                    if (Mathf.Abs(Vector3.Dot(thick, n)) > 0.9f)    // попали в большую грань стены
+                    {
+                        center += n * Vector3.Dot(wallHit.WorldCenter - center, n);
+                        centeredInWall = true;
+                    }
+                }
+            }
             float embed = SelectedEmbedDepth;
-            if (embed > 0f) center -= n * embed;
+            if (!centeredInWall && embed > 0f) center -= n * embed;
 
             if (snapToGrid && gridSize > 0.0001f) center = SnapCenter(center, n);
             pivot = center - obbCenterOffset;
@@ -699,9 +723,7 @@ public class BuildPlacer : MonoBehaviour
         if (models != null && block.modelIndex >= 0 && block.modelIndex < models.Length)
             margin = models[block.modelIndex].openingMargin;
         block.AttachToWall(attachTarget, margin);
-
-        block.AttachToWall(attachTarget, margin);
-        Debug.Log("[BuildPlacer] Окно вставлено в стену: " + attachTarget.name);   // ← временно
+        Debug.Log("[BuildPlacer] Окно вставлено в стену: " + attachTarget.name);   // можно удалить после проверки
     }
 
 
