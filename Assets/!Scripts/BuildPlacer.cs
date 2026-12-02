@@ -485,6 +485,18 @@ public class BuildPlacer : MonoBehaviour
             }
             center += push;
             if (snapToGrid && gridSize > 0.0001f) center = SnapCenter(center, n);
+
+            // Карниз: доводим позицию под боковую грань перекрытия
+            BuildElement ghostElement = SelectedPrefab != null ? SelectedPrefab.GetComponent<BuildElement>() : null;
+            if (ghostElement != null && ghostElement.type == BuildElementType.InterfloorCornice)
+            {
+                BuildElement parentElement = hit.collider.GetComponentInParent<BuildElement>();
+                if (parentElement != null && parentElement.type == BuildElementType.Overlap)
+                {
+                    BuildingSnapper.SnapCorniceToOverlapSide(n, hit.collider, obbExt, ref center);
+                }
+            }
+
             pivot = center - obbCenterOffset;
             grounded = true;
         }

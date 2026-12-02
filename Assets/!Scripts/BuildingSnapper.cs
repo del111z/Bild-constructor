@@ -73,5 +73,33 @@ public static class BuildingSnapper
         return insideX && insideZ;
     }
 
+    /// <summary>
+    /// ƒоводка карниза, прицепленного к боковой грани перекрыти€:
+    /// верх карниза выравниваетс€ по верху перекрыти€, а вдоль грани Ч по длине плиты.
+    /// </summary>
+    public static void SnapCorniceToOverlapSide(Vector3 hitNormal, Collider overlapCollider, Vector3 obbExt, ref Vector3 center)
+    {
+        if (overlapCollider == null) return;
+        Bounds pb = overlapCollider.bounds;   // мировой AABB перекрыти€
 
+        // 1) ¬ертикаль: верх карниза = верху перекрыти€.
+        //    ≈сли карниз должен Ђвисетьї внизу плиты, замени на: center.y = pb.min.y + obbExt.y;
+        center.y = pb.max.y - obbExt.y;
+
+        // 2) ¬доль грани: направление стороны перекрыти€ (горизонтально, перпендикул€рно нормали)
+        Vector3 side = Vector3.Cross(Vector3.up, hitNormal).normalized;
+
+        float slabHalf = Vector3.Dot(pb.size, side) * 0.5f;      // половина длины плиты вдоль грани
+        float corniceHalf = Mathf.Abs(Vector3.Dot(obbExt, side)); // половина длины карниза вдоль грани
+
+        // центр плиты вдоль грани
+        float slabCenter = Vector3.Dot(pb.center, side);
+        // жЄстко: карниз не вылезает за кра€ плиты
+        float clamped = Mathf.Clamp(
+            Vector3.Dot(center, side),
+            slabCenter - slabHalf + corniceHalf,
+            slabCenter + slabHalf - corniceHalf);
+
+        center += side * (clamped - Vector3.Dot(center, side));
+    }
 }
