@@ -219,6 +219,7 @@ public class Mainmenu : MonoBehaviour
     private const float TabH = 110f;
     private const float TabGap = 20f;
     private const float InfoX = 740f;
+    private const float TabsRight = InfoX + 380f;   // правый край вкладок = правый край правой колонки
 
     private class MenuButton
     {
@@ -630,7 +631,8 @@ public class Mainmenu : MonoBehaviour
         bool showTabBar = names.Count > 0;
         if (!showTabBar) names.Add("Все");
 
-        float tabW = Mathf.Min(360f, (GridW - (names.Count - 1) * TabGap) / names.Count);
+        // вкладки занимают всю ширину: от левого края сетки до правого края правой колонки
+        float tabW = (TabsRight - GridLeft - (names.Count - 1) * TabGap) / names.Count;
         for (int i = 0; i < names.Count; i++)
         {
             RectTransform page = MakeRect("Page_" + names[i], canvasRect, Vector2.zero, new Vector2(W, H));
@@ -640,28 +642,28 @@ public class Mainmenu : MonoBehaviour
                 int idx = i;
                 Vector2 pos = new Vector2(GridLeft + tabW * 0.5f + i * (tabW + TabGap), TabY);
                 tab.button = CreateButton(names[i], canvasRect, pos, new Vector2(tabW, TabH), 44,
-                    () => SelectTab(idx), true);
+                    () => SelectTab(idx), true, true);
             }
             tabInfos.Add(tab);
         }
 
         // панель справа: превью, название, описание
-        RectTransform previewBack = MakeRect("PreviewBack", canvasRect, new Vector2(InfoX, 440), new Vector2(680, 680));
+        RectTransform previewBack = MakeRect("PreviewBack", canvasRect, new Vector2(InfoX, 350), new Vector2(620, 620));
         Image pbImg = previewBack.gameObject.AddComponent<Image>();
         pbImg.color = previewBackColor;
         ApplyRounded(pbImg, 60);
         pbImg.raycastTarget = false;
 
-        RectTransform pv = MakeRect("Preview", previewBack, Vector2.zero, new Vector2(640, 640));
+        RectTransform pv = MakeRect("Preview", previewBack, Vector2.zero, new Vector2(580, 580));
         previewImage = pv.gameObject.AddComponent<Image>();
         previewImage.preserveAspect = true;
         previewImage.raycastTarget = false;
 
-        RectTransform nameRt = MakeRect("Name", canvasRect, new Vector2(InfoX, 20), new Vector2(760, 100));
+        RectTransform nameRt = MakeRect("Name", canvasRect, new Vector2(InfoX, -40), new Vector2(760, 100));
         nameText = MakeLabel(nameRt, "", 60);
         nameText.fontStyle = FontStyle.Bold;
 
-        RectTransform descRt = MakeRect("Description", canvasRect, new Vector2(InfoX, -290), new Vector2(760, 480));
+        RectTransform descRt = MakeRect("Description", canvasRect, new Vector2(InfoX, -340), new Vector2(760, 460));
         descText = MakeLabel(descRt, "", 40, TextAnchor.UpperLeft);
 
         // кнопки внизу
@@ -689,14 +691,18 @@ public class Mainmenu : MonoBehaviour
     }
 
     private MenuButton CreateButton(string label, Transform parent, Vector2 pos, Vector2 size,
-     int fontSize, Action onClick, bool showLabel)
+     int fontSize, Action onClick, bool showLabel, bool fitText = false)
     {
         RectTransform rt = MakeRect(label, parent, pos, size);
         Image img = rt.gameObject.AddComponent<Image>();
         ApplyRounded(img, Mathf.RoundToInt(Mathf.Min(size.x, size.y) * 0.22f));
         img.color = buttonColor;
         img.raycastTarget = false;
-        if (showLabel) MakeLabel(rt, label, fontSize);
+        if (showLabel)
+        {
+            Text lt = MakeLabel(rt, label, fontSize, TextAnchor.MiddleCenter, fitText ? 16f : 0f);
+            if (fitText) FitLabel(lt, fontSize, 22);
+        }
 
         MenuButton b = new MenuButton
         {
@@ -721,15 +727,57 @@ public class Mainmenu : MonoBehaviour
         return rt;
     }
 
+    /// <summary>
+    /// Подбирает наибольший размер шрифта, при котором самое длинное слово целиком влезает в строку
+    /// (перенос идёт только по пробелам, слова не рвутся) и весь текст помещается по высоте.
+    /// </summary>
+    private static void FitLabel(Text t, int maxSize, int minSize)
+    {
+        string full = t.text;
+        if (string.IsNullOrEmpty(full)) return;
+
+        string[] words = full.Split(new[] { ' ', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+        float w = t.rectTransform.rect.width;
+        float h = t.rectTransform.rect.height;
+
+        t.horizontalOverflow = HorizontalWrapMode.Wrap;
+        t.verticalOverflow = VerticalWrapMode.Overflow;
+
+        int best = minSize;
+        for (int size = maxSize; size >= minSize; size -= 2)
+        {
+            t.fontSize = size;
+
+            bool wordsFit = true;
+            foreach (string word in words)
+            {
+                t.text = word;
+                if (t.preferredWidth > w) { wordsFit = false; break; }
+            }
+            t.text = full;
+
+            if (wordsFit && t.preferredHeight <= h)
+            {
+                best = size;
+                break;
+            }
+        }
+
+        t.fontSize = best;
+        t.text = full;
+        t.verticalOverflow = VerticalWrapMode.Truncate;
+    }
+
     private Text MakeLabel(RectTransform parent, string text, int fontSize,
-        TextAnchor align = TextAnchor.MiddleCenter)
+        TextAnchor align = TextAnchor.MiddleCenter, float padX = 0f)
     {
         GameObject go = new GameObject("Label", typeof(RectTransform));
         RectTransform rt = go.GetComponent<RectTransform>();
         rt.SetParent(parent, false);
         rt.anchorMin = Vector2.zero;
         rt.anchorMax = Vector2.one;
-        rt.offsetMin = rt.offsetMax = Vector2.zero;
+        rt.offsetMin = new Vector2(padX, 0f);
+        rt.offsetMax = new Vector2(-padX, 0f);
 
         Text t = go.AddComponent<Text>();
         t.font = font;
