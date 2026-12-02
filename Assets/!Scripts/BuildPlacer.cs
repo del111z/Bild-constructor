@@ -716,14 +716,17 @@ public class BuildPlacer : MonoBehaviour
     /// <summary>Если блок — окно и призрак привязан к стене — вырезать в стене проём.</summary>
     private void AttachWindowToWall(PlacedBlock block)
     {
-        if (block == null || attachTarget == null) return;
+        if (block == null) { Debug.Log("[Window] block == null"); return; }
+        if (attachTarget == null) { Debug.Log("[Window] attachTarget пуст: луч попал не в PlacedBlock"); return; }
         BuildElement be = block.GetComponentInChildren<BuildElement>();
-        if (be == null || be.type != BuildElementType.Window) return;
+        if (be == null) { Debug.Log("[Window] у окна нет компонента BuildElement"); return; }
+        if (be.type != BuildElementType.Window) { Debug.Log("[Window] тип окна = " + be.type + ", а нужен Window"); return; }
+
         float margin = 0.01f;
         if (models != null && block.modelIndex >= 0 && block.modelIndex < models.Length)
             margin = models[block.modelIndex].openingMargin;
         block.AttachToWall(attachTarget, margin);
-        Debug.Log("[BuildPlacer] Окно вставлено в стену: " + attachTarget.name);   // можно удалить после проверки
+        Debug.Log("[Window] OK, вырезаем проём в: " + attachTarget.name);
     }
 
 
