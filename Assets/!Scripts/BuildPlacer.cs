@@ -99,6 +99,8 @@ public class BuildPlacer : MonoBehaviour
     private Vector3 aabbExt;              // половинные размеры мирового AABB (для привязки к сетке)
     private PlacedBlock movingBlock;      // блок, который сейчас переносится (скрыт, пока виден призрак)
     private PlacedBlock attachTarget;       // стена, к которой привязан призрак (вырезаем под неё проём)
+    private Vector3 attachNormal = Vector3.up;
+
     private bool prevTrigger;
     private bool prevCancel;
 
@@ -514,20 +516,14 @@ public class BuildPlacer : MonoBehaviour
             bool centeredInWall = false;
             if (SelectedIsWindow())
             {
-                Debug.Log("[Hit] коллайдер=" + hit.collider.name
-    + " | корень=" + hit.collider.transform.root.name
-    + " | PlacedBlock=" + (hit.collider.GetComponentInParent<PlacedBlock>() != null));
                 PlacedBlock wallHit = hit.collider.GetComponentInParent<PlacedBlock>();
-                if (wallHit != null && wallHit != movingBlock)
+                if (wallHit != null && wallHit != movingBlock && wallHit.IsThicknessFace(n))
                 {
-                    Vector3 thick = wallHit.ThicknessAxisWorld();
-                    if (Mathf.Abs(Vector3.Dot(thick, n)) > 0.9f)    // попали в большую грань стены
-                    {
-                        center += n * Vector3.Dot(wallHit.WorldCenter - center, n);
-                        centeredInWall = true;
-                    }
+                    center += n * Vector3.Dot(wallHit.WorldCenter - center, n);
+                    centeredInWall = true;
                 }
             }
+
             float embed = SelectedEmbedDepth;
             if (!centeredInWall && embed > 0f) center -= n * embed;
 
@@ -553,6 +549,7 @@ public class BuildPlacer : MonoBehaviour
         // Стена, к которой крепимся, пересекаться с окном может (оно в неё врезается)
         PlacedBlock attachParent = hasHit ? hit.collider.GetComponentInParent<PlacedBlock>() : null;
         attachTarget = attachParent;
+        attachNormal = hasHit ? hit.normal : Vector3.up;
 
         Collider[] overlaps = Physics.OverlapBox(worldCenter, obbExt * overlapShrink,
             ghostRot, ~0, QueryTriggerInteraction.Ignore);
@@ -728,7 +725,7 @@ public class BuildPlacer : MonoBehaviour
         float margin = 0.01f;
         if (models != null && block.modelIndex >= 0 && block.modelIndex < models.Length)
             margin = models[block.modelIndex].openingMargin;
-        block.AttachToWall(attachTarget, margin);
+        block.AttachToWall(attachTarget, margin, attachNormal);
         Debug.Log("[Window] OK, вырезаем проём в: " + attachTarget.name);
     }
 

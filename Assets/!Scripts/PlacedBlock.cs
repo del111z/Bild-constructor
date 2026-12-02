@@ -495,17 +495,23 @@ public class PlacedBlock : MonoBehaviour
     {
         public PlacedBlock owner;   // окно, которое вырезало проём
         public Bounds local;        // проём в локальных координатах контейнера
+        public int depth;           // ось толщины стены для этого проёма
     }
 
     private readonly List<Opening> openings = new List<Opening>();
 
     /// <summary>Окно встало в стену — вырезать проём под него.</summary>
     /// <summary>Окно встало в стену — вырезать проём под него (на всю толщину стены).</summary>
-    public void AddOpening(PlacedBlock owner, Bounds worldBounds, float margin)
+    public void AddOpening(PlacedBlock owner, Bounds worldBounds, float margin, int depthAxis)
     {
         if (owner == null) return;
-        RemoveOpening(owner);                       // на случай повторной регистрации
-        openings.Add(new Opening { owner = owner, local = MakeOpeningLocal(worldBounds, margin) });
+        RemoveOpening(owner);
+        openings.Add(new Opening
+        {
+            owner = owner,
+            depth = depthAxis,
+            local = MakeOpeningLocal(worldBounds, margin, depthAxis)
+        });
         RefreshOpenings();
     }
 
@@ -515,7 +521,7 @@ public class PlacedBlock : MonoBehaviour
         for (int i = 0; i < openings.Count; i++)
         {
             if (openings[i].owner != owner) continue;
-            openings[i].local = MakeOpeningLocal(worldBounds, margin);
+            openings[i].local = MakeOpeningLocal(worldBounds, margin, openings[i].depth);
             RefreshOpenings();
             return;
         }
@@ -528,14 +534,30 @@ public class PlacedBlock : MonoBehaviour
         return u.x <= u.y && u.x <= u.z ? 0 : (u.y <= u.z ? 1 : 2);
     }
 
-    private Bounds MakeOpeningLocal(Bounds worldBounds, float margin)
+    private Bounds MakeOpeningLocal(Bounds worldBounds, float margin, int depthAxis)
     {
         Bounds lb = WorldToLocalBounds(worldBounds);
         lb.Expand(margin);
-        int depthAxis = DepthAxis();
         Vector3 e = lb.extents;
         e[depthAxis] = 1000f;
         return new Bounds(lb.center, e * 2f);
+    }
+
+    /// <summary>Локальная ось, вдоль которой смотрит нормаль поверхности (мировая).</summary>
+    public int AxisFromWorldNormal(Vector3 nWorld)
+    {
+        Vector3 l = Quaternion.Inverse(transform.rotation) * nWorld;
+        float ax = Mathf.Abs(l.x), ay = Mathf.Abs(l.y), az = Mathf.Abs(l.z);
+        return ax >= ay && ax >= az ? 0 : (ay >= az ? 1 : 2);
+    }
+
+    /// <summary>Попали ли в большую грань стены (не в торец, не в верх/низ).</summary>
+    public bool IsThicknessFace(Vector3 nWorld)
+    {
+        int a = AxisFromWorldNormal(nWorld);
+        if (a == 1) return false;
+        Vector3 s = totalSize;
+        return s[a] <= Mathf.Min(s[(a + 1) % 3], s[(a + 2) % 3]) + 1e-3f;
     }
 
     /// <summary>Окно убрали/перенесли — закрыть проём.</summary>
@@ -600,9 +622,6 @@ public class PlacedBlock : MonoBehaviour
             return;
         }
 
-        int depth = DepthAxis();
-        Debug.Log("[Opening] " + name + ": проёмов=" + openings.Count + ", копий=" + copies.Count
-    + ", ось толщины=" + depth + ", размер копии=" + unitBounds.size);
         bool created = false;
 
         foreach (Copy c in copies)
@@ -617,19 +636,17 @@ public class PlacedBlock : MonoBehaviour
                 if (!o.local.Intersects(cell)) continue;
                 cut = true;
                 List<Bounds> next = new List<Bounds>();
-                foreach (Bounds r in rects) SubtractOpening(r, o.local, depth, next);
+                foreach (Bounds r in rects) SubtractOpening(r, o.local, o.depth, next);
                 rects = next;
             }
 
-            c.t.gameObject.SetActive(!cut);     // целую копию прячем только если из неё вырезали проём
-            Debug.Log("[Opening] cell=" + cell + " cut=" + cut + " кусков=" + rects.Count
-    + (openings.Count > 0 ? " проём=" + openings[0].local : ""));
+            c.t.gameObject.SetActive(!cut);
             if (!cut) continue;
 
             foreach (Bounds r in rects) { CreatePiece(r); created = true; }
         }
 
-        if (created) ReapplyLook();             // куски должны выглядеть как остальная стена
+        if (created) ReapplyLook();
     }
 
     /// <summary>Вычитает проём из прямоугольника r (по двум осям вдоль стены), толщина не режется.</summary>
@@ -714,12 +731,13 @@ public class PlacedBlock : MonoBehaviour
     }
 
     /// <summary>Окно встало в стену — вырезать проём.</summary>
-    public void AttachToWall(PlacedBlock wall, float margin)
+    public void AttachToWall(PlacedBlock wall, float margin, Vector3 worldNormal)
     {
         DetachFromWall();
         hostWall = wall;
         openingMargin = margin;
-        if (wall != null) wall.AddOpening(this, ComputeWorldBounds(), openingMargin);
+        if (wall != null)
+            wall.AddOpening(this, ComputeWorldBounds(), openingMargin, wall.AxisFromWorldNormal(worldNormal));
     }
 
     /// <summary>Окно ушло со стены (перенос) — закрыть проём.</summary>
