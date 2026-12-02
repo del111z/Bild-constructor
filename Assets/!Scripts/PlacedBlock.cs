@@ -601,6 +601,8 @@ public class PlacedBlock : MonoBehaviour
         }
 
         int depth = DepthAxis();
+        Debug.Log("[Opening] " + name + ": проёмов=" + openings.Count + ", копий=" + copies.Count
+    + ", ось толщины=" + depth + ", размер копии=" + unitBounds.size);
         bool created = false;
 
         foreach (Copy c in copies)
@@ -620,6 +622,8 @@ public class PlacedBlock : MonoBehaviour
             }
 
             c.t.gameObject.SetActive(!cut);     // целую копию прячем только если из неё вырезали проём
+            Debug.Log("[Opening] cell=" + cell + " cut=" + cut + " кусков=" + rects.Count
+    + (openings.Count > 0 ? " проём=" + openings[0].local : ""));
             if (!cut) continue;
 
             foreach (Bounds r in rects) { CreatePiece(r); created = true; }
