@@ -29,9 +29,6 @@ public class BuildPlacer : MonoBehaviour
         [Tooltip("Какая точка блока остаётся на месте при изменении размера в меню редактирования.")]
         public EditAnchor defaultAnchor = EditAnchor.BottomCenter;
 
-        [Header("Врезка в поверхность")]
-        [Tooltip("На сколько метров утопить элемент внутрь поверхности при установке (для окон/дверей). 0 = как раньше, вплотную к стене.")]
-        public float embedDepth = 0f;
 
         [Header("Модульное растягивание")]
         [Range(0f, 0.95f)]
@@ -124,10 +121,6 @@ public class BuildPlacer : MonoBehaviour
         ? models[selectedIndex].prefab
         : null;
 
-    private float SelectedEmbedDepth =>
-        models != null && selectedIndex >= 0 && selectedIndex < models.Length
-            ? models[selectedIndex].embedDepth
-            : 0f;
 
     private bool SelectedIsWindow()
     {
@@ -514,6 +507,7 @@ public class BuildPlacer : MonoBehaviour
             // Врезка: утопить элемент внутрь стены (для окон и т.п.)
             // Окно: ставим в середину толщины стены. Для остальных - прежняя врезка embedDepth.
             bool centeredInWall = false;
+
             if (SelectedIsWindow())
             {
                 PlacedBlock wallHit = hit.collider.GetComponentInParent<PlacedBlock>();
@@ -523,9 +517,6 @@ public class BuildPlacer : MonoBehaviour
                     centeredInWall = true;
                 }
             }
-
-            float embed = SelectedEmbedDepth;
-            if (!centeredInWall && embed > 0f) center -= n * embed;
 
             if (snapToGrid && gridSize > 0.0001f) center = SnapCenter(center, n);
             pivot = center - obbCenterOffset;
