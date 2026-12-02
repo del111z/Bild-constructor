@@ -514,6 +514,9 @@ public class BuildPlacer : MonoBehaviour
             bool centeredInWall = false;
             if (SelectedIsWindow())
             {
+                Debug.Log("[Hit] коллайдер=" + hit.collider.name
+    + " | корень=" + hit.collider.transform.root.name
+    + " | PlacedBlock=" + (hit.collider.GetComponentInParent<PlacedBlock>() != null));
                 PlacedBlock wallHit = hit.collider.GetComponentInParent<PlacedBlock>();
                 if (wallHit != null && wallHit != movingBlock)
                 {

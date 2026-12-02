@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3130503457046579036}
   - component: {fileID: 8941623378150287639}
+  - component: {fileID: 4358211599254049541}
   m_Layer: 0
   m_Name: okno_krugloe
   m_TagString: Untagged
@@ -54,6 +55,22 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2.010254, y: 2.0077972, z: 0.16334534}
   m_Center: {x: 0, y: -0.00016021729, z: 0.00092315674}
+--- !u!114 &4358211599254049541
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7987680873526008337}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8bd72b181727e6543a04e44bbd194315, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Scripts_asmdef::BuildElement
+  type: 2
+  wallAnchors: []
+  windowAnchors: []
+  topOverlapAnchors: []
 --- !u!1001 &8778599070054647141
 PrefabInstance:
   m_ObjectHideFlags: 0

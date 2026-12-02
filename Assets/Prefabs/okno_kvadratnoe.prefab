@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3029159725922307093}
   - component: {fileID: 6752459855265395943}
+  - component: {fileID: -3065727296211625374}
   m_Layer: 0
   m_Name: okno_kvadratnoe
   m_TagString: Untagged
@@ -54,6 +55,22 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.16552734, y: 2.0136566, z: 2.0128937}
   m_Center: {x: 0, y: -0.0011062622, z: -0.001335144}
+--- !u!114 &-3065727296211625374
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8188510715979677130}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8bd72b181727e6543a04e44bbd194315, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Scripts_asmdef::BuildElement
+  type: 2
+  wallAnchors: []
+  windowAnchors: []
+  topOverlapAnchors: []
 --- !u!1001 &4233204942629243752
 PrefabInstance:
   m_ObjectHideFlags: 0
