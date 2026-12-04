@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8139002119438054684}
   - component: {fileID: 6160356418115151157}
+  - component: {fileID: -5123433415085254269}
   m_Layer: 0
   m_Name: sandrik
   m_TagString: Untagged
@@ -54,6 +55,22 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.6848145, y: 1.0101624, z: 0.4303894}
   m_Center: {x: 0.0034179688, y: -0.072891235, z: 0.010177612}
+--- !u!114 &-5123433415085254269
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3785637742334074377}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8bd72b181727e6543a04e44bbd194315, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Scripts_asmdef::BuildElement
+  type: 3
+  wallAnchors: []
+  windowAnchors: []
+  topOverlapAnchors: []
 --- !u!1001 &4217924691278420337
 PrefabInstance:
   m_ObjectHideFlags: 0

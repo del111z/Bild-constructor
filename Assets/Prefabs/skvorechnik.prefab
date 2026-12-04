@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7981316841653823436}
   - component: {fileID: 1899203702486328866}
+  - component: {fileID: -4278384930945795760}
   m_Layer: 0
   m_Name: skvorechnik
   m_TagString: Untagged
@@ -54,6 +55,22 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.40649414, y: 0.7042694, z: 0.30566406}
   m_Center: {x: 0.07397461, y: 0.3239975, z: 0.0034179688}
+--- !u!114 &-4278384930945795760
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5734480064057620493}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8bd72b181727e6543a04e44bbd194315, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Scripts_asmdef::BuildElement
+  type: 3
+  wallAnchors: []
+  windowAnchors: []
+  topOverlapAnchors: []
 --- !u!1001 &1619994366314586382
 PrefabInstance:
   m_ObjectHideFlags: 0

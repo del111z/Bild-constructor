@@ -62,7 +62,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8bd72b181727e6543a04e44bbd194315, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Scripts_asmdef::BuildElement
-  type: 2
+  type: 3
   wallAnchors: []
   windowAnchors: []
   topOverlapAnchors: []

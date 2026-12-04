@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7478397281430147913}
   - component: {fileID: 9067476709144634266}
+  - component: {fileID: 6183940461068806776}
   m_Layer: 0
   m_Name: lest_ladder
   m_TagString: Untagged
@@ -54,6 +55,22 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.2336426, y: 3.354599, z: 0.7947235}
   m_Center: {x: 0.19226074, y: 0.017112732, z: 0.004463196}
+--- !u!114 &6183940461068806776
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2799659727704992055}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8bd72b181727e6543a04e44bbd194315, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Scripts_asmdef::BuildElement
+  type: 3
+  wallAnchors: []
+  windowAnchors: []
+  topOverlapAnchors: []
 --- !u!1001 &6065652748952755089
 PrefabInstance:
   m_ObjectHideFlags: 0

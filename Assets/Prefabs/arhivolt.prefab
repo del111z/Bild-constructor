@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4808509058223217538}
   - component: {fileID: 6195972504900964450}
+  - component: {fileID: -5063351222425646074}
   m_Layer: 0
   m_Name: arhivolt
   m_TagString: Untagged
@@ -54,6 +55,22 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 4.08374, y: 2.5448608, z: 1.5792236}
   m_Center: {x: 0.010986328, y: 0.8559265, z: 0.28007507}
+--- !u!114 &-5063351222425646074
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2200063279519812245}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8bd72b181727e6543a04e44bbd194315, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Scripts_asmdef::BuildElement
+  type: 3
+  wallAnchors: []
+  windowAnchors: []
+  topOverlapAnchors: []
 --- !u!1001 &6824970127782123066
 PrefabInstance:
   m_ObjectHideFlags: 0

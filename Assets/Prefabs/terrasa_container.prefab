@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6819726846710083126}
   - component: {fileID: 3452487564855816051}
+  - component: {fileID: 5928725039945265753}
   m_Layer: 0
   m_Name: terrasa_container
   m_TagString: Untagged
@@ -54,6 +55,22 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 4.2, z: 2}
   m_Center: {x: 0, y: 2.0764947, z: 0.000000059604645}
+--- !u!114 &5928725039945265753
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5740871250413883229}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8bd72b181727e6543a04e44bbd194315, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Scripts_asmdef::BuildElement
+  type: 3
+  wallAnchors: []
+  windowAnchors: []
+  topOverlapAnchors: []
 --- !u!1001 &6805508405707995647
 PrefabInstance:
   m_ObjectHideFlags: 0
