@@ -28,6 +28,8 @@ public class BuildPlacer : MonoBehaviour
         public string similarGroup = "";
         [Tooltip("Какая точка блока остаётся на месте при изменении размера в меню редактирования.")]
         public EditAnchor defaultAnchor = EditAnchor.BottomCenter;
+
+
         [Header("Модульное растягивание")]
         [Range(0f, 0.95f)]
         [Tooltip("Насколько одну копию можно растянуть или сжать (0.5 = на 50%). Дальше добавляются/убираются соседние копии.")]
@@ -41,6 +43,10 @@ public class BuildPlacer : MonoBehaviour
         public Material[] lockedMaterials;
         [Tooltip("То же по названию: если имя материала содержит этот текст (без учёта регистра), он не меняется.")]
         public string[] lockedMaterialNames;
+
+        [Header("Проём в стене")]
+        [Tooltip("Запас проёма вокруг окна, м (чтобы рама перекрывала срез стены).")]
+        public float openingMargin = 0.01f;
     }
 
     [Header("Неизменяемые материалы для ВСЕХ моделей (по части названия)")]
@@ -89,6 +95,9 @@ public class BuildPlacer : MonoBehaviour
     private Vector3 ghostAnchorOffset;    // от центра габаритов до точки привязки (в мире)
     private Vector3 aabbExt;              // половинные размеры мирового AABB (для привязки к сетке)
     private PlacedBlock movingBlock;      // блок, который сейчас переносится (скрыт, пока виден призрак)
+    private PlacedBlock attachTarget;       // стена, к которой привязан призрак (вырезаем под неё проём)
+    private Vector3 attachNormal = Vector3.up;
+
     private bool prevTrigger;
     private bool prevCancel;
 
@@ -111,6 +120,14 @@ public class BuildPlacer : MonoBehaviour
     models != null && selectedIndex >= 0 && selectedIndex < models.Length
         ? models[selectedIndex].prefab
         : null;
+
+
+    private bool SelectedIsWindow()
+    {
+        GameObject p = SelectedPrefab;
+        BuildElement be = p != null ? p.GetComponent<BuildElement>() : null;
+        return be != null && be.type == BuildElementType.Window;
+    }
 
     /// <summary>Кадр, в котором был поставлен блок (чтобы тот же Trigger не выбрал его сразу).</summary>
     public int LastPlaceFrame { get; private set; } = -1;
@@ -271,6 +288,7 @@ public class BuildPlacer : MonoBehaviour
     public void BeginMove(PlacedBlock block)
     {
         if (block == null) return;
+        block.DetachFromWall();                         // пока окно несём, проём в старой стене закрыт
         ClearGhost();                                   // если уже был призрак или перенос - сбросить
 
         Bounds lb = block.LocalBounds;
@@ -312,14 +330,14 @@ public class BuildPlacer : MonoBehaviour
     }
 
     /// <summary>Свободен ли объём (для проверки роста блока в меню редактирования). ignore - сам блок.</summary>
-    public bool IsBoxFree(Vector3 center, Vector3 extents, Quaternion rotation, PlacedBlock ignore)
+    public bool IsBoxFree(Vector3 center, Vector3 extents, Quaternion rotation, PlacedBlock ignore, PlacedBlock ignore2 = null)
     {
         if (PlayArea.Instance != null && PlayArea.Instance.IsBelowFloor(center.y - RotatedExtents(rotation, extents).y)) return false;
         Collider[] overlaps = Physics.OverlapBox(center, extents * overlapShrink, rotation, ~0, QueryTriggerInteraction.Ignore);
         foreach (var c in overlaps)
         {
             PlacedBlock owner = c.GetComponentInParent<PlacedBlock>();
-            if (owner != null && owner == ignore) continue;
+            if (owner != null && (owner == ignore || owner == ignore2)) continue;
             if (blockOnAnyCollider || owner != null) return false;
         }
         return true;
@@ -483,7 +501,23 @@ public class BuildPlacer : MonoBehaviour
                 if (Mathf.Abs(Vector3.Dot(axisA, n)) > 0.9f) push = Vector3.zero;   // поверхность вдоль оси привязки
                 else push -= axisA * Vector3.Dot(push, axisA);                      // поверхность сбоку: прижимаем, ось привязки не трогаем
             }
+
             center += push;
+
+            // Врезка: утопить элемент внутрь стены (для окон и т.п.)
+            // Окно: ставим в середину толщины стены. Для остальных - прежняя врезка embedDepth.
+            bool centeredInWall = false;
+
+            if (SelectedIsWindow())
+            {
+                PlacedBlock wallHit = hit.collider.GetComponentInParent<PlacedBlock>();
+                if (wallHit != null && wallHit != movingBlock && wallHit.IsThicknessFace(n))
+                {
+                    center += n * Vector3.Dot(wallHit.WorldCenter - center, n);
+                    centeredInWall = true;
+                }
+            }
+
             if (snapToGrid && gridSize > 0.0001f) center = SnapCenter(center, n);
 
             // Карниз: доводим позицию под боковую грань перекрытия
@@ -514,10 +548,17 @@ public class BuildPlacer : MonoBehaviour
 
         Vector3 worldCenter = pivot + obbCenterOffset;
         if (PlayArea.Instance != null && PlayArea.Instance.IsBelowFloor(worldCenter.y - aabbExt.y)) return false;   // под полом (у Plane нет толщины)
+
+        // Стена, к которой крепимся, пересекаться с окном может (оно в неё врезается)
+        PlacedBlock attachParent = hasHit ? hit.collider.GetComponentInParent<PlacedBlock>() : null;
+        attachTarget = attachParent;
+        attachNormal = hasHit ? hit.normal : Vector3.up;
+
         Collider[] overlaps = Physics.OverlapBox(worldCenter, obbExt * overlapShrink,
             ghostRot, ~0, QueryTriggerInteraction.Ignore);
         foreach (var c in overlaps)
         {
+            if (attachParent != null && c.GetComponentInParent<PlacedBlock>() == attachParent) continue;
             if (blockOnAnyCollider || c.GetComponentInParent<PlacedBlock>() != null) return false;
         }
         return true;
@@ -544,6 +585,7 @@ public class BuildPlacer : MonoBehaviour
             movingBlock = null;
             mb.transform.SetPositionAndRotation(ghost.transform.position, ghost.transform.rotation);
             mb.gameObject.SetActive(true);
+            AttachWindowToWall(mb);
             LastPlaceFrame = Time.frameCount;
             ClearGhost();
             return;
@@ -551,6 +593,7 @@ public class BuildPlacer : MonoBehaviour
 
         PlacedBlock block = SpawnBlock(selectedIndex, ghost.transform.position, ghost.transform.rotation);
         if (block == null) return;
+        AttachWindowToWall(block);
         LastPlaceFrame = Time.frameCount;
 
         // по ТЗ при нажатии (не удержании) новый призрак не появляется
@@ -698,5 +741,23 @@ public class BuildPlacer : MonoBehaviour
                 return true;
         }
     }
+
+    /// <summary>Если блок — окно и призрак привязан к стене — вырезать в стене проём.</summary>
+    private void AttachWindowToWall(PlacedBlock block)
+    {
+        if (block == null) { Debug.Log("[Window] block == null"); return; }
+        if (attachTarget == null) { Debug.Log("[Window] attachTarget пуст: луч попал не в PlacedBlock"); return; }
+        BuildElement be = block.GetComponentInChildren<BuildElement>();
+        if (be == null) { Debug.Log("[Window] у окна нет компонента BuildElement"); return; }
+        if (be.type != BuildElementType.Window) { Debug.Log("[Window] тип окна = " + be.type + ", а нужен Window"); return; }
+
+        float margin = 0.01f;
+        if (models != null && block.modelIndex >= 0 && block.modelIndex < models.Length)
+            margin = models[block.modelIndex].openingMargin;
+        block.AttachToWall(attachTarget, margin, attachNormal);
+        Debug.Log("[Window] OK, вырезаем проём в: " + attachTarget.name);
+    }
+
+
 }
 
