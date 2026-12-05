@@ -12,7 +12,12 @@ public enum EditAnchor
 }
 
 /// <summary>Итог попытки изменить размер.</summary>
-public enum ResizeResult { Ok, TooBig, Blocked }
+public enum ResizeResult
+{
+    Ok,
+    TooBig,
+    Blocked
+}
 
 /// <summary>
 /// Гарантирует, что VerticalGrid есть на ВСЕХ PlacedBlock в сцене сразу после загрузки.
@@ -66,34 +71,40 @@ public class PlacedBlock : MonoBehaviour
         public Bounds local;
     }
 
-    private readonly List<Copy> copies = new List<Copy>();
-    private readonly List<Copy> pieces = new List<Copy>();   // куски стены вокруг проёмов
+    private readonly List<Copy> _copies = new List<Copy>();
+    private readonly List<Copy> _pieces = new List<Copy>();   // куски стены вокруг проёмов
 
-    private System.Collections.Generic.IEnumerable<Copy> AllCopies()
+    private System.Collections.Generic.IEnumerable<Copy> GetAllCopies()
     {
-        foreach (Copy c in copies) yield return c;
-        foreach (Copy c in pieces) yield return c;
+        foreach (Copy c in _copies)
+        {
+            yield return c;
+        }
+        foreach (Copy c in _pieces)
+        {
+            yield return c;
+        }
     }
 
     /// <summary>Ось толщины стены (самая короткая сторона одной копии) в мировых координатах.</summary>
     public Vector3 ThicknessAxisWorld()
     {
         Vector3 local = Vector3.zero;
-        local[DepthAxis()] = 1f;
+        local[GetDepthAxis()] = 1f;
         return (transform.rotation * local).normalized;
     }
 
     /// <summary>Центр габаритов группы в мировых координатах.</summary>
     public Vector3 WorldCenter { get { return transform.TransformPoint(LocalBounds.center); } }
 
-    private GameObject prefab;
-    private Bounds unitBounds;          // габариты одной копии (масштаб 1) в локальных координатах контейнера
-    private Vector3 baseScale = Vector3.one;
-    private Vector3 totalSize;          // размер всей группы, м
-    private Vector3Int counts = Vector3Int.one;
-    private MaterialPropertyBlock mpb;
-    private Material[] lockedMats = new Material[0];
-    private string[] lockedNames = new string[0];
+    private GameObject _prefab;
+    private Bounds _unitBounds;          // габариты одной копии (масштаб 1) в локальных координатах контейнера
+    private Vector3 _baseScale = Vector3.one;
+    private Vector3 _totalSize;          // размер всей группы, м
+    private Vector3Int _counts = Vector3Int.one;
+    private MaterialPropertyBlock _mpb;
+    private Material[] _lockedMats = new Material[0];
+    private string[] _lockedNames = new string[0];
 
 
     // ---------- создание ----------
@@ -102,18 +113,24 @@ public class PlacedBlock : MonoBehaviour
     public void Init(GameObject prefabAsset, bool tx, bool ty, bool tz, float limit,
         Material[] lockedMaterials, string[] lockedMaterialNames)
     {
-        prefab = prefabAsset;
-        if (lockedMaterials != null) lockedMats = lockedMaterials;
-        if (lockedMaterialNames != null) lockedNames = lockedMaterialNames;
+        _prefab = prefabAsset;
+        if (lockedMaterials != null)
+        {
+            _lockedMats = lockedMaterials;
+        }
+        if (lockedMaterialNames != null)
+        {
+            _lockedNames = lockedMaterialNames;
+        }
         tileX = tx; tileY = ty; tileZ = tz;
         stretchLimit = Mathf.Clamp(limit, 0f, 0.95f);
-        mpb = new MaterialPropertyBlock();
+        _mpb = new MaterialPropertyBlock();
 
         Copy first = CreateCopy();
-        baseScale = first.t.localScale;
-        unitBounds = ComputeBounds(first);
-        totalSize = unitBounds.size;
-        counts = Vector3Int.one;
+        _baseScale = first.t.localScale;
+        _unitBounds = ComputeBounds(first);
+        _totalSize = _unitBounds.size;
+        _counts = Vector3Int.one;
 
         // Автоматически добавляем VerticalGrid, если его ещё нет
         if (GetComponent<VerticalGrid>() == null)
@@ -125,8 +142,8 @@ public class PlacedBlock : MonoBehaviour
 
     private Copy CreateCopy(bool piece = false)
     {
-        GameObject go = Instantiate(prefab, transform, false);
-        go.name = prefab.name;
+        GameObject go = Instantiate(_prefab, transform, false);
+        go.name = _prefab.name;
         go.transform.localPosition = Vector3.zero;
         go.transform.localRotation = Quaternion.identity;
 
@@ -140,13 +157,19 @@ public class PlacedBlock : MonoBehaviour
         var list = new List<Renderer>();
         foreach (Renderer r in go.GetComponentsInChildren<Renderer>(true))
         {
-            if (r is LineRenderer || r is TrailRenderer || r is ParticleSystemRenderer) continue;
+            if (r is LineRenderer || r is TrailRenderer || r is ParticleSystemRenderer)
+            {
+                continue;
+            }
             list.Add(r);
         }
         Copy c = new Copy { t = go.transform, rends = list.ToArray() };
         c.orig = new Material[c.rends.Length][];
-        for (int i = 0; i < c.rends.Length; i++) c.orig[i] = c.rends[i].sharedMaterials;
-        (piece ? pieces : copies).Add(c);
+        for (int i = 0; i < c.rends.Length; i++)
+        {
+            c.orig[i] = c.rends[i].sharedMaterials;
+        }
+        (piece ? _pieces : _copies).Add(c);
         return c;
     }
 
@@ -157,11 +180,17 @@ public class PlacedBlock : MonoBehaviour
         foreach (Renderer r in c.rends)
         {
             Mesh mesh = null;
-            if (r is SkinnedMeshRenderer smr) mesh = smr.sharedMesh;
+            if (r is SkinnedMeshRenderer smr)
+            {
+                mesh = smr.sharedMesh;
+            }
             else
             {
                 MeshFilter mf = r.GetComponent<MeshFilter>();
-                if (mf != null) mesh = mf.sharedMesh;
+                if (mf != null)
+                {
+                    mesh = mf.sharedMesh;
+                }
             }
 
             Vector3 mc, me;
@@ -179,7 +208,10 @@ public class PlacedBlock : MonoBehaviour
                 else lb.Encapsulate(p);
             }
         }
-        if (!init) lb = new Bounds(Vector3.zero, Vector3.one);
+        if (!init)
+        {
+            lb = new Bounds(Vector3.zero, Vector3.one);
+        }
         return lb;
     }
 
@@ -188,11 +220,11 @@ public class PlacedBlock : MonoBehaviour
     /// <summary>Габариты всей группы в локальных координатах контейнера.</summary>
     public Bounds LocalBounds
     {
-        get { return new Bounds(unitBounds.min + totalSize * 0.5f, totalSize); }
+        get { return new Bounds(_unitBounds.min + _totalSize * 0.5f, _totalSize); }
     }
 
     /// <summary>Размер всей группы в метрах по осям модели: X - ширина, Y - высота, Z - длина.</summary>
-    public Vector3 GetSize() { return totalSize; }
+    public Vector3 GetSize() { return _totalSize; }
 
     public bool GetTile(int axis) { return axis == 0 ? tileX : axis == 1 ? tileY : tileZ; }
 
@@ -200,24 +232,41 @@ public class PlacedBlock : MonoBehaviour
     public ResizeResult SetTile(int axis, bool value)
     {
         bool old = GetTile(axis);
-        if (old == value) return ResizeResult.Ok;
+        if (old == value)
+        {
+            return ResizeResult.Ok;
+        }
         WriteTile(axis, value);
-        ResizeResult r = SetSize(totalSize);
-        if (r != ResizeResult.Ok) WriteTile(axis, old);     // не получилось - возвращаем как было
+        ResizeResult r = SetSize(_totalSize);
+        if (r != ResizeResult.Ok)
+        {
+            WriteTile(axis, old); // Не получилось — возвращаем прежнее значение.
+        }
         return r;
     }
 
-    private void WriteTile(int axis, bool v)
+    private void WriteTile(int axis, bool value)
     {
-        if (axis == 0) tileX = v; else if (axis == 1) tileY = v; else tileZ = v;
+        if (axis == 0)
+        {
+            tileX = value;
+        }
+        else if (axis == 1)
+        {
+            tileY = value;
+        }
+        else
+        {
+            tileZ = value;
+        }
     }
 
     /// <summary>Сколько копий по каждой оси.</summary>
-    public Vector3Int GetCounts() { return counts; }
+    public Vector3Int GetCounts() { return _counts; }
 
-    public Vector3 AnchorLocal(EditAnchor a) { return AnchorOf(LocalBounds, a); }
+    public Vector3 AnchorLocal(EditAnchor a) { return GetAnchorPoint(LocalBounds, a); }
 
-    private static Vector3 AnchorOf(Bounds b, EditAnchor a)
+    private static Vector3 GetAnchorPoint(Bounds b, EditAnchor a)
     {
         Vector3 c = b.center, e = b.extents;
         switch (a)
@@ -247,15 +296,18 @@ public class PlacedBlock : MonoBehaviour
     /// </summary>
     public ResizeResult SetAxisFromFace(int axis, int sign, float wantAxis)
     {
-        Vector3 want = totalSize;
+        Vector3 want = _totalSize;
         want[axis] = wantAxis;
         return SetSizeCore(want, axis, sign >= 0 ? 1 : -1);
     }
 
     /// <summary>Точка, которая остаётся на месте: точка привязки блока или (для ручки) центр грани, противоположной вытягиваемой.</summary>
-    private Vector3 PinPoint(Bounds b, int faceAxis, int faceSign)
+    private Vector3 GetPinPoint(Bounds b, int faceAxis, int faceSign)
     {
-        if (faceAxis < 0) return AnchorOf(b, anchor);
+        if (faceAxis < 0)
+        {
+            return GetAnchorPoint(b, anchor);
+        }
         Vector3 pt = b.center;
         pt[faceAxis] -= faceSign * b.extents[faceAxis];
         return pt;
@@ -263,42 +315,51 @@ public class PlacedBlock : MonoBehaviour
 
     private ResizeResult SetSizeCore(Vector3 want, int faceAxis, int faceSign)
     {
-        if (!Plan(want, out int[] n, out float[] f)) return ResizeResult.TooBig;
+        if (!Plan(want, out int[] n, out float[] f))
+        {
+            return ResizeResult.TooBig;
+        }
 
         Vector3 fv = new Vector3(f[0], f[1], f[2]);
-        Vector3 s = Vector3.Scale(unitBounds.size, fv);
+        Vector3 s = Vector3.Scale(_unitBounds.size, fv);
         Vector3 newTotal = new Vector3(n[0] * s.x, n[1] * s.y, n[2] * s.z);
-        Vector3 before = transform.TransformPoint(PinPoint(LocalBounds, faceAxis, faceSign));
+        Vector3 before = transform.TransformPoint(GetPinPoint(LocalBounds, faceAxis, faceSign));
 
-        bool grows = newTotal.x > totalSize.x + 1e-4f || newTotal.y > totalSize.y + 1e-4f || newTotal.z > totalSize.z + 1e-4f;
+        bool grows = newTotal.x > _totalSize.x + 1e-4f || newTotal.y > _totalSize.y + 1e-4f || newTotal.z > _totalSize.z + 1e-4f;
         if (grows)
         {
             BuildPlacer bp = FindFirstObjectByType<BuildPlacer>();
             if (bp != null)
             {
                 // где окажется вся группа после изменения (с учётом точки привязки)
-                Bounds nb = new Bounds(unitBounds.min + newTotal * 0.5f, newTotal);
+                Bounds nb = new Bounds(_unitBounds.min + newTotal * 0.5f, newTotal);
                 Vector3 sc = transform.localScale;
                 Quaternion rot = transform.rotation;
-                Vector3 anchorAfter = transform.position + rot * Vector3.Scale(sc, PinPoint(nb, faceAxis, faceSign));
+                Vector3 anchorAfter = transform.position + rot * Vector3.Scale(sc, GetPinPoint(nb, faceAxis, faceSign));
                 Vector3 newPos = transform.position + (before - anchorAfter);
                 Vector3 centerW = newPos + rot * Vector3.Scale(sc, nb.center);
                 Vector3 ext = Vector3.Scale(nb.extents, new Vector3(Mathf.Abs(sc.x), Mathf.Abs(sc.y), Mathf.Abs(sc.z)));
-                if (!bp.IsBoxFree(centerW, ext, rot, this, hostWall)) return ResizeResult.Blocked;
+                if (!bp.IsBoxFree(centerW, ext, rot, this, hostWall))
+                {
+                    return ResizeResult.Blocked;
+                }
             }
         }
 
         Apply(n, f);
-        Vector3 after = transform.TransformPoint(PinPoint(LocalBounds, faceAxis, faceSign));
+        Vector3 after = transform.TransformPoint(GetPinPoint(LocalBounds, faceAxis, faceSign));
         transform.position += before - after;       // точка привязки (или противоположная грань) остаётся на месте
-        if (hostWall != null) hostWall.UpdateOpening(this, ComputeWorldBounds(), openingMargin);   // дыра растёт вместе с окном
+        if (hostWall != null)
+        {
+            hostWall.UpdateOpening(this, ComputeWorldBounds(), openingMargin); // Проём растёт вместе с окном.
+        }
         return ResizeResult.Ok;
     }
 
     /// <summary>Считает, сколько копий и с каким растяжением нужно по каждой оси.</summary>
     private bool Plan(Vector3 want, out int[] n, out float[] f)
     {
-        Vector3 u = unitBounds.size;
+        Vector3 u = _unitBounds.size;
         bool[] tile = { tileX, tileY, tileZ };
         n = new int[3];
         f = new float[3];
@@ -324,9 +385,18 @@ public class PlacedBlock : MonoBehaviour
             bool okHi = fhi >= min - 1e-4f && fhi <= max + 1e-4f;
 
             bool useLo;
-            if (okLo && !okHi) useLo = true;
-            else if (!okLo && okHi) useLo = false;
-            else useLo = Mathf.Abs(flo - 1f) <= Mathf.Abs(fhi - 1f);   // ближе к исходному размеру; при равенстве - меньше копий
+            if (okLo && !okHi)
+            {
+                useLo = true;
+            }
+            else if (!okLo && okHi)
+            {
+                useLo = false;
+            }
+            else
+            {
+                useLo = Mathf.Abs(flo - 1f) <= Mathf.Abs(fhi - 1f); // Ближе к исходному размеру; при равенстве — меньше копий.
+            }
 
             n[a] = useLo ? lo : hi;
             f[a] = Mathf.Clamp(useLo ? flo : fhi, min, max);
@@ -340,41 +410,50 @@ public class PlacedBlock : MonoBehaviour
         }
 
         for (int a = 0; a < 3; a++)
-            if (n[a] * Mathf.Max(u[a], 1e-4f) * f[a] > MaxSize + 1e-3f) return false;
+            if (n[a] * Mathf.Max(u[a], 1e-4f) * f[a] > MaxSize + 1e-3f)
+            {
+                return false;
+            }
         return true;
     }
 
     private void Apply(int[] n, float[] f)
     {
         Vector3 fv = new Vector3(f[0], f[1], f[2]);
-        Vector3 s = Vector3.Scale(unitBounds.size, fv);      // размер одной копии
-        Vector3 umin = unitBounds.min;
+        Vector3 s = Vector3.Scale(_unitBounds.size, fv);      // размер одной копии
+        Vector3 umin = _unitBounds.min;
 
         int total = n[0] * n[1] * n[2];
-        while (copies.Count < total) CreateCopy();
-        while (copies.Count > total)
+        while (_copies.Count < total)
         {
-            Copy last = copies[copies.Count - 1];
-            copies.RemoveAt(copies.Count - 1);
-            if (last.t != null) Destroy(last.t.gameObject);
+            CreateCopy();
+        }
+        while (_copies.Count > total)
+        {
+            Copy last = _copies[_copies.Count - 1];
+            _copies.RemoveAt(_copies.Count - 1);
+            if (last.t != null)
+            {
+                Destroy(last.t.gameObject);
+            }
         }
 
         for (int k = 0; k < n[2]; k++)
         for (int j = 0; j < n[1]; j++)
         for (int i = 0; i < n[0]; i++)
         {
-            Copy c = copies[i + n[0] * (j + n[1] * k)];
+            Copy c = _copies[i + n[0] * (j + n[1] * k)];
             c.t.localRotation = Quaternion.identity;
-            c.t.localScale = Vector3.Scale(baseScale, fv);
+            c.t.localScale = Vector3.Scale(_baseScale, fv);
                     
                     c.t.localPosition = umin + new Vector3(i * s.x, j * s.y, k * s.z) - Vector3.Scale(fv, umin);
                     c.local = new Bounds(
-                        c.t.localPosition + Vector3.Scale(fv, unitBounds.center),
-                        Vector3.Scale(fv, unitBounds.extents) * 2f);
+                        c.t.localPosition + Vector3.Scale(fv, _unitBounds.center),
+                        Vector3.Scale(fv, _unitBounds.extents) * 2f);
                 }
 
-        counts = new Vector3Int(n[0], n[1], n[2]);
-        totalSize = new Vector3(n[0] * s.x, n[1] * s.y, n[2] * s.z);
+        _counts = new Vector3Int(n[0], n[1], n[2]);
+        _totalSize = new Vector3(n[0] * s.x, n[1] * s.y, n[2] * s.z);
         ReapplyLook();
         RefreshOpenings();
     }
@@ -383,7 +462,10 @@ public class PlacedBlock : MonoBehaviour
 
     public void SetMirrored(bool value)
     {
-        if (value == mirrored) return;
+        if (value == mirrored)
+        {
+            return;
+        }
         Vector3 before = transform.TransformPoint(LocalBounds.center);
         mirrored = value;
         transform.localScale = new Vector3(mirrored ? -1f : 1f, 1f, 1f);   // отражается вся группа сразу
@@ -398,12 +480,24 @@ public class PlacedBlock : MonoBehaviour
     /// <summary>Материал, который меню менять не должно (стекло и всё, что перечислено в настройках модели).</summary>
     private bool IsLocked(Material m)
     {
-        if (m == null) return false;
-        if (m.renderQueue >= 3000) return true;            // прозрачные материалы (стекло) не трогаем
-        foreach (Material lm in lockedMats)
-            if (lm != null && (lm == m || lm.name == m.name)) return true;
-        foreach (string nm in lockedNames)
-            if (!string.IsNullOrWhiteSpace(nm) && m.name.IndexOf(nm.Trim(), System.StringComparison.OrdinalIgnoreCase) >= 0) return true;
+        if (m == null)
+        {
+            return false;
+        }
+        if (m.renderQueue >= 3000)
+        {
+            return true; // Прозрачные материалы (стекло) не трогаем.
+        }
+        foreach (Material lm in _lockedMats)
+            if (lm != null && (lm == m || lm.name == m.name))
+            {
+                return true;
+            }
+        foreach (string nm in _lockedNames)
+            if (!string.IsNullOrWhiteSpace(nm) && m.name.IndexOf(nm.Trim(), System.StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return true;
+            }
         return false;
     }
 
@@ -430,11 +524,14 @@ public class PlacedBlock : MonoBehaviour
 
     private void ApplyMaterialAll()
     {
-        foreach (Copy c in AllCopies())
+        foreach (Copy c in GetAllCopies())
         {
             for (int i = 0; i < c.rends.Length; i++)
             {
-                if (c.rends[i] == null) continue;
+                if (c.rends[i] == null)
+                {
+                    continue;
+                }
                 Material[] orig = c.orig[i];
                 Material[] arr = new Material[orig.Length];
                 for (int j = 0; j < arr.Length; j++)
@@ -446,19 +543,29 @@ public class PlacedBlock : MonoBehaviour
 
     private void ApplyColorAll()
     {
-        foreach (Copy c in AllCopies())
+        foreach (Copy c in GetAllCopies())
         {
             for (int i = 0; i < c.rends.Length; i++)
             {
-                if (c.rends[i] == null) continue;
+                if (c.rends[i] == null)
+                {
+                    continue;
+                }
                 for (int j = 0; j < c.orig[i].Length; j++)
                 {
-                    if (colorIndex < 0) { c.rends[i].SetPropertyBlock(null, j); continue; }
-                    if (IsLocked(c.orig[i][j])) continue;
-                    c.rends[i].GetPropertyBlock(mpb, j);
-                    mpb.SetColor("_BaseColor", customColor);   // URP
-                    mpb.SetColor("_Color", customColor);       // Built-in
-                    c.rends[i].SetPropertyBlock(mpb, j);
+                    if (colorIndex < 0)
+                    {
+                        c.rends[i].SetPropertyBlock(null, j);
+                        continue;
+                    }
+                    if (IsLocked(c.orig[i][j]))
+                    {
+                        continue;
+                    }
+                    c.rends[i].GetPropertyBlock(_mpb, j);
+                    _mpb.SetColor("_BaseColor", customColor);   // URP
+                    _mpb.SetColor("_Color", customColor);       // Built-in
+                    c.rends[i].SetPropertyBlock(_mpb, j);
                 }
             }
         }
@@ -467,25 +574,43 @@ public class PlacedBlock : MonoBehaviour
     /// <summary>Новые копии должны выглядеть так же, как остальные.</summary>
     private void ReapplyLook()
     {
-        if (customMaterial != null) ApplyMaterialAll();
-        if (colorIndex >= 0) ApplyColorAll();
+        if (customMaterial != null)
+        {
+            ApplyMaterialAll();
+        }
+        if (colorIndex >= 0)
+        {
+            ApplyColorAll();
+        }
     }
 
     // ---------- "применить ко всем" ----------
 
     public void CopyEditFrom(PlacedBlock s)
     {
-        if (s == null || s == this) return;
+        if (s == null || s == this)
+        {
+            return;
+        }
 
         anchor = s.anchor;
-        if (mirrored != s.mirrored) SetMirrored(s.mirrored);
+        if (mirrored != s.mirrored)
+        {
+            SetMirrored(s.mirrored);
+        }
         tileX = s.tileX; tileY = s.tileY; tileZ = s.tileZ;
-        SetSize(s.totalSize);
+        SetSize(s._totalSize);
 
-        if (s.materialIndex >= 0 && s.customMaterial != null) SetMaterial(s.customMaterial, s.materialIndex);
+        if (s.materialIndex >= 0 && s.customMaterial != null)
+        {
+            SetMaterial(s.customMaterial, s.materialIndex);
+        }
         else SetMaterial(null, -1);
 
-        if (s.colorIndex >= 0) SetColor(s.customColor, s.colorIndex);
+        if (s.colorIndex >= 0)
+        {
+            SetColor(s.customColor, s.colorIndex);
+        }
         else ClearColor();
     }
 
@@ -498,19 +623,21 @@ public class PlacedBlock : MonoBehaviour
         public int depth;           // ось толщины стены для этого проёма
     }
 
-    private readonly List<Opening> openings = new List<Opening>();
+    private readonly List<Opening> _openings = new List<Opening>();
 
-    /// <summary>Окно встало в стену — вырезать проём под него.</summary>
-    /// <summary>Окно встало в стену — вырезать проём под него (на всю толщину стены).</summary>
+    /// <summary>Окно встало в стену — вырезать проём под него на всю толщину стены.</summary>
     public void AddOpening(PlacedBlock owner, Bounds worldBounds, float margin, int depthAxis)
     {
-        if (owner == null) return;
+        if (owner == null)
+        {
+            return;
+        }
         RemoveOpening(owner);
-        openings.Add(new Opening
+        _openings.Add(new Opening
         {
             owner = owner,
             depth = depthAxis,
-            local = MakeOpeningLocal(worldBounds, margin, depthAxis)
+            local = CreateLocalOpeningBounds(worldBounds, margin, depthAxis)
         });
         RefreshOpenings();
     }
@@ -518,25 +645,28 @@ public class PlacedBlock : MonoBehaviour
     /// <summary>Окно растянули/переместили — пересчитать проём.</summary>
     public void UpdateOpening(PlacedBlock owner, Bounds worldBounds, float margin)
     {
-        for (int i = 0; i < openings.Count; i++)
+        for (int i = 0; i < _openings.Count; i++)
         {
-            if (openings[i].owner != owner) continue;
-            openings[i].local = MakeOpeningLocal(worldBounds, margin, openings[i].depth);
+            if (_openings[i].owner != owner)
+            {
+                continue;
+            }
+            _openings[i].local = CreateLocalOpeningBounds(worldBounds, margin, _openings[i].depth);
             RefreshOpenings();
             return;
         }
     }
 
     /// <summary>Проём в локальных координатах: габариты окна + запас, растянутые на всю толщину стены.</summary>
-    private int DepthAxis()
+    private int GetDepthAxis()
     {
-        Vector3 u = unitBounds.size;
+        Vector3 u = _unitBounds.size;
         return u.x <= u.y && u.x <= u.z ? 0 : (u.y <= u.z ? 1 : 2);
     }
 
-    private Bounds MakeOpeningLocal(Bounds worldBounds, float margin, int depthAxis)
+    private Bounds CreateLocalOpeningBounds(Bounds worldBounds, float margin, int depthAxis)
     {
-        Bounds lb = WorldToLocalBounds(worldBounds);
+        Bounds lb = ConvertWorldBoundsToLocal(worldBounds);
         lb.Expand(margin);
         Vector3 e = lb.extents;
         e[depthAxis] = 1000f;
@@ -555,28 +685,34 @@ public class PlacedBlock : MonoBehaviour
     public bool IsThicknessFace(Vector3 nWorld)
     {
         int a = AxisFromWorldNormal(nWorld);
-        if (a == 1) return false;
-        Vector3 s = totalSize;
+        if (a == 1)
+        {
+            return false;
+        }
+        Vector3 s = _totalSize;
         return s[a] <= Mathf.Min(s[(a + 1) % 3], s[(a + 2) % 3]) + 1e-3f;
     }
 
     /// <summary>Окно убрали/перенесли — закрыть проём.</summary>
     public void RemoveOpening(PlacedBlock owner)
     {
-        if (openings.RemoveAll(o => o.owner == owner) > 0) RefreshOpenings();
+        if (_openings.RemoveAll(o => o.owner == owner) > 0)
+        {
+            RefreshOpenings();
+        }
     }
 
-    private Bounds WorldToLocalBounds(Bounds b)
+    private Bounds ConvertWorldBoundsToLocal(Bounds b)
     {
         Vector3 c = transform.InverseTransformPoint(b.center);
-        Vector3 e = AbsRot(Quaternion.Inverse(transform.rotation), b.extents);
+        Vector3 e = GetAbsoluteRotatedExtents(Quaternion.Inverse(transform.rotation), b.extents);
         e = Vector3.Scale(e, new Vector3(Mathf.Abs(transform.localScale.x),
                                          Mathf.Abs(transform.localScale.y),
                                          Mathf.Abs(transform.localScale.z)));
         return new Bounds(c, e * 2f);
     }
 
-    private static Vector3 AbsRot(Quaternion rot, Vector3 v)
+    private static Vector3 GetAbsoluteRotatedExtents(Quaternion rot, Vector3 v)
     {
         Vector3 ax = rot * Vector3.right, ay = rot * Vector3.up, az = rot * Vector3.forward;
         return new Vector3(
@@ -585,68 +721,85 @@ public class PlacedBlock : MonoBehaviour
             Mathf.Abs(ax.z) * v.x + Mathf.Abs(ay.z) * v.y + Mathf.Abs(az.z) * v.z);
     }
 
-    /// <summary>Спрятать копии, попавшие в проёмы, остальные показать.</summary>
     /// <summary>Локальные габариты копии считаем из трансформа — корректно даже до первого Apply().</summary>
-    private Bounds CopyLocalBounds(Copy c)
+    private Bounds GetCopyLocalBounds(Copy c)
     {
-        Vector3 bs = baseScale;
+        Vector3 bs = _baseScale;
         Vector3 fv = new Vector3(
             c.t.localScale.x / (Mathf.Abs(bs.x) > 1e-6f ? bs.x : 1f),
             c.t.localScale.y / (Mathf.Abs(bs.y) > 1e-6f ? bs.y : 1f),
             c.t.localScale.z / (Mathf.Abs(bs.z) > 1e-6f ? bs.z : 1f));
         return new Bounds(
-            c.t.localPosition + Vector3.Scale(fv, unitBounds.center),
-            Vector3.Scale(fv, unitBounds.extents) * 2f);
+            c.t.localPosition + Vector3.Scale(fv, _unitBounds.center),
+            Vector3.Scale(fv, _unitBounds.extents) * 2f);
     }
 
     /// <summary>Спрятать копии, попавшие в проёмы, остальные показать.</summary>
     private void ClearPieces()
     {
-        foreach (Copy p in pieces)
+        foreach (Copy p in _pieces)
             if (p.t != null)
             {
                 p.t.gameObject.SetActive(false);    // коллайдеры пропадают сразу, не ждут конца кадра
                 Destroy(p.t.gameObject);
             }
-        pieces.Clear();
+        _pieces.Clear();
     }
 
     private void RefreshOpenings()
     {
         ClearPieces();
 
-        if (openings.Count == 0)
+        if (_openings.Count == 0)
         {
-            foreach (Copy c in copies)
-                if (c.t != null && !c.t.gameObject.activeSelf) c.t.gameObject.SetActive(true);
+            foreach (Copy c in _copies)
+                if (c.t != null && !c.t.gameObject.activeSelf)
+                {
+                    c.t.gameObject.SetActive(true);
+                }
             return;
         }
 
         bool created = false;
 
-        foreach (Copy c in copies)
+        foreach (Copy c in _copies)
         {
-            if (c.t == null) continue;
-            Bounds cell = CopyLocalBounds(c);
+            if (c.t == null)
+            {
+                continue;
+            }
+            Bounds cell = GetCopyLocalBounds(c);
 
             List<Bounds> rects = new List<Bounds> { cell };
             bool cut = false;
-            foreach (Opening o in openings)
+            foreach (Opening o in _openings)
             {
-                if (!o.local.Intersects(cell)) continue;
+                if (!o.local.Intersects(cell))
+                {
+                    continue;
+                }
                 cut = true;
                 List<Bounds> next = new List<Bounds>();
-                foreach (Bounds r in rects) SubtractOpening(r, o.local, o.depth, next);
+                foreach (Bounds r in rects)
+                {
+                    SubtractOpening(r, o.local, o.depth, next);
+                }
                 rects = next;
             }
 
             c.t.gameObject.SetActive(!cut);
-            if (!cut) continue;
+            if (!cut)
+            {
+                continue;
+            }
 
             foreach (Bounds r in rects) { CreatePiece(r); created = true; }
         }
 
-        if (created) ReapplyLook();
+        if (created)
+        {
+            ReapplyLook();
+        }
     }
 
     /// <summary>Вычитает проём из прямоугольника r (по двум осям вдоль стены), толщина не режется.</summary>
@@ -671,26 +824,26 @@ public class PlacedBlock : MonoBehaviour
         if (a0 - rmin[a] > eps)                 // полоса "до проёма" по оси a
         {
             mn = rmin; mx = rmax; mx[a] = a0;
-            result.Add(MakeBox(mn, mx));
+            result.Add(CreateBounds(mn, mx));
         }
         if (rmax[a] - a1 > eps)                 // полоса "после проёма" по оси a
         {
             mn = rmin; mx = rmax; mn[a] = a1;
-            result.Add(MakeBox(mn, mx));
+            result.Add(CreateBounds(mn, mx));
         }
         if (b0 - rmin[b] > eps)                 // под проёмом
         {
             mn = rmin; mx = rmax; mn[a] = a0; mx[a] = a1; mx[b] = b0;
-            result.Add(MakeBox(mn, mx));
+            result.Add(CreateBounds(mn, mx));
         }
         if (rmax[b] - b1 > eps)                 // над проёмом
         {
             mn = rmin; mx = rmax; mn[a] = a0; mx[a] = a1; mn[b] = b1;
-            result.Add(MakeBox(mn, mx));
+            result.Add(CreateBounds(mn, mx));
         }
     }
 
-    private static Bounds MakeBox(Vector3 min, Vector3 max)
+    private static Bounds CreateBounds(Vector3 min, Vector3 max)
     {
         Bounds b = new Bounds();
         b.SetMinMax(min, max);
@@ -701,14 +854,14 @@ public class PlacedBlock : MonoBehaviour
     private void CreatePiece(Bounds pb)
     {
         Copy p = CreateCopy(true);
-        Vector3 u = unitBounds.size;
+        Vector3 u = _unitBounds.size;
         Vector3 fv = new Vector3(
             pb.size.x / Mathf.Max(u.x, 1e-4f),
             pb.size.y / Mathf.Max(u.y, 1e-4f),
             pb.size.z / Mathf.Max(u.z, 1e-4f));
         p.t.localRotation = Quaternion.identity;
-        p.t.localScale = Vector3.Scale(baseScale, fv);
-        p.t.localPosition = pb.min - Vector3.Scale(fv, unitBounds.min);
+        p.t.localScale = Vector3.Scale(_baseScale, fv);
+        p.t.localPosition = pb.min - Vector3.Scale(fv, _unitBounds.min);
     }
 
     // ---------- сторона окна: привязка к стене ----------
@@ -725,7 +878,7 @@ public class PlacedBlock : MonoBehaviour
         Bounds lb = LocalBounds;
         Vector3 sc = transform.localScale;
         Vector3 c = transform.TransformPoint(lb.center);
-        Vector3 e = AbsRot(transform.rotation, Vector3.Scale(lb.extents,
+        Vector3 e = GetAbsoluteRotatedExtents(transform.rotation, Vector3.Scale(lb.extents,
             new Vector3(Mathf.Abs(sc.x), Mathf.Abs(sc.y), Mathf.Abs(sc.z))));
         return new Bounds(c, e * 2f);
     }
@@ -743,13 +896,19 @@ public class PlacedBlock : MonoBehaviour
     /// <summary>Окно ушло со стены (перенос) — закрыть проём.</summary>
     public void DetachFromWall()
     {
-        if (hostWall != null) hostWall.RemoveOpening(this);
+        if (hostWall != null)
+        {
+            hostWall.RemoveOpening(this);
+        }
         hostWall = null;
     }
 
     private void OnDestroy()
     {
         // окно уничтожено (удаление в меню) — проём закрывается
-        if (hostWall != null) hostWall.RemoveOpening(this);
+        if (hostWall != null)
+        {
+            hostWall.RemoveOpening(this);
+        }
     }
 }
