@@ -483,7 +483,7 @@ public class Mainmenu : MonoBehaviour
         var rays = FindObjectsByType<VRHandRay>(FindObjectsSortMode.None);
         foreach (var r in rays)
         {
-            if (r.handSide == VRHandRay.Handside.Right)
+            if (r.handSide == VRHandRay.HandSide.Right)
             {
                 rightRay = r;
                 return;

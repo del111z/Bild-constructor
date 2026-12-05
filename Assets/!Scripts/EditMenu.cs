@@ -821,7 +821,7 @@ public class EditMenu : MonoBehaviour
     {
         foreach (var r in FindObjectsByType<VRHandRay>(FindObjectsSortMode.None))
         {
-            if (r.handSide == VRHandRay.Handside.Right)
+            if (r.handSide == VRHandRay.HandSide.Right)
             {
                 rightRay = r;
                 return;

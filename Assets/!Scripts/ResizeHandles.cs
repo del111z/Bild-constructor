@@ -124,7 +124,7 @@ public class ResizeHandles : MonoBehaviour
         {
             foreach (var r in FindObjectsByType<VRHandRay>(FindObjectsSortMode.None))
             {
-                if (r.handSide == VRHandRay.Handside.Right) { rightRay = r; break; }
+                if (r.handSide == VRHandRay.HandSide.Right) { rightRay = r; break; }
             }
         }
         if (head == null && Camera.main != null) head = Camera.main.transform;
