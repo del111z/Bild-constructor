@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 717748046261684083}
   - component: {fileID: 8191692933786877739}
+  - component: {fileID: -3118215689460977617}
   m_Layer: 0
   m_Name: lest_ugl_noperil
   m_TagString: Untagged
@@ -54,6 +55,22 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.4069824, y: 0.6084137, z: 1.4080353}
   m_Center: {x: -0.4753418, y: -0.0000076293945, z: 0.47374725}
+--- !u!114 &-3118215689460977617
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4838177290884331805}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8bd72b181727e6543a04e44bbd194315, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Scripts_asmdef::BuildElement
+  type: 7
+  wallAnchors: []
+  windowAnchors: []
+  topOverlapAnchors: []
 --- !u!1001 &5476723601195255577
 PrefabInstance:
   m_ObjectHideFlags: 0

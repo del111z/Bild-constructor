@@ -9,13 +9,13 @@ public static class BuildingSnapper
         switch (parentType)
         {
             case BuildElementType.Foundation:
-                return childType == BuildElementType.Wall; // На фундамент — только стены
+                return childType == BuildElementType.Wall || childType == BuildElementType.Stairs;
 
             case BuildElementType.Wall:
                 return childType == BuildElementType.Wall || childType == BuildElementType.Window || childType == BuildElementType.Balcony || childType == BuildElementType.Overlap; // На стену — окна или балконы
 
             case BuildElementType.Overlap:
-                return childType == BuildElementType.InterfloorCornice || childType == BuildElementType.Wall || childType == BuildElementType.Roof;
+                return childType == BuildElementType.InterfloorCornice || childType == BuildElementType.Wall || childType == BuildElementType.Roof || childType == BuildElementType.Stairs;
 
             default:
                 return false;
