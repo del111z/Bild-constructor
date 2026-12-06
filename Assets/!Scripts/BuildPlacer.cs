@@ -750,7 +750,12 @@ public class BuildPlacer : MonoBehaviour
 
                 // Вариант 2: ставим на другой элемент (фундамент или перекрытие — по CanAttach)
                 BuildElement stairsParent = hit.collider.GetComponentInParent<BuildElement>();
-                return stairsParent != null && BuildingSnapper.CanAttach(stairsParent.type, current.type);
+                if (stairsParent == null || !BuildingSnapper.CanAttach(stairsParent.type, current.type)) return false;
+
+                // Только для перекрытия: боковые грани запрещены
+                if (stairsParent.type == BuildElementType.Overlap && Vector3.Dot(hit.normal, Vector3.up) < 0.9f) return false;
+
+                return true;
 
             default:
                 return true;
