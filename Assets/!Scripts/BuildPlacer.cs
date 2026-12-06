@@ -698,7 +698,7 @@ public class BuildPlacer : MonoBehaviour
                 // Всё, что крепится к другим элементам, — через общий CanAttach
                 if (!hasHit) return false;
                 BuildElement parent = hit.collider.GetComponentInParent<BuildElement>();
-                if (parent == null || BuildingSnapper.CanAttach(parent.type, current.type))
+                if (parent == null || !BuildingSnapper.CanAttach(parent.type, current.type))
                     return false;
                 if (current.type == BuildElementType.Balcony && Mathf.Abs(hit.normal.y) > 0.1f)
                     return false;
