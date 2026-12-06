@@ -1087,7 +1087,7 @@ public class BuildPlacer : MonoBehaviour
                 BuildElement parent = hit.collider.GetComponentInParent<BuildElement>();
                 if (parent == null || !BuildingSnapper.CanAttach(parent.type, current.type))
                     return false;
-                }
+                
 
                 if (current.type == BuildElementType.Balcony && Mathf.Abs(hit.normal.y) > 0.1f)
                 {
@@ -1183,8 +1183,8 @@ public class BuildPlacer : MonoBehaviour
                 if (hit.collider.gameObject.layer == LayerMask.NameToLayer("Ground"))
                 {
                     if (buildPlane == null) return true;
-                    Vector3 stairsCenter = ghost.transform.position + obbCenterOffset;
-                    return BuildingSnapper.IsInsideBuildPlane(stairsCenter, aabbExt * 2f, buildPlane);
+                    Vector3 stairsCenter = _ghost.transform.position + _obbCenterOffset;
+                    return BuildingSnapper.IsInsideBuildPlane(stairsCenter, _aabbExt * 2f, buildPlane);
                 }
 
                 // Вариант 2: ставим на другой элемент (фундамент или перекрытие — по CanAttach)
