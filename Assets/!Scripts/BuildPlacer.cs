@@ -477,6 +477,12 @@ public class BuildPlacer : MonoBehaviour
                 continue;
             }
 
+            // Блоки, привязанные к этой же стене (окна в проёмах) — не мешают её росту.
+            if (ignore != null && owner != null && owner.hostWall == ignore)
+            {
+                continue;
+            }
+
             if (blockOnAnyCollider || owner != null)
             {
                 return false;
@@ -1251,8 +1257,12 @@ public class BuildPlacer : MonoBehaviour
             margin = models[block.modelIndex].openingMargin;
         }
 
-        block.AttachToWall(_attachTarget, margin, _attachNormal);
-
-        Debug.Log("[Window] OK, вырезаем проём в: " + _attachTarget.name);
+        // Проём вырезаем только если окно утоплено в торец стены.
+        // Окно на верхней/торцевой грани просто ложится на стену без проёма.
+        if (_attachTarget.IsThicknessFace(_attachNormal))
+        {
+            block.AttachToWall(_attachTarget, margin, _attachNormal);
+            Debug.Log("[Window] OK, вырезаем проём в: " + _attachTarget.name);
+        }
     }
 }
