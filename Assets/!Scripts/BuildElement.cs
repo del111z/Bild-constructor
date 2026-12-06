@@ -7,7 +7,8 @@ public enum BuildElementType
     Balcony,                // Балкон
     Overlap,               // Перекрытие
     InterfloorCornice,      // Межэтажный карниз
-    Roof                    // Крыша
+    Roof,                    // Крыша
+    Stairs                  // Ступенчатая лестница
 }
 
 
