@@ -1178,21 +1178,33 @@ public class BuildPlacer : MonoBehaviour
 
             case BuildElementType.Stairs:
                 // Лестница: на Plane (внутри границ), фундамент или перекрытие
-                if (!hasHit) return false;
+                if (!hasHit)
+                {
+                    return false;
+                }
                 // Вариант 1: ставим прямо на игровую плоскость (как фундамент)
                 if (hit.collider.gameObject.layer == LayerMask.NameToLayer("Ground"))
                 {
-                    if (buildPlane == null) return true;
+                    if (buildPlane == null)
+                    {
+                        return true;
+                    }
                     Vector3 stairsCenter = _ghost.transform.position + _obbCenterOffset;
                     return BuildingSnapper.IsInsideBuildPlane(stairsCenter, _aabbExt * 2f, buildPlane);
                 }
 
                 // Вариант 2: ставим на другой элемент (фундамент или перекрытие — по CanAttach)
                 BuildElement stairsParent = hit.collider.GetComponentInParent<BuildElement>();
-                if (stairsParent == null || !BuildingSnapper.CanAttach(stairsParent.type, current.type)) return false;
+                if (stairsParent == null || !BuildingSnapper.CanAttach(stairsParent.type, current.type))
+                {
+                    return false;
+                }
 
                 // Только для перекрытия: боковые грани запрещены
-                if (stairsParent.type == BuildElementType.Overlap && Vector3.Dot(hit.normal, Vector3.up) < 0.9f) return false;
+                if (stairsParent.type == BuildElementType.Overlap && Vector3.Dot(hit.normal, Vector3.up) < 0.9f)
+                {
+                    return false;
+                }
 
                 return true;
 
