@@ -338,6 +338,8 @@ public class BuildPlacer : MonoBehaviour
         {
             PlacedBlock owner = c.GetComponentInParent<PlacedBlock>();
             if (owner != null && (owner == ignore || owner == ignore2)) continue;
+            // блоки, привязанные к этой же стене (окна в проёмах) — не мешают её росту
+            if (ignore != null && owner != null && owner.hostWall == ignore) continue;
             if (blockOnAnyCollider || owner != null) return false;
         }
         return true;
