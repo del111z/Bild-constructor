@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1953137644356968847}
   - component: {fileID: 7048293379525699240}
+  - component: {fileID: 2939794826135410133}
   m_Layer: 0
   m_Name: lest_vhod
   m_TagString: Untagged
@@ -54,6 +55,22 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.0101318, y: 0.6079407, z: 1.4099731}
   m_Center: {x: 0.33270264, y: 0.0010223389, z: 0.46688843}
+--- !u!114 &2939794826135410133
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4996950435569713374}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8bd72b181727e6543a04e44bbd194315, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Scripts_asmdef::BuildElement
+  type: 7
+  wallAnchors: []
+  windowAnchors: []
+  topOverlapAnchors: []
 --- !u!1001 &4640210392143215771
 PrefabInstance:
   m_ObjectHideFlags: 0
