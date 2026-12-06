@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7887133072225689815}
   - component: {fileID: 6668739191889183972}
+  - component: {fileID: 8223659845602666272}
   m_Layer: 0
   m_Name: rezkolon_container
   m_TagString: Untagged
@@ -54,6 +55,22 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.4, y: 3, z: 0.4000001}
   m_Center: {x: 1.6316756, y: 1.4997847, z: 1.6316147}
+--- !u!114 &8223659845602666272
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4015165808946855291}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8bd72b181727e6543a04e44bbd194315, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Scripts_asmdef::BuildElement
+  type: 7
+  wallAnchors: []
+  windowAnchors: []
+  topOverlapAnchors: []
 --- !u!1001 &6389804177075457397
 PrefabInstance:
   m_ObjectHideFlags: 0
