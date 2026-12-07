@@ -17,6 +17,9 @@ public static class BuildingSnapper
             case BuildElementType.Overlap:
                 return childType == BuildElementType.InterfloorCornice || childType == BuildElementType.Wall || childType == BuildElementType.Roof || childType == BuildElementType.Stairs;
 
+            case BuildElementType.Stairs:
+                return childType == BuildElementType.Handrail;
+
             default:
                 return false;
         }

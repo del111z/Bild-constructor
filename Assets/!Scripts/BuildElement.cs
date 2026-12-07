@@ -8,7 +8,8 @@ public enum BuildElementType
     Overlap,               // Перекрытие
     InterfloorCornice,      // Межэтажный карниз
     Roof,                    // Крыша
-    Stairs                  // Ступенчатая лестница
+    Stairs,                  // Ступенчатая лестница
+    Handrail                // Перила
 }
 
 
