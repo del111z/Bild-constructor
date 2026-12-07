@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7113928290670830115}
   - component: {fileID: 5336343325515266836}
+  - component: {fileID: -2642494526542565037}
   m_Layer: 0
   m_Name: perila
   m_TagString: Untagged
@@ -54,6 +55,22 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.93029785, y: 1.0992584, z: 0.06990051}
   m_Center: {x: -0.76190186, y: 0.43865204, z: -0.12516022}
+--- !u!114 &-2642494526542565037
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 131476993008191702}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8bd72b181727e6543a04e44bbd194315, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Scripts_asmdef::BuildElement
+  type: 8
+  wallAnchors: []
+  windowAnchors: []
+  topOverlapAnchors: []
 --- !u!1001 &8962366421905543460
 PrefabInstance:
   m_ObjectHideFlags: 0
