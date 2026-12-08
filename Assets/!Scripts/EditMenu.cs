@@ -67,21 +67,21 @@ public class EditMenu : MonoBehaviour
     [Header("Цвета (вкладка \"Цвета\")")]
     public List<EditColorOption> colors = new List<EditColorOption>
     {
-        new EditColorOption { name = "Белый",       color = new Color(0.95f, 0.95f, 0.95f) },
-        new EditColorOption { name = "Светло-серый",color = new Color(0.75f, 0.75f, 0.77f) },
-        new EditColorOption { name = "Серый",       color = new Color(0.45f, 0.45f, 0.48f) },
-        new EditColorOption { name = "Чёрный",      color = new Color(0.10f, 0.10f, 0.12f) },
-        new EditColorOption { name = "Бежевый",     color = new Color(0.86f, 0.78f, 0.62f) },
-        new EditColorOption { name = "Коричневый",  color = new Color(0.45f, 0.29f, 0.18f) },
-        new EditColorOption { name = "Кирпичный",   color = new Color(0.65f, 0.28f, 0.22f) },
-        new EditColorOption { name = "Красный",     color = new Color(0.85f, 0.15f, 0.15f) },
-        new EditColorOption { name = "Оранжевый",   color = new Color(0.95f, 0.55f, 0.12f) },
-        new EditColorOption { name = "Жёлтый",      color = new Color(0.95f, 0.85f, 0.20f) },
-        new EditColorOption { name = "Зелёный",     color = new Color(0.25f, 0.65f, 0.30f) },
-        new EditColorOption { name = "Голубой",     color = new Color(0.45f, 0.75f, 0.90f) },
-        new EditColorOption { name = "Синий",       color = new Color(0.18f, 0.32f, 0.75f) },
-        new EditColorOption { name = "Фиолетовый",  color = new Color(0.50f, 0.28f, 0.70f) },
-        new EditColorOption { name = "Розовый",     color = new Color(0.95f, 0.60f, 0.72f) },
+        new EditColorOption { name = "Белый",        color = new Color(0.95f, 0.95f, 0.95f) },
+        new EditColorOption { name = "Светло-серый", color = new Color(0.75f, 0.75f, 0.77f) },
+        new EditColorOption { name = "Серый",        color = new Color(0.45f, 0.45f, 0.48f) },
+        new EditColorOption { name = "Чёрный",       color = new Color(0.10f, 0.10f, 0.12f) },
+        new EditColorOption { name = "Бежевый",      color = new Color(0.86f, 0.78f, 0.62f) },
+        new EditColorOption { name = "Коричневый",   color = new Color(0.45f, 0.29f, 0.18f) },
+        new EditColorOption { name = "Кирпичный",    color = new Color(0.65f, 0.28f, 0.22f) },
+        new EditColorOption { name = "Красный",      color = new Color(0.85f, 0.15f, 0.15f) },
+        new EditColorOption { name = "Оранжевый",    color = new Color(0.95f, 0.55f, 0.12f) },
+        new EditColorOption { name = "Жёлтый",       color = new Color(0.95f, 0.85f, 0.20f) },
+        new EditColorOption { name = "Зелёный",      color = new Color(0.25f, 0.65f, 0.30f) },
+        new EditColorOption { name = "Голубой",      color = new Color(0.45f, 0.75f, 0.90f) },
+        new EditColorOption { name = "Синий",        color = new Color(0.18f, 0.32f, 0.75f) },
+        new EditColorOption { name = "Фиолетовый",   color = new Color(0.50f, 0.28f, 0.70f) },
+        new EditColorOption { name = "Розовый",      color = new Color(0.95f, 0.60f, 0.72f) },
     };
 
     [Header("Цвета интерфейса (как у основного меню)")]
@@ -105,35 +105,28 @@ public class EditMenu : MonoBehaviour
 
     // ----- раскладка (холст 1870 x 1380, центр в (0,0)) -----
     // Расположение элементов взято из constructor.canvas, группа "!Обновлённое доп.меню".
-    // Координаты в SchemePos/SchemeSize - это координаты узлов из canvas, K - во сколько раз они увеличены в пикселях.
-    private const float W = 1870f;
-    private const float H = 1380f;
-    private const float K = 3f;
-    private const float GroupX = 945f, GroupY = 1180f, GroupW = 621f;
-    private const float PanelTop = 690f;        // верх панели (внутри него полоска с названием и "Закрыть")
+    private const float CanvasWidth = 1870f;
+    private const float CanvasHeight = 1380f;
+    private const float LayoutScale = 3f;
+    private const float GroupX = 945f;
+    private const float GroupY = 1180f;
+    private const float GroupWidth = 621f;
+    private const float PanelTop = 690f;
     private const float PanelBottom = -540f;
-    private const float ContentTop = 590f;      // здесь начинается область схемы
-    private const float Gap = 3f;               // отступ с каждой стороны элемента схемы
-    private const int GridCols = 10;
-    private const int GridMax = 20;
+    private const float ContentTop = 590f;
+    private const float Gap = 3f;
+    private const int GridColumns = 10;
+    private const int GridMaxItems = 20;
     private const float CellSize = 130f;
     private const float CellStep = 150f;
 
-    private static Vector2 SchemePos(float x, float y, float w, float h)
-    {
-        return new Vector2((x + w * 0.5f - GroupX - GroupW * 0.5f) * K,
-                           ContentTop - (y + h * 0.5f - GroupY) * K);
-    }
-
-    private static Vector2 SchemeSize(float w, float h)
-    {
-        return new Vector2((w - 2f * Gap) * K, (h - 2f * Gap) * K);
-    }
-
-    // порядок переключения кнопкой "Привязка": верх, низ, справа, слева, центр
     private static readonly EditAnchor[] AnchorOrder =
     {
-        EditAnchor.TopCenter, EditAnchor.BottomCenter, EditAnchor.RightCenter, EditAnchor.LeftCenter, EditAnchor.Center
+        EditAnchor.TopCenter,
+        EditAnchor.BottomCenter,
+        EditAnchor.RightCenter,
+        EditAnchor.LeftCenter,
+        EditAnchor.Center,
     };
 
     private static readonly string[] AxisNames = { "Ширина", "Высота", "Длина" };
@@ -141,39 +134,72 @@ public class EditMenu : MonoBehaviour
 
     private class MenuButton
     {
-        public string label;
-        public RectTransform rect;
-        public Image image;
-        public Text text;
-        public Action onClick;
-        public Color normal;
-        public bool tint;          // кнопка-образец цвета: при наведении просто светлеет
+        public string Label;
+        public RectTransform Rect;
+        public Image Image;
+        public Text Text;
+        public Action OnClick;
+        public Color Normal;
+        public bool Tint;
     }
 
-    private readonly List<MenuButton> buttons = new List<MenuButton>();
-    private readonly List<MenuButton> gridButtons = new List<MenuButton>();
-    private readonly MenuButton[] sizeButtons = new MenuButton[3];
-    private readonly MenuButton[] categoryButtons = new MenuButton[3];
-    private MenuButton mirrorButton, applyAllButton, anchorButton, moveButton;
-    private readonly MenuButton[] tileButtons = new MenuButton[3];
-    private readonly RectTransform[] tileMarks = new RectTransform[3];
+    private readonly List<MenuButton> _buttons = new List<MenuButton>();
+    private readonly List<MenuButton> _gridButtons = new List<MenuButton>();
+    private readonly MenuButton[] _sizeButtons = new MenuButton[3];
+    private readonly MenuButton[] _categoryButtons = new MenuButton[3];
+    private readonly MenuButton[] _tileButtons = new MenuButton[3];
+    private readonly RectTransform[] _tileMarks = new RectTransform[3];
 
-    private RectTransform canvasRect, handleRect, gridRoot, modalRoot;
-    private Image handleImage, cursorDot;
-    private Text titleText, statusText, emptyText, numpadTitle, numpadDisplay;
-    private Font font;
+    private MenuButton _mirrorButton;
+    private MenuButton _applyAllButton;
+    private MenuButton _anchorButton;
+    private MenuButton _moveButton;
 
-    private int activeCategory;
-    private int numpadAxis;
-    private string numpadBuffer = "";
-    private float statusUntil;
-    private Vector3 lastShownSize = new Vector3(-1f, -1f, -1f);
+    private RectTransform _canvasRect;
+    private RectTransform _handleRect;
+    private RectTransform _gridRoot;
+    private RectTransform _modalRoot;
+    private Image _handleImage;
+    private Image _cursorDot;
+    private Text _titleText;
+    private Text _statusText;
+    private Text _emptyText;
+    private Text _numpadTitle;
+    private Text _numpadDisplay;
+    private Font _font;
 
-    private float yaw, heightOffset, grabOffsetY, grabDistance;
-    private bool prevX, prevTrigger;
-    private bool subscribed;
+    private int _activeCategory;
+    private int _numpadAxis;
+    private string _numpadBuffer = string.Empty;
+    private float _statusUntil;
+    private Vector3 _lastShownSize = new Vector3(-1f, -1f, -1f);
 
-    private PlacedBlock Current { get { return selector != null ? selector.Selected : null; } }
+    private float _yaw;
+    private float _heightOffset;
+    private float _grabOffsetY;
+    private float _grabDistance;
+    private bool _prevX;
+    private bool _prevTrigger;
+    private bool _subscribed;
+
+    private PlacedBlock Current
+    {
+        get { return selector != null ? selector.Selected : null; }
+    }
+
+    // ---------- вспомогательные методы раскладки ----------
+
+    private static Vector2 SchemePos(float x, float y, float w, float h)
+    {
+        return new Vector2(
+            (x + w * 0.5f - GroupX - GroupWidth * 0.5f) * LayoutScale,
+            ContentTop - (y + h * 0.5f - GroupY) * LayoutScale);
+    }
+
+    private static Vector2 SchemeSize(float w, float h)
+    {
+        return new Vector2((w - 2f * Gap) * LayoutScale, (h - 2f * Gap) * LayoutScale);
+    }
 
     // ---------- жизненный цикл ----------
 
@@ -184,9 +210,10 @@ public class EditMenu : MonoBehaviour
             Destroy(gameObject);
             return;
         }
+
         Instance = this;
         BuildUI();
-        canvasRect.gameObject.SetActive(false);
+        _canvasRect.gameObject.SetActive(false);
     }
 
     private void Start()
@@ -196,36 +223,84 @@ public class EditMenu : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (selector != null && subscribed) selector.SelectionChanged -= OnSelectionChanged;
-        if (Mainmenu.Instance != null) Mainmenu.Instance.SuppressOpen = false;
-        if (Instance == this) Instance = null;
-        if (canvasRect != null) Destroy(canvasRect.gameObject);
+        if (selector != null && _subscribed)
+        {
+            selector.SelectionChanged -= OnSelectionChanged;
+        }
+
+        if (Mainmenu.Instance != null)
+        {
+            Mainmenu.Instance.SuppressOpen = false;
+        }
+
+        if (Instance == this)
+        {
+            Instance = null;
+        }
+
+        if (_canvasRect != null)
+        {
+            Destroy(_canvasRect.gameObject);
+        }
     }
 
     private void ResolveRefs()
     {
-        if (selector == null) selector = FindFirstObjectByType<Blockselector>();
-        if (placer == null) placer = FindFirstObjectByType<BuildPlacer>();
-        if (selector != null && !subscribed)
+        if (selector == null)
+        {
+            selector = FindFirstObjectByType<Blockselector>();
+        }
+
+        if (placer == null)
+        {
+            placer = FindFirstObjectByType<BuildPlacer>();
+        }
+
+        if (selector != null && !_subscribed)
         {
             selector.SelectionChanged += OnSelectionChanged;
-            subscribed = true;
+            _subscribed = true;
         }
     }
 
     private void Update()
     {
-        if (head == null && Camera.main != null) head = Camera.main.transform;
-        if (rightRay == null) FindRightRay();
-        if (selector == null || placer == null || !subscribed) ResolveRefs();
-        if (head == null) return;
+        if (head == null && Camera.main != null)
+        {
+            head = Camera.main.transform;
+        }
+
+        if (rightRay == null)
+        {
+            FindRightRay();
+        }
+
+        if (selector == null || placer == null || !_subscribed)
+        {
+            ResolveRefs();
+        }
+
+        if (head == null)
+        {
+            return;
+        }
 
         if (ReadLeftXDown())
         {
-            if (IsOpen) Close();
-            else if (Current != null) Open();
+            if (IsOpen)
+            {
+                Close();
+            }
+            else if (Current != null)
+            {
+                Open();
+            }
         }
-        if (!IsOpen) return;
+
+        if (!IsOpen)
+        {
+            return;
+        }
 
         if (Current == null)
         {
@@ -233,10 +308,10 @@ public class EditMenu : MonoBehaviour
             return;
         }
 
-        if (statusUntil > 0f && Time.time > statusUntil)
+        if (_statusUntil > 0f && Time.time > _statusUntil)
         {
-            statusUntil = 0f;
-            statusText.text = "";
+            _statusUntil = 0f;
+            _statusText.text = string.Empty;
         }
 
         UpdatePointer();
@@ -245,7 +320,11 @@ public class EditMenu : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (!IsOpen || head == null) return;
+        if (!IsOpen || head == null)
+        {
+            return;
+        }
+
         UpdatePlacement(false);
     }
 
@@ -253,11 +332,17 @@ public class EditMenu : MonoBehaviour
 
     private void OnSelectionChanged(PlacedBlock block)
     {
-        Mainmenu mm = Mainmenu.Instance;
-        if (mm != null)
+        Mainmenu mainmenu = Mainmenu.Instance;
+        if (mainmenu != null)
         {
-            mm.SuppressOpen = block != null;          // пока объект выбран, X вызывает ДМ, а не основное меню
-            if (block != null && mm.IsOpen) mm.Close();   // чтобы меню не конфликтовали
+            // пока объект выбран, X вызывает ДМ, а не основное меню
+            mainmenu.SuppressOpen = block != null;
+
+            // чтобы меню не конфликтовали
+            if (block != null && mainmenu.IsOpen)
+            {
+                mainmenu.Close();
+            }
         }
 
         if (block == null)
@@ -265,53 +350,85 @@ public class EditMenu : MonoBehaviour
             Close();
             return;
         }
-        if (IsOpen) RefreshAll();
+
+        if (IsOpen)
+        {
+            RefreshAll();
+        }
     }
 
     // ---------- открытие / закрытие ----------
 
+    /// <summary>Открывает дополнительное меню редактирования для выбранного объекта.</summary>
     public void Open()
     {
-        if (IsOpen || head == null || Current == null) return;
+        if (IsOpen || head == null || Current == null)
+        {
+            return;
+        }
 
-        Vector3 f = head.forward;
-        f.y = 0f;
-        if (f.sqrMagnitude < 0.0001f) f = Vector3.forward;
-        yaw = Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg;
-        heightOffset = Mathf.Clamp(startHeightOffset, minHeightOffset, maxHeightOffset);
+        Vector3 forward = head.forward;
+        forward.y = 0f;
+        if (forward.sqrMagnitude < 0.0001f)
+        {
+            forward = Vector3.forward;
+        }
 
-        canvasRect.gameObject.SetActive(true);
+        _yaw = Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg;
+        _heightOffset = Mathf.Clamp(startHeightOffset, minHeightOffset, maxHeightOffset);
+
+        _canvasRect.gameObject.SetActive(true);
         IsOpen = true;
         RefreshAll();
         UpdatePlacement(true);
     }
 
+    /// <summary>Закрывает дополнительное меню редактирования.</summary>
     public void Close()
     {
-        if (!IsOpen) return;
+        if (!IsOpen)
+        {
+            return;
+        }
+
         IsOpen = false;
         IsDragging = false;
         IsPointerOverMenu = false;
-        modalRoot.gameObject.SetActive(false);
-        if (rightRay != null) rightRay.ClearLineLength();
-        canvasRect.gameObject.SetActive(false);
+        _modalRoot.gameObject.SetActive(false);
+
+        if (rightRay != null)
+        {
+            rightRay.ClearLineLength();
+        }
+
+        _canvasRect.gameObject.SetActive(false);
     }
 
     private void UpdatePlacement(bool snap)
     {
-        Vector3 hp = head.position;
-        Vector3 dir = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
-        Vector3 target = new Vector3(hp.x, hp.y + heightOffset, hp.z) + dir * distance;
+        Vector3 headPosition = head.position;
+        Vector3 direction = Quaternion.Euler(0f, _yaw, 0f) * Vector3.forward;
+        Vector3 target = new Vector3(headPosition.x, headPosition.y + _heightOffset, headPosition.z)
+                         + direction * distance;
 
         if (snap || IsDragging)
-            canvasRect.position = target;
+        {
+            _canvasRect.position = target;
+        }
         else
-            canvasRect.position = Vector3.Lerp(canvasRect.position, target,
+        {
+            _canvasRect.position = Vector3.Lerp(
+                _canvasRect.position,
+                target,
                 1f - Mathf.Exp(-followSpeed * Time.deltaTime));
+        }
 
-        Vector3 away = canvasRect.position - new Vector3(hp.x, canvasRect.position.y, hp.z);
+        Vector3 away = _canvasRect.position
+                       - new Vector3(headPosition.x, _canvasRect.position.y, headPosition.z);
         if (away.sqrMagnitude > 0.0001f)
-            canvasRect.rotation = Quaternion.LookRotation(away, Vector3.up);
+        {
+            _canvasRect.rotation = Quaternion.LookRotation(away, Vector3.up);
+        }
     }
 
     // ---------- луч ----------
@@ -319,11 +436,16 @@ public class EditMenu : MonoBehaviour
     private void UpdatePointer()
     {
         IsPointerOverMenu = false;
-        foreach (var b in buttons) b.image.color = b.normal;
-        handleImage.color = handleColor;
-        cursorDot.gameObject.SetActive(false);
 
-        ReadRightTrigger(out bool held, out bool down);
+        foreach (MenuButton button in _buttons)
+        {
+            button.Image.color = button.Normal;
+        }
+
+        _handleImage.color = handleColor;
+        _cursorDot.gameObject.SetActive(false);
+
+        ReadRightTrigger(out bool isHeld, out bool isDown);
         if (rightRay == null)
         {
             IsDragging = false;
@@ -335,75 +457,114 @@ public class EditMenu : MonoBehaviour
 
         if (IsDragging)
         {
-            if (!held)
+            if (!isHeld)
             {
                 IsDragging = false;
             }
             else
             {
-                handleImage.color = pressedColor;
+                _handleImage.color = pressedColor;
                 IsPointerOverMenu = true;
-                rightRay.SetLineLength(grabDistance);
+                rightRay.SetLineLength(_grabDistance);
 
-                Vector3 p = ray.origin + ray.direction * grabDistance;
-                Vector3 flat = new Vector3(p.x - head.position.x, 0f, p.z - head.position.z);
+                Vector3 point = ray.origin + ray.direction * _grabDistance;
+                Vector3 flat = new Vector3(
+                    point.x - head.position.x,
+                    0f,
+                    point.z - head.position.z);
+
                 if (flat.sqrMagnitude > 0.04f)
-                    yaw = Mathf.Atan2(flat.x, flat.z) * Mathf.Rad2Deg;
-                heightOffset = Mathf.Clamp(p.y + grabOffsetY - head.position.y,
-                    minHeightOffset, maxHeightOffset);
+                {
+                    _yaw = Mathf.Atan2(flat.x, flat.z) * Mathf.Rad2Deg;
+                }
+
+                _heightOffset = Mathf.Clamp(
+                    point.y + _grabOffsetY - head.position.y,
+                    minHeightOffset,
+                    maxHeightOffset);
                 return;
             }
         }
 
-        Plane plane = new Plane(canvasRect.forward, canvasRect.position);
-        if (!plane.Raycast(ray, out float d) || d > maxRayDistance) return;
+        Plane plane = new Plane(_canvasRect.forward, _canvasRect.position);
+        if (!plane.Raycast(ray, out float distanceToHit) || distanceToHit > maxRayDistance)
+        {
+            return;
+        }
 
-        Vector3 hit = ray.GetPoint(d);
-        Vector3 local = canvasRect.InverseTransformPoint(hit);
-        if (!canvasRect.rect.Contains(local)) return;
+        Vector3 hit = ray.GetPoint(distanceToHit);
+        Vector3 local = _canvasRect.InverseTransformPoint(hit);
+        if (!_canvasRect.rect.Contains(local))
+        {
+            return;
+        }
 
         IsPointerOverMenu = true;
-        rightRay.SetLineLength(d);
-        cursorDot.gameObject.SetActive(true);
-        cursorDot.rectTransform.anchoredPosition = local;
+        rightRay.SetLineLength(distanceToHit);
+        _cursorDot.gameObject.SetActive(true);
+        _cursorDot.rectTransform.anchoredPosition = local;
 
-        bool modal = modalRoot.gameObject.activeSelf;
-        bool overHandle = handleRect.rect.Contains(handleRect.InverseTransformPoint(hit));
+        bool isModal = _modalRoot.gameObject.activeSelf;
+        bool isOverHandle = _handleRect.rect.Contains(_handleRect.InverseTransformPoint(hit));
         MenuButton hovered = null;
-        if (!overHandle)
+
+        if (!isOverHandle)
         {
-            foreach (var b in buttons)
+            foreach (MenuButton button in _buttons)
             {
-                if (!b.rect.gameObject.activeInHierarchy) continue;
-                if (modal && !b.rect.IsChildOf(modalRoot)) continue;   // пока открыта цифровая панель, остальное не нажимается
-                if (b.rect.rect.Contains(b.rect.InverseTransformPoint(hit)))
+                if (!button.Rect.gameObject.activeInHierarchy)
                 {
-                    hovered = b;
+                    continue;
+                }
+
+                // пока открыта цифровая панель, остальное не нажимается
+                if (isModal && !button.Rect.IsChildOf(_modalRoot))
+                {
+                    continue;
+                }
+
+                if (button.Rect.rect.Contains(button.Rect.InverseTransformPoint(hit)))
+                {
+                    hovered = button;
                     break;
                 }
             }
         }
 
-        if (overHandle) handleImage.color = held ? pressedColor : hoverColor;
-        if (hovered != null)
+        if (isOverHandle)
         {
-            if (hovered.tint) hovered.image.color = Color.Lerp(hovered.normal, Color.white, held ? 0.5f : 0.25f);
-            else hovered.image.color = held ? pressedColor : hoverColor;
+            _handleImage.color = isHeld ? pressedColor : hoverColor;
         }
 
-        if (down)
+        if (hovered != null)
+        {
+            if (hovered.Tint)
+            {
+                hovered.Image.color = Color.Lerp(
+                    hovered.Normal,
+                    Color.white,
+                    isHeld ? 0.5f : 0.25f);
+            }
+            else
+            {
+                hovered.Image.color = isHeld ? pressedColor : hoverColor;
+            }
+        }
+
+        if (isDown)
         {
             LastMenuClickFrame = Time.frameCount;
-            if (overHandle)
+
+            if (isOverHandle)
             {
                 IsDragging = true;
-                grabDistance = d;
-                grabOffsetY = canvasRect.position.y - hit.y;
+                _grabDistance = distanceToHit;
+                _grabOffsetY = _canvasRect.position.y - hit.y;
             }
             else if (hovered != null)
             {
-                Debug.Log("[EditMenu] нажата кнопка: " + hovered.label);
-                hovered.onClick?.Invoke();
+                Debug.Log("[EditMenu] нажата кнопка: " + hovered.Label);
+                hovered.OnClick?.Invoke();
             }
         }
     }
@@ -412,202 +573,340 @@ public class EditMenu : MonoBehaviour
 
     private void RefreshAll()
     {
-        PlacedBlock b = Current;
-        if (b == null) return;
-        b.EnsureInit();
+        PlacedBlock block = Current;
+        if (block == null)
+        {
+            return;
+        }
+
+        block.EnsureInit();
         CloseNumpad();
 
-        string modelName = b.name;
-        if (placer != null && placer.models != null && b.modelIndex >= 0 && b.modelIndex < placer.models.Length)
-            modelName = placer.models[b.modelIndex].displayName;
-        titleText.text = "Редактирование: " + modelName;
+        string modelName = block.name;
+        if (placer != null
+            && placer.models != null
+            && block.modelIndex >= 0
+            && block.modelIndex < placer.models.Length)
+        {
+            modelName = placer.models[block.modelIndex].displayName;
+        }
+
+        _titleText.text = "Редактирование: " + modelName;
 
         RefreshSizeLabels(true);
         RefreshToggles();
-        SetCategory(activeCategory);
+        SetCategory(_activeCategory);
     }
 
     private void RefreshToggles()
     {
-        PlacedBlock b = Current;
-        if (b == null) return;
-        mirrorButton.normal = b.mirrored ? selectedColor : buttonColor;
-        anchorButton.text.text = "Привязка: " + AnchorName(b.anchor);
+        PlacedBlock block = Current;
+        if (block == null)
+        {
+            return;
+        }
+
+        _mirrorButton.Normal = block.mirrored ? selectedColor : buttonColor;
+        _anchorButton.Text.text = "Привязка: " + AnchorName(block.anchor);
+
         for (int i = 0; i < 3; i++)
         {
-            bool on = b.GetTile(i);
-            tileButtons[i].normal = on ? selectedColor : buttonColor;
-            tileMarks[i].gameObject.SetActive(on);
+            bool isOn = block.GetTile(i);
+            _tileButtons[i].Normal = isOn ? selectedColor : buttonColor;
+            _tileMarks[i].gameObject.SetActive(isOn);
         }
     }
 
     private void RefreshSizeLabels(bool force)
     {
-        PlacedBlock b = Current;
-        if (b == null) return;
-        Vector3 s = b.GetSize();
-        if (!force && (s - lastShownSize).sqrMagnitude < 1e-8f) return;
-        lastShownSize = s;
-        Vector3Int cnt = b.GetCounts();
+        PlacedBlock block = Current;
+        if (block == null)
+        {
+            return;
+        }
+
+        Vector3 size = block.GetSize();
+        if (!force && (size - _lastShownSize).sqrMagnitude < 1e-8f)
+        {
+            return;
+        }
+
+        _lastShownSize = size;
+        Vector3Int counts = block.GetCounts();
+
         for (int i = 0; i < 3; i++)
         {
-            string label = AxisNames[i] + ": " + s[i].ToString("0.00", CultureInfo.InvariantCulture) + " м";
-            if (cnt[i] > 1) label += "  x" + cnt[i];       // сколько копий набрано по этой оси
-            sizeButtons[i].text.text = label;
+            string label = AxisNames[i]
+                           + ": "
+                           + size[i].ToString("0.00", CultureInfo.InvariantCulture)
+                           + " м";
+
+            // сколько копий набрано по этой оси
+            if (counts[i] > 1)
+            {
+                label += "  x" + counts[i];
+            }
+
+            _sizeButtons[i].Text.text = label;
         }
     }
 
-    private static string AnchorName(EditAnchor a)
+    private static string AnchorName(EditAnchor anchor)
     {
-        switch (a)
+        switch (anchor)
         {
-            case EditAnchor.Center: return "центр";
-            case EditAnchor.TopCenter: return "верх";
-            case EditAnchor.RightCenter: return "справа";
-            case EditAnchor.LeftCenter: return "слева";
-            default: return "низ";
+            case EditAnchor.Center:
+                return "центр";
+            case EditAnchor.TopCenter:
+                return "верх";
+            case EditAnchor.RightCenter:
+                return "справа";
+            case EditAnchor.LeftCenter:
+                return "слева";
+            default:
+                return "низ";
         }
     }
 
-    private void ShowStatus(string msg)
+    private void ShowStatus(string message)
     {
-        statusText.text = msg;
-        statusUntil = Time.time + 3f;
+        _statusText.text = message;
+        _statusUntil = Time.time + 3f;
     }
 
     // ---------- действия ----------
 
     private void AdjustSize(int axis, float delta)
     {
-        PlacedBlock b = Current;
-        if (b == null) return;
-
-        Vector3 cur = b.GetSize();
-        // если упёрлись в предел растягивания, размер может "прилипнуть" - тогда пробуем шаг побольше
-        for (int k = 1; k <= 6; k++)
+        PlacedBlock block = Current;
+        if (block == null)
         {
-            Vector3 s = cur;
-            s[axis] = Mathf.Clamp(Mathf.Round((cur[axis] + delta * k) * 1000f) / 1000f, minSize, PlacedBlock.MaxSize);
-            if (!ApplySize(s)) return;
-            if (Mathf.Abs(b.GetSize()[axis] - cur[axis]) > 0.0005f) return;
+            return;
+        }
+
+        Vector3 current = block.GetSize();
+
+        // если упёрлись в предел растягивания, размер может "прилипнуть" - тогда пробуем шаг побольше
+        for (int step = 1; step <= 6; step++)
+        {
+            Vector3 size = current;
+            size[axis] = Mathf.Clamp(
+                Mathf.Round((current[axis] + delta * step) * 1000f) / 1000f,
+                minSize,
+                PlacedBlock.MaxSize);
+
+            if (!ApplySize(size))
+            {
+                return;
+            }
+
+            if (Mathf.Abs(block.GetSize()[axis] - current[axis]) > 0.0005f)
+            {
+                return;
+            }
         }
     }
 
-    private void ReportResize(ResizeResult r)
+    private void ReportResize(ResizeResult result)
     {
-        if (r == ResizeResult.TooBig) ShowStatus("Максимальный размер - " + PlacedBlock.MaxSize.ToString("0") + " м по каждой стороне");
-        else if (r == ResizeResult.Blocked) ShowStatus("Мешает объект рядом - увеличить нельзя");
+        if (result == ResizeResult.TooBig)
+        {
+            ShowStatus("Максимальный размер - "
+                       + PlacedBlock.MaxSize.ToString("0")
+                       + " м по каждой стороне");
+        }
+        else if (result == ResizeResult.Blocked)
+        {
+            ShowStatus("Мешает объект рядом - увеличить нельзя");
+        }
     }
 
     /// <summary>Ручки растягивания сообщают сюда результат, чтобы меню показало причину отказа.</summary>
-    public void ReportExternalResize(ResizeResult r)
+    public void ReportExternalResize(ResizeResult result)
     {
-        if (IsOpen) ReportResize(r);
+        if (IsOpen)
+        {
+            ReportResize(result);
+        }
     }
 
     /// <summary>Применяет размер к выбранному блоку. false - размер не изменён (больше максимума или мешают соседи).</summary>
-    private bool ApplySize(Vector3 s)
+    private bool ApplySize(Vector3 size)
     {
-        PlacedBlock b = Current;
-        if (b == null) return false;
-        ResizeResult r = b.SetSize(s);
-        ReportResize(r);
-        if (r == ResizeResult.Ok && selector != null) selector.RebuildOutline();
+        PlacedBlock block = Current;
+        if (block == null)
+        {
+            return false;
+        }
+
+        ResizeResult result = block.SetSize(size);
+        ReportResize(result);
+
+        if (result == ResizeResult.Ok && selector != null)
+        {
+            selector.RebuildOutline();
+        }
+
         RefreshSizeLabels(true);
-        return r == ResizeResult.Ok;
+        return result == ResizeResult.Ok;
     }
 
     private void ToggleMirror()
     {
-        PlacedBlock b = Current;
-        if (b == null) return;
-        b.ToggleMirrored();
-        if (selector != null) selector.RebuildOutline();
+        PlacedBlock block = Current;
+        if (block == null)
+        {
+            return;
+        }
+
+        block.ToggleMirrored();
+
+        if (selector != null)
+        {
+            selector.RebuildOutline();
+        }
+
         RefreshToggles();
     }
 
     private void CycleAnchor()
     {
-        PlacedBlock b = Current;
-        if (b == null) return;
-        int i = Array.IndexOf(AnchorOrder, b.anchor);
-        b.anchor = AnchorOrder[(i + 1) % AnchorOrder.Length];
+        PlacedBlock block = Current;
+        if (block == null)
+        {
+            return;
+        }
+
+        int index = Array.IndexOf(AnchorOrder, block.anchor);
+        block.anchor = AnchorOrder[(index + 1) % AnchorOrder.Length];
         RefreshToggles();
     }
 
     private void ToggleTile(int axis)
     {
-        PlacedBlock b = Current;
-        if (b == null) return;
-        ResizeResult r = b.SetTile(axis, !b.GetTile(axis));
-        ReportResize(r);
-        if (r == ResizeResult.Ok && selector != null) selector.RebuildOutline();
+        PlacedBlock block = Current;
+        if (block == null)
+        {
+            return;
+        }
+
+        ResizeResult result = block.SetTile(axis, !block.GetTile(axis));
+        ReportResize(result);
+
+        if (result == ResizeResult.Ok && selector != null)
+        {
+            selector.RebuildOutline();
+        }
+
         RefreshSizeLabels(true);
         RefreshToggles();
     }
 
     private void MoveSelected()
     {
-        PlacedBlock b = Current;
-        if (b == null || placer == null) return;
-        placer.BeginMove(b);        // блок станет призраком на конце луча, настройки сохранятся
+        PlacedBlock block = Current;
+        if (block == null || placer == null)
+        {
+            return;
+        }
+
+        // блок станет призраком на конце луча, настройки сохранятся
+        placer.BeginMove(block);
         Close();
     }
 
     private void ApplyToAll()
     {
-        PlacedBlock src = Current;
-        if (src == null) return;
-        int count = 0;
-        foreach (PlacedBlock p in FindObjectsByType<PlacedBlock>(FindObjectsSortMode.None))
+        PlacedBlock source = Current;
+        if (source == null)
         {
-            if (p == src || p.modelIndex != src.modelIndex) continue;
-            p.CopyEditFrom(src);
+            return;
+        }
+
+        int count = 0;
+        foreach (PlacedBlock block in FindObjectsByType<PlacedBlock>(FindObjectsSortMode.None))
+        {
+            if (block == source || block.modelIndex != source.modelIndex)
+            {
+                continue;
+            }
+
+            block.CopyEditFrom(source);
             count++;
         }
-        ShowStatus(count == 0 ? "Других таких объектов на сцене нет" : "Применено к объектам: " + count);
+
+        ShowStatus(count == 0
+            ? "Других таких объектов на сцене нет"
+            : "Применено к объектам: " + count);
     }
 
     private void ReplaceWith(int index)
     {
-        PlacedBlock old = Current;
-        if (old == null || placer == null || index == old.modelIndex) return;
+        PlacedBlock oldBlock = Current;
+        if (oldBlock == null || placer == null || index == oldBlock.modelIndex)
+        {
+            return;
+        }
 
-        old.EnsureInit();
-        Vector3 oldBottom = old.transform.TransformPoint(old.AnchorLocal(EditAnchor.BottomCenter));
-        Quaternion rot = Quaternion.Euler(0f, old.transform.eulerAngles.y, 0f);
-        bool mir = old.mirrored;
+        oldBlock.EnsureInit();
+        Vector3 oldBottom = oldBlock.transform.TransformPoint(
+            oldBlock.AnchorLocal(EditAnchor.BottomCenter));
+        Quaternion rotation = Quaternion.Euler(0f, oldBlock.transform.eulerAngles.y, 0f);
+        bool isMirrored = oldBlock.mirrored;
 
-        PlacedBlock nb = placer.SpawnBlock(index, old.transform.position, rot);
-        if (nb == null)
+        PlacedBlock newBlock = placer.SpawnBlock(index, oldBlock.transform.position, rotation);
+        if (newBlock == null)
         {
             ShowStatus("У этой модели не назначен prefab");
             return;
         }
 
-        nb.EnsureInit();
-        if (mir) nb.SetMirrored(true);
-        Vector3 newBottom = nb.transform.TransformPoint(nb.AnchorLocal(EditAnchor.BottomCenter));
-        nb.transform.position += oldBottom - newBottom;   // низ нового объекта встаёт туда же, где был низ старого
+        newBlock.EnsureInit();
+        if (isMirrored)
+        {
+            newBlock.SetMirrored(true);
+        }
 
-        Destroy(old.gameObject);
-        selector.Select(nb);                               // вызовет OnSelectionChanged -> меню обновится
+        // низ нового объекта встаёт туда же, где был низ старого
+        Vector3 newBottom = newBlock.transform.TransformPoint(
+            newBlock.AnchorLocal(EditAnchor.BottomCenter));
+        newBlock.transform.position += oldBottom - newBottom;
+
+        Destroy(oldBlock.gameObject);
+
+        // вызовет OnSelectionChanged -> меню обновится
+        selector.Select(newBlock);
     }
 
-    private void SelectMaterial(int index, Material m)
+    private void SelectMaterial(int index, Material material)
     {
-        PlacedBlock b = Current;
-        if (b == null) return;
-        b.SetMaterial(m, index);
+        PlacedBlock block = Current;
+        if (block == null)
+        {
+            return;
+        }
+
+        block.SetMaterial(material, index);
         RebuildGrid();
     }
 
     private void SelectColor(int index)
     {
-        PlacedBlock b = Current;
-        if (b == null) return;
-        if (index < 0) b.ClearColor();
-        else b.SetColor(colors[index].color, index);
+        PlacedBlock block = Current;
+        if (block == null)
+        {
+            return;
+        }
+
+        if (index < 0)
+        {
+            block.ClearColor();
+        }
+        else
+        {
+            block.SetColor(colors[index].color, index);
+        }
+
         RebuildGrid();
     }
 
@@ -615,123 +914,251 @@ public class EditMenu : MonoBehaviour
 
     private void SetCategory(int index)
     {
-        activeCategory = Mathf.Clamp(index, 0, 2);
-        for (int i = 0; i < categoryButtons.Length; i++)
-            categoryButtons[i].normal = i == activeCategory ? tabActiveColor : buttonColor;
+        _activeCategory = Mathf.Clamp(index, 0, 2);
+
+        for (int i = 0; i < _categoryButtons.Length; i++)
+        {
+            _categoryButtons[i].Normal = i == _activeCategory ? tabActiveColor : buttonColor;
+        }
+
         RebuildGrid();
     }
 
     private void RebuildGrid()
     {
-        foreach (var gb in gridButtons) buttons.Remove(gb);
-        gridButtons.Clear();
-        for (int i = gridRoot.childCount - 1; i >= 0; i--) Destroy(gridRoot.GetChild(i).gameObject);
-        emptyText.text = "";
-
-        PlacedBlock b = Current;
-        if (b == null) return;
-
-        if (activeCategory == 0) BuildSimilarGrid(b);
-        else if (activeCategory == 1) BuildMaterialGrid(b);
-        else BuildColorGrid(b);
-    }
-
-    private MenuButton AddGridButton(int n, string label, Sprite icon, Action onClick)
-    {
-        if (n >= GridMax)
+        foreach (MenuButton gridButton in _gridButtons)
         {
-            Debug.LogWarning("[EditMenu] В списке больше " + GridMax + " элементов, \"" + label + "\" не поместился.");
-            return null;
+            _buttons.Remove(gridButton);
         }
-        int col = n % GridCols;
-        int row = n / GridCols;
-        // область списка - узел "Доступные похожие модели\\материалы\\цвета" из canvas
-        Vector2 gc = SchemePos(965f, 1434f, 580f, 100f);
-        float gridTop = gc.y + 100f * K * 0.5f;
-        Vector2 pos = new Vector2(gc.x - CellStep * GridCols * 0.5f + CellStep * 0.5f + col * CellStep,
-                                  gridTop - 4f - CellSize * 0.5f - row * CellStep);
 
-        MenuButton btn = CreateButton(label, gridRoot, pos, new Vector2(CellSize, CellSize), 26, onClick, icon == null);
-        if (icon != null)
+        _gridButtons.Clear();
+
+        for (int i = _gridRoot.childCount - 1; i >= 0; i--)
         {
-            RectTransform ic = MakeRect("Icon", btn.rect, Vector2.zero, new Vector2(CellSize - 20f, CellSize - 20f));
-            Image im = ic.gameObject.AddComponent<Image>();
-            im.sprite = icon;
-            im.preserveAspect = true;
-            im.raycastTarget = false;
+            Destroy(_gridRoot.GetChild(i).gameObject);
         }
-        gridButtons.Add(btn);
-        return btn;
-    }
 
-    private void BuildSimilarGrid(PlacedBlock b)
-    {
-        if (placer == null || placer.models == null || b.modelIndex < 0 || b.modelIndex >= placer.models.Length)
+        _emptyText.text = string.Empty;
+
+        PlacedBlock block = Current;
+        if (block == null)
         {
-            emptyText.text = "Для этого объекта неизвестна модель";
             return;
         }
 
-        string group = placer.GroupOf(b.modelIndex);
-        int n = 0;
-        int found = 0;
-        for (int i = 0; i < placer.models.Length; i++)
+        if (_activeCategory == 0)
         {
-            if (placer.GroupOf(i) != group) continue;
-            found++;
-            int idx = i;
-            BuildPlacer.ModelEntry m = placer.models[i];
-            MenuButton btn = AddGridButton(n, m.displayName, m.icon, () => ReplaceWith(idx));
-            if (btn == null) continue;
-            n++;
-            if (idx == b.modelIndex) btn.normal = selectedColor;
+            BuildSimilarGrid(block);
         }
-        if (found <= 1)
-            emptyText.text = "Похожих моделей нет. Задай одинаковую Similar Group (или Category) у моделей в BuildPlacer.";
+        else if (_activeCategory == 1)
+        {
+            BuildMaterialGrid(block);
+        }
+        else
+        {
+            BuildColorGrid(block);
+        }
     }
 
-    private void BuildMaterialGrid(PlacedBlock b)
+    private MenuButton AddGridButton(int index, string label, Sprite icon, Action onClick)
     {
-        int n = 0;
-        MenuButton none = AddGridButton(n++, "Исходный", null, () => SelectMaterial(-1, null));
-        if (none != null && b.materialIndex < 0) none.normal = selectedColor;
+        if (index >= GridMaxItems)
+        {
+            Debug.LogWarning("[EditMenu] В списке больше "
+                             + GridMaxItems
+                             + " элементов, \""
+                             + label
+                             + "\" не поместился.");
+            return null;
+        }
+
+        int column = index % GridColumns;
+        int row = index / GridColumns;
+
+        // область списка - узел "Доступные похожие модели\\материалы\\цвета" из canvas
+        Vector2 gridCenter = SchemePos(965f, 1434f, 580f, 100f);
+        float gridTop = gridCenter.y + 100f * LayoutScale * 0.5f;
+        Vector2 position = new Vector2(
+            gridCenter.x - CellStep * GridColumns * 0.5f + CellStep * 0.5f + column * CellStep,
+            gridTop - 4f - CellSize * 0.5f - row * CellStep);
+
+        MenuButton button = CreateButton(
+            label,
+            _gridRoot,
+            position,
+            new Vector2(CellSize, CellSize),
+            26,
+            onClick,
+            icon == null);
+
+        if (icon != null)
+        {
+            RectTransform iconRect = MakeRect(
+                "Icon",
+                button.Rect,
+                Vector2.zero,
+                new Vector2(CellSize - 20f, CellSize - 20f));
+
+            Image iconImage = iconRect.gameObject.AddComponent<Image>();
+            iconImage.sprite = icon;
+            iconImage.preserveAspect = true;
+            iconImage.raycastTarget = false;
+        }
+
+        _gridButtons.Add(button);
+        return button;
+    }
+
+    private void BuildSimilarGrid(PlacedBlock block)
+    {
+        if (placer == null
+            || placer.models == null
+            || block.modelIndex < 0
+            || block.modelIndex >= placer.models.Length)
+        {
+            _emptyText.text = "Для этого объекта неизвестна модель";
+            return;
+        }
+
+        string group = placer.GroupOf(block.modelIndex);
+        int buttonIndex = 0;
+        int found = 0;
+
+        for (int i = 0; i < placer.models.Length; i++)
+        {
+            if (placer.GroupOf(i) != group)
+            {
+                continue;
+            }
+
+            found++;
+            int modelIndex = i;
+            BuildPlacer.ModelEntry model = placer.models[i];
+            MenuButton button = AddGridButton(
+                buttonIndex,
+                model.displayName,
+                model.icon,
+                () => ReplaceWith(modelIndex));
+
+            if (button == null)
+            {
+                continue;
+            }
+
+            buttonIndex++;
+
+            if (modelIndex == block.modelIndex)
+            {
+                button.Normal = selectedColor;
+            }
+        }
+
+        if (found <= 1)
+        {
+            _emptyText.text = "Похожих моделей нет. Задай одинаковую Similar Group "
+                              + "(или Category) у моделей в BuildPlacer.";
+        }
+    }
+
+    private void BuildMaterialGrid(PlacedBlock block)
+    {
+        int buttonIndex = 0;
+
+        MenuButton noneButton = AddGridButton(
+            buttonIndex++,
+            "Исходный",
+            null,
+            () => SelectMaterial(-1, null));
+
+        if (noneButton != null && block.materialIndex < 0)
+        {
+            noneButton.Normal = selectedColor;
+        }
 
         for (int i = 0; i < materials.Count; i++)
         {
-            int idx = i;
-            EditMaterialOption mo = materials[i];
-            if (mo == null || mo.material == null) continue;
-            MenuButton btn = AddGridButton(n, mo.name, null, () => SelectMaterial(idx, mo.material));
-            if (btn == null) continue;
-            n++;
-            if (b.materialIndex == idx) btn.normal = selectedColor;
+            int materialIndex = i;
+            EditMaterialOption option = materials[i];
+            if (option == null || option.material == null)
+            {
+                continue;
+            }
+
+            MenuButton button = AddGridButton(
+                buttonIndex,
+                option.name,
+                null,
+                () => SelectMaterial(materialIndex, option.material));
+
+            if (button == null)
+            {
+                continue;
+            }
+
+            buttonIndex++;
+
+            if (block.materialIndex == materialIndex)
+            {
+                button.Normal = selectedColor;
+            }
         }
+
         if (materials.Count == 0)
-            emptyText.text = "Список материалов пуст. Добавь материалы в поле Materials у EditMenu.";
+        {
+            _emptyText.text = "Список материалов пуст. Добавь материалы в поле Materials у EditMenu.";
+        }
     }
 
-    private void BuildColorGrid(PlacedBlock b)
+    private void BuildColorGrid(PlacedBlock block)
     {
-        int n = 0;
-        MenuButton none = AddGridButton(n++, "Исходный", null, () => SelectColor(-1));
-        if (none != null && b.colorIndex < 0) none.normal = selectedColor;
+        int buttonIndex = 0;
+
+        MenuButton noneButton = AddGridButton(
+            buttonIndex++,
+            "Исходный",
+            null,
+            () => SelectColor(-1));
+
+        if (noneButton != null && block.colorIndex < 0)
+        {
+            noneButton.Normal = selectedColor;
+        }
 
         for (int i = 0; i < colors.Count; i++)
         {
-            int idx = i;
-            MenuButton btn = AddGridButton(n, colors[i].name, null, () => SelectColor(idx));
-            if (btn == null) continue;
-            n++;
-            btn.normal = colors[i].color;
-            btn.tint = true;
-            if (btn.text != null) btn.text.text = "";
-            if (b.colorIndex == idx)
+            int colorIndex = i;
+            MenuButton button = AddGridButton(
+                buttonIndex,
+                colors[i].name,
+                null,
+                () => SelectColor(colorIndex));
+
+            if (button == null)
             {
-                RectTransform mark = MakeRect("Mark", btn.rect, Vector2.zero, new Vector2(44f, 44f));
-                Image mi = mark.gameObject.AddComponent<Image>();
-                Mainmenu.ApplyRounded(mi, 22);
-                mi.color = Color.white;
-                mi.raycastTarget = false;
+                continue;
+            }
+
+            buttonIndex++;
+            button.Normal = colors[i].color;
+            button.Tint = true;
+
+            if (button.Text != null)
+            {
+                button.Text.text = string.Empty;
+            }
+
+            if (block.colorIndex == colorIndex)
+            {
+                RectTransform mark = MakeRect(
+                    "Mark",
+                    button.Rect,
+                    Vector2.zero,
+                    new Vector2(44f, 44f));
+
+                Image markImage = mark.gameObject.AddComponent<Image>();
+                Mainmenu.ApplyRounded(markImage, 22);
+                markImage.color = Color.white;
+                markImage.raycastTarget = false;
             }
         }
     }
@@ -740,55 +1167,72 @@ public class EditMenu : MonoBehaviour
 
     private void OpenNumpad(int axis)
     {
-        numpadAxis = axis;
-        numpadBuffer = "";
-        numpadTitle.text = AxisNames[axis] + ", м";
+        _numpadAxis = axis;
+        _numpadBuffer = string.Empty;
+        _numpadTitle.text = AxisNames[axis] + ", м";
         UpdateNumpadDisplay();
-        modalRoot.gameObject.SetActive(true);
+        _modalRoot.gameObject.SetActive(true);
     }
 
     private void CloseNumpad()
     {
-        if (modalRoot != null) modalRoot.gameObject.SetActive(false);
+        if (_modalRoot != null)
+        {
+            _modalRoot.gameObject.SetActive(false);
+        }
     }
 
     private void UpdateNumpadDisplay()
     {
-        numpadDisplay.text = numpadBuffer.Length > 0 ? numpadBuffer : "0";
+        _numpadDisplay.text = _numpadBuffer.Length > 0 ? _numpadBuffer : "0";
     }
 
     private void NumpadKey(string key)
     {
         if (key == "<")
         {
-            if (numpadBuffer.Length > 0) numpadBuffer = numpadBuffer.Substring(0, numpadBuffer.Length - 1);
+            if (_numpadBuffer.Length > 0)
+            {
+                _numpadBuffer = _numpadBuffer.Substring(0, _numpadBuffer.Length - 1);
+            }
         }
         else if (key == ".")
         {
-            if (numpadBuffer.IndexOf('.') >= 0) return;
-            numpadBuffer = numpadBuffer.Length == 0 ? "0." : numpadBuffer + ".";
+            if (_numpadBuffer.IndexOf('.') >= 0)
+            {
+                return;
+            }
+
+            _numpadBuffer = _numpadBuffer.Length == 0 ? "0." : _numpadBuffer + ".";
         }
         else
         {
-            if (numpadBuffer.Length >= 7) return;
-            numpadBuffer += key;
+            if (_numpadBuffer.Length >= 7)
+            {
+                return;
+            }
+
+            _numpadBuffer += key;
         }
+
         UpdateNumpadDisplay();
     }
 
     private void NumpadConfirm()
     {
-        PlacedBlock b = Current;
-        string txt = numpadBuffer.Replace(',', '.');
-        if (b == null || !float.TryParse(txt, NumberStyles.Float, CultureInfo.InvariantCulture, out float v))
+        PlacedBlock block = Current;
+        string text = _numpadBuffer.Replace(',', '.');
+
+        if (block == null
+            || !float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out float value))
         {
             CloseNumpad();
             return;
         }
 
-        Vector3 s = b.GetSize();
-        s[numpadAxis] = Mathf.Clamp(v, minSize, PlacedBlock.MaxSize);
-        ApplySize(s);
+        Vector3 size = block.GetSize();
+        size[_numpadAxis] = Mathf.Clamp(value, minSize, PlacedBlock.MaxSize);
+        ApplySize(size);
         CloseNumpad();
     }
 
@@ -796,34 +1240,44 @@ public class EditMenu : MonoBehaviour
 
     private bool ReadLeftXDown()
     {
-        bool now = false;
-        InputDevice dev = InputDevices.GetDeviceAtXRNode(XRNode.LeftHand);
-        if (dev.isValid && dev.TryGetFeatureValue(CommonUsages.primaryButton, out bool b)) now = b;
+        bool isNow = false;
+        InputDevice device = InputDevices.GetDeviceAtXRNode(XRNode.LeftHand);
+        if (device.isValid && device.TryGetFeatureValue(CommonUsages.primaryButton, out bool isPressed))
+        {
+            isNow = isPressed;
+        }
 
-        bool down = now && !prevX;
-        prevX = now;
+        bool isDown = isNow && !_prevX;
+        _prevX = isNow;
 
-        if (Keyboard.current != null && Keyboard.current.xKey.wasPressedThisFrame) down = true;
-        return down;
+        if (Keyboard.current != null && Keyboard.current.xKey.wasPressedThisFrame)
+        {
+            isDown = true;
+        }
+
+        return isDown;
     }
 
-    private void ReadRightTrigger(out bool held, out bool down)
+    private void ReadRightTrigger(out bool isHeld, out bool isDown)
     {
-        held = false;
-        InputDevice dev = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
-        if (dev.isValid && dev.TryGetFeatureValue(CommonUsages.triggerButton, out bool b)) held = b;
+        isHeld = false;
+        InputDevice device = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
+        if (device.isValid && device.TryGetFeatureValue(CommonUsages.triggerButton, out bool isPressed))
+        {
+            isHeld = isPressed;
+        }
 
-        down = held && !prevTrigger;
-        prevTrigger = held;
+        isDown = isHeld && !_prevTrigger;
+        _prevTrigger = isHeld;
     }
 
     private void FindRightRay()
     {
-        foreach (var r in FindObjectsByType<VRHandRay>(FindObjectsSortMode.None))
+        foreach (VRHandRay ray in FindObjectsByType<VRHandRay>(FindObjectsSortMode.None))
         {
-            if (r.handSide == VRHandRay.HandSide.Right)
+            if (ray.handSide == VRHandRay.HandSide.Right)
             {
-                rightRay = r;
+                rightRay = ray;
                 return;
             }
         }
@@ -833,131 +1287,278 @@ public class EditMenu : MonoBehaviour
 
     private void BuildUI()
     {
-        font = Font.CreateDynamicFontFromOSFont(new[] { "Arial", "Segoe UI" }, 48);
+        _font = Font.CreateDynamicFontFromOSFont(new[] { "Arial", "Segoe UI" }, 48);
 
-        GameObject go = new GameObject("EditMenu_Canvas",
-            typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
-        canvasRect = go.GetComponent<RectTransform>();
-        canvasRect.sizeDelta = new Vector2(W, H);
-        canvasRect.pivot = new Vector2(0.5f, 0.5f);
-        canvasRect.localScale = Vector3.one * pixelsToMeters;
+        GameObject canvasObject = new GameObject(
+            "EditMenu_Canvas",
+            typeof(RectTransform),
+            typeof(Canvas),
+            typeof(CanvasScaler));
 
-        Canvas canvas = go.GetComponent<Canvas>();
+        _canvasRect = canvasObject.GetComponent<RectTransform>();
+        _canvasRect.sizeDelta = new Vector2(CanvasWidth, CanvasHeight);
+        _canvasRect.pivot = new Vector2(0.5f, 0.5f);
+        _canvasRect.localScale = Vector3.one * pixelsToMeters;
+
+        Canvas canvas = canvasObject.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.WorldSpace;
-        go.GetComponent<CanvasScaler>().dynamicPixelsPerUnit = 3f;
+        canvasObject.GetComponent<CanvasScaler>().dynamicPixelsPerUnit = 3f;
 
-        if (catEars) BuildEars();
+        if (catEars)
+        {
+            BuildEars();
+        }
 
-        // фон
-        RectTransform panel = MakeRect("Panel", canvasRect,
-            new Vector2(0, (PanelTop + PanelBottom) * 0.5f), new Vector2(W, PanelTop - PanelBottom));
-        Image panelImg = panel.gameObject.AddComponent<Image>();
-        panelImg.color = panelColor;
-        Mainmenu.ApplyRounded(panelImg, 90);
-        panelImg.raycastTarget = false;
+        BuildPanel();
+        BuildTitleBar();
+        BuildSizeBlock();
+        BuildCopyCheckboxColumn();
+        BuildTransformBlock();
+        BuildTabs();
+        BuildGridArea();
+        BuildNumpad();
+        BuildHandleAndCursor();
 
-        // верхняя полоска: название, строка состояния, "Закрыть"
-        RectTransform title = MakeRect("Title", canvasRect, new Vector2(-480, 632), new Vector2(720, 90));
-        titleText = MakeLabel(title, "", 48, TextAnchor.MiddleLeft);
-        RectTransform st = MakeRect("Status", canvasRect, new Vector2(240, 632), new Vector2(700, 90));
-        statusText = MakeLabel(st, "", 32);
-        CreateButton("Закрыть", canvasRect, new Vector2(740, 632), new Vector2(260, 80), 42, Close, true);
+        SetCategory(0);
+    }
 
-        // --- левый блок: "Изменение размеров" ---
+    private void BuildPanel()
+    {
+        RectTransform panel = MakeRect(
+            "Panel",
+            _canvasRect,
+            new Vector2(0, (PanelTop + PanelBottom) * 0.5f),
+            new Vector2(CanvasWidth, PanelTop - PanelBottom));
+
+        Image panelImage = panel.gameObject.AddComponent<Image>();
+        panelImage.color = panelColor;
+        Mainmenu.ApplyRounded(panelImage, 90);
+        panelImage.raycastTarget = false;
+    }
+
+    private void BuildTitleBar()
+    {
+        RectTransform title = MakeRect(
+            "Title",
+            _canvasRect,
+            new Vector2(-480, 632),
+            new Vector2(720, 90));
+        _titleText = MakeLabel(title, string.Empty, 48, TextAnchor.MiddleLeft);
+
+        RectTransform status = MakeRect(
+            "Status",
+            _canvasRect,
+            new Vector2(240, 632),
+            new Vector2(700, 90));
+        _statusText = MakeLabel(status, string.Empty, 32);
+
+        CreateButton(
+            "Закрыть",
+            _canvasRect,
+            new Vector2(740, 632),
+            new Vector2(260, 80),
+            42,
+            Close,
+            true);
+    }
+
+    private void BuildSizeBlock()
+    {
         MakeHeader("Изменение размеров", 965f, 1200f, 235f, 60f, 42);
 
         for (int i = 0; i < 3; i++)
         {
             int axis = i;
             float y = 1260f + i * 40f;
-            CreateButton("-", canvasRect, SchemePos(965f, y, 40f, 40f), SchemeSize(40f, 40f), 64, () => AdjustSize(axis, -sizeStep), true);
-            sizeButtons[i] = CreateButton("Размер " + AxisNames[i], canvasRect, SchemePos(1005f, y, 155f, 40f), SchemeSize(155f, 40f), 38, () => OpenNumpad(axis), true);
-            CreateButton("+", canvasRect, SchemePos(1160f, y, 40f, 40f), SchemeSize(40f, 40f), 64, () => AdjustSize(axis, sizeStep), true);
 
-            // галочка "копирование" по этой оси - напротив своей строки размера
-            tileButtons[i] = CreateButton("Копирование " + AxisNames[i], canvasRect, SchemePos(1215f, y, 40f, 40f), SchemeSize(40f, 40f), 40, () => ToggleTile(axis), false);
-            RectTransform mark = MakeRect("Mark", tileButtons[i].rect, Vector2.zero, new Vector2(48f, 48f));
-            Image mi = mark.gameObject.AddComponent<Image>();
-            Mainmenu.ApplyRounded(mi, 24);
-            mi.color = Color.white;
-            mi.raycastTarget = false;
-            tileMarks[i] = mark;
+            CreateButton(
+                "-",
+                _canvasRect,
+                SchemePos(965f, y, 40f, 40f),
+                SchemeSize(40f, 40f),
+                64,
+                () => AdjustSize(axis, -sizeStep),
+                true);
+
+            _sizeButtons[i] = CreateButton(
+                "Размер " + AxisNames[i],
+                _canvasRect,
+                SchemePos(1005f, y, 155f, 40f),
+                SchemeSize(155f, 40f),
+                38,
+                () => OpenNumpad(axis),
+                true);
+
+            CreateButton(
+                "+",
+                _canvasRect,
+                SchemePos(1160f, y, 40f, 40f),
+                SchemeSize(40f, 40f),
+                64,
+                () => AdjustSize(axis, sizeStep),
+                true);
+
+            _tileButtons[i] = CreateButton(
+                "Копирование " + AxisNames[i],
+                _canvasRect,
+                SchemePos(1215f, y, 40f, 40f),
+                SchemeSize(40f, 40f),
+                40,
+                () => ToggleTile(axis),
+                false);
+
+            RectTransform mark = MakeRect(
+                "Mark",
+                _tileButtons[i].Rect,
+                Vector2.zero,
+                new Vector2(48f, 48f));
+
+            Image markImage = mark.gameObject.AddComponent<Image>();
+            Mainmenu.ApplyRounded(markImage, 24);
+            markImage.color = Color.white;
+            markImage.raycastTarget = false;
+            _tileMarks[i] = mark;
         }
+    }
 
-        // --- колонка галочек ---
+    private void BuildCopyCheckboxColumn()
+    {
         MakeHeader("Копирование", 1200f, 1200f, 70f, 60f, 27);
+    }
 
-        // --- правый блок: "Трансформация" ---
+    private void BuildTransformBlock()
+    {
         MakeHeader("Трансформация", 1270f, 1200f, 275f, 60f, 42);
-        // три строки по 40, ровно напротив строк размеров слева
-        mirrorButton = CreateButton("Отразить", canvasRect, SchemePos(1270f, 1260f, 137.5f, 40f), SchemeSize(137.5f, 40f), 40, ToggleMirror, true);
-        moveButton = CreateButton("Переместить", canvasRect, SchemePos(1407.5f, 1260f, 137.5f, 40f), SchemeSize(137.5f, 40f), 40, MoveSelected, true);
-        moveButton.normal = actionColor;
-        anchorButton = CreateButton("Привязка", canvasRect, SchemePos(1270f, 1300f, 275f, 40f), SchemeSize(275f, 40f), 40, CycleAnchor, true);
-        applyAllButton = CreateButton("Применить ко всем", canvasRect, SchemePos(1270f, 1340f, 275f, 40f), SchemeSize(275f, 40f), 40, ApplyToAll, true);
 
-        // --- вкладки: похожие модели / материалы / цвета ---
-        float tabW = 580f / 3f;
+        _mirrorButton = CreateButton(
+            "Отразить",
+            _canvasRect,
+            SchemePos(1270f, 1260f, 137.5f, 40f),
+            SchemeSize(137.5f, 40f),
+            40,
+            ToggleMirror,
+            true);
+
+        _moveButton = CreateButton(
+            "Переместить",
+            _canvasRect,
+            SchemePos(1407.5f, 1260f, 137.5f, 40f),
+            SchemeSize(137.5f, 40f),
+            40,
+            MoveSelected,
+            true);
+        _moveButton.Normal = actionColor;
+
+        _anchorButton = CreateButton(
+            "Привязка",
+            _canvasRect,
+            SchemePos(1270f, 1300f, 275f, 40f),
+            SchemeSize(275f, 40f),
+            40,
+            CycleAnchor,
+            true);
+
+        _applyAllButton = CreateButton(
+            "Применить ко всем",
+            _canvasRect,
+            SchemePos(1270f, 1340f, 275f, 40f),
+            SchemeSize(275f, 40f),
+            40,
+            ApplyToAll,
+            true);
+    }
+
+    private void BuildTabs()
+    {
+        float tabWidth = 580f / 3f;
+
         for (int i = 0; i < 3; i++)
         {
-            int idx = i;
-            categoryButtons[i] = CreateButton(CategoryNames[i], canvasRect,
-                SchemePos(965f + i * tabW, 1384f, tabW, 50f), SchemeSize(tabW, 50f), 42, () => SetCategory(idx), true);
+            int index = i;
+            _categoryButtons[i] = CreateButton(
+                CategoryNames[i],
+                _canvasRect,
+                SchemePos(965f + i * tabWidth, 1384f, tabWidth, 50f),
+                SchemeSize(tabWidth, 50f),
+                42,
+                () => SetCategory(index),
+                true);
         }
+    }
 
-        // --- список под вкладками ---
-        gridRoot = MakeRect("Grid", canvasRect, Vector2.zero, new Vector2(W, H));
-        RectTransform em = MakeRect("EmptyText", canvasRect, SchemePos(965f, 1434f, 580f, 100f), new Vector2(1600, 240));
-        emptyText = MakeLabel(em, "", 32);
+    private void BuildGridArea()
+    {
+        _gridRoot = MakeRect("Grid", _canvasRect, Vector2.zero, new Vector2(CanvasWidth, CanvasHeight));
 
-        BuildNumpad();
+        RectTransform emptyRect = MakeRect(
+            "EmptyText",
+            _canvasRect,
+            SchemePos(965f, 1434f, 580f, 100f),
+            new Vector2(1600, 240));
+        _emptyText = MakeLabel(emptyRect, string.Empty, 32);
+    }
 
-        // ручка внизу
-        handleRect = MakeRect("Handle", canvasRect, new Vector2(0, -600), new Vector2(900, 110));
-        handleImage = handleRect.gameObject.AddComponent<Image>();
-        handleImage.color = handleColor;
-        Mainmenu.ApplyRounded(handleImage, 55);
-        handleImage.raycastTarget = false;
+    private void BuildHandleAndCursor()
+    {
+        _handleRect = MakeRect("Handle", _canvasRect, new Vector2(0, -600), new Vector2(900, 110));
+        _handleImage = _handleRect.gameObject.AddComponent<Image>();
+        _handleImage.color = handleColor;
+        Mainmenu.ApplyRounded(_handleImage, 55);
+        _handleImage.raycastTarget = false;
 
-        // точка-курсор
-        RectTransform dot = MakeRect("Cursor", canvasRect, Vector2.zero, new Vector2(40, 40));
-        cursorDot = dot.gameObject.AddComponent<Image>();
-        cursorDot.color = Color.white;
-        Mainmenu.ApplyRounded(cursorDot, 20);
-        cursorDot.raycastTarget = false;
-        cursorDot.gameObject.SetActive(false);
-
-        SetCategory(0);
+        RectTransform cursorRect = MakeRect("Cursor", _canvasRect, Vector2.zero, new Vector2(40, 40));
+        _cursorDot = cursorRect.gameObject.AddComponent<Image>();
+        _cursorDot.color = Color.white;
+        Mainmenu.ApplyRounded(_cursorDot, 20);
+        _cursorDot.raycastTarget = false;
+        _cursorDot.gameObject.SetActive(false);
     }
 
     /// <summary>Подпись-заголовок (не кнопка) в тёмной плашке; координаты из canvas-схемы.</summary>
-    private void MakeHeader(string text, float x, float y, float w, float h, int fontSize)
+    private void MakeHeader(string text, float x, float y, float width, float height, int fontSize)
     {
-        RectTransform rt = MakeRect("Header " + text, canvasRect, SchemePos(x, y, w, h), SchemeSize(w, h));
-        Image img = rt.gameObject.AddComponent<Image>();
-        Mainmenu.ApplyRounded(img, Mathf.RoundToInt(Mathf.Min(rt.sizeDelta.x, rt.sizeDelta.y) * 0.22f));
-        img.color = previewBackColor;
-        img.raycastTarget = false;
-        MakeLabel(rt, text, fontSize);
+        RectTransform rect = MakeRect(
+            "Header " + text,
+            _canvasRect,
+            SchemePos(x, y, width, height),
+            SchemeSize(width, height));
+
+        Image image = rect.gameObject.AddComponent<Image>();
+        Mainmenu.ApplyRounded(
+            image,
+            Mathf.RoundToInt(Mathf.Min(rect.sizeDelta.x, rect.sizeDelta.y) * 0.22f));
+        image.color = previewBackColor;
+        image.raycastTarget = false;
+        MakeLabel(rect, text, fontSize);
     }
 
     private void BuildNumpad()
     {
-        modalRoot = MakeRect("Numpad", canvasRect, new Vector2(0, 75), new Vector2(900, 1000));
-        Image bg = modalRoot.gameObject.AddComponent<Image>();
-        bg.color = modalColor;
-        Mainmenu.ApplyRounded(bg, 60);
-        bg.raycastTarget = false;
+        _modalRoot = MakeRect("Numpad", _canvasRect, new Vector2(0, 75), new Vector2(900, 1000));
 
-        RectTransform t = MakeRect("NumpadTitle", modalRoot, new Vector2(0, 440), new Vector2(800, 80));
-        numpadTitle = MakeLabel(t, "", 54);
+        Image background = _modalRoot.gameObject.AddComponent<Image>();
+        background.color = modalColor;
+        Mainmenu.ApplyRounded(background, 60);
+        background.raycastTarget = false;
 
-        RectTransform dispBack = MakeRect("NumpadDisplay", modalRoot, new Vector2(0, 330), new Vector2(700, 110));
-        Image dImg = dispBack.gameObject.AddComponent<Image>();
-        dImg.color = previewBackColor;
-        Mainmenu.ApplyRounded(dImg, 30);
-        dImg.raycastTarget = false;
-        numpadDisplay = MakeLabel(dispBack, "0", 64);
+        RectTransform titleRect = MakeRect(
+            "NumpadTitle",
+            _modalRoot,
+            new Vector2(0, 440),
+            new Vector2(800, 80));
+        _numpadTitle = MakeLabel(titleRect, string.Empty, 54);
+
+        RectTransform displayRect = MakeRect(
+            "NumpadDisplay",
+            _modalRoot,
+            new Vector2(0, 330),
+            new Vector2(700, 110));
+
+        Image displayBackground = displayRect.gameObject.AddComponent<Image>();
+        displayBackground.color = previewBackColor;
+        Mainmenu.ApplyRounded(displayBackground, 30);
+        displayBackground.raycastTarget = false;
+        _numpadDisplay = MakeLabel(displayRect, "0", 64);
 
         string[,] keys =
         {
@@ -966,109 +1567,162 @@ public class EditMenu : MonoBehaviour
             { "1", "2", "3" },
             { ".", "0", "<" },
         };
-        for (int r = 0; r < 4; r++)
+
+        for (int row = 0; row < 4; row++)
         {
-            for (int c = 0; c < 3; c++)
+            for (int column = 0; column < 3; column++)
             {
-                string key = keys[r, c];
-                CreateButton("Кнопка " + key, modalRoot, new Vector2(-220 + c * 220, 190 - r * 130),
-                    new Vector2(200, 120), 60, () => NumpadKey(key), true).text.text = key;
+                string key = keys[row, column];
+                MenuButton keyButton = CreateButton(
+                    "Кнопка " + key,
+                    _modalRoot,
+                    new Vector2(-220 + column * 220, 190 - row * 130),
+                    new Vector2(200, 120),
+                    60,
+                    () => NumpadKey(key),
+                    true);
+                keyButton.Text.text = key;
             }
         }
 
-        CreateButton("Отмена", modalRoot, new Vector2(-230, -360), new Vector2(420, 120), 50, CloseNumpad, true);
-        MenuButton ok = CreateButton("OK", modalRoot, new Vector2(230, -360), new Vector2(420, 120), 56, NumpadConfirm, true);
-        ok.normal = actionColor;
+        CreateButton(
+            "Отмена",
+            _modalRoot,
+            new Vector2(-230, -360),
+            new Vector2(420, 120),
+            50,
+            CloseNumpad,
+            true);
 
-        modalRoot.gameObject.SetActive(false);
+        MenuButton okButton = CreateButton(
+            "OK",
+            _modalRoot,
+            new Vector2(230, -360),
+            new Vector2(420, 120),
+            56,
+            NumpadConfirm,
+            true);
+        okButton.Normal = actionColor;
+
+        _modalRoot.gameObject.SetActive(false);
     }
 
     private void BuildEars()
     {
-        const float size = 240f;
-        const float panelTop = PanelTop;
-        float margin = size * 10f / 128f;
-        float baseY = panelTop - 12f - margin;
+        const float EarSize = 240f;
+        float margin = EarSize * 10f / 128f;
+        float baseY = PanelTop - 12f - margin;
 
-        Sprite sp = Mainmenu.GetEarSprite();
+        Sprite earSprite = Mainmenu.GetEarSprite();
+
         for (int i = 0; i < 2; i++)
         {
-            float sgn = i == 0 ? -1f : 1f;
+            float sign = i == 0 ? -1f : 1f;
 
-            RectTransform ear = MakeRect(i == 0 ? "Ear_L" : "Ear_R", canvasRect, Vector2.zero, new Vector2(size, size));
+            RectTransform ear = MakeRect(
+                i == 0 ? "Ear_L" : "Ear_R",
+                _canvasRect,
+                Vector2.zero,
+                new Vector2(EarSize, EarSize));
+
             ear.pivot = new Vector2(0.5f, 0f);
-            ear.anchoredPosition = new Vector2(sgn * earSpacing, baseY);
-            ear.localRotation = Quaternion.Euler(0f, 0f, -sgn * earTilt);
-            Image eImg = ear.gameObject.AddComponent<Image>();
-            eImg.sprite = sp;
-            eImg.color = earColor;
-            eImg.raycastTarget = false;
+            ear.anchoredPosition = new Vector2(sign * earSpacing, baseY);
+            ear.localRotation = Quaternion.Euler(0f, 0f, -sign * earTilt);
 
-            float innerSize = 120f;
-            float innerMargin = innerSize * 10f / 128f;
-            float off = margin + 43f - innerMargin;
-            RectTransform inner = MakeRect("Inner", ear, Vector2.zero, new Vector2(innerSize, innerSize));
+            Image earImage = ear.gameObject.AddComponent<Image>();
+            earImage.sprite = earSprite;
+            earImage.color = earColor;
+            earImage.raycastTarget = false;
+
+            const float InnerSize = 120f;
+            float innerMargin = InnerSize * 10f / 128f;
+            float offset = margin + 43f - innerMargin;
+
+            RectTransform inner = MakeRect(
+                "Inner",
+                ear,
+                Vector2.zero,
+                new Vector2(InnerSize, InnerSize));
+
             inner.anchorMin = inner.anchorMax = new Vector2(0.5f, 0f);
-            inner.anchoredPosition = new Vector2(0f, off + innerSize * 0.5f);
-            Image iImg = inner.gameObject.AddComponent<Image>();
-            iImg.sprite = sp;
-            iImg.color = earInnerColor;
-            iImg.raycastTarget = false;
+            inner.anchoredPosition = new Vector2(0f, offset + InnerSize * 0.5f);
+
+            Image innerImage = inner.gameObject.AddComponent<Image>();
+            innerImage.sprite = earSprite;
+            innerImage.color = earInnerColor;
+            innerImage.raycastTarget = false;
         }
     }
 
-    private MenuButton CreateButton(string label, Transform parent, Vector2 pos, Vector2 size,
-        int fontSize, Action onClick, bool showLabel)
+    private MenuButton CreateButton(
+        string label,
+        Transform parent,
+        Vector2 position,
+        Vector2 size,
+        int fontSize,
+        Action onClick,
+        bool showLabel)
     {
-        RectTransform rt = MakeRect(label, parent, pos, size);
-        Image img = rt.gameObject.AddComponent<Image>();
-        Mainmenu.ApplyRounded(img, Mathf.RoundToInt(Mathf.Min(size.x, size.y) * 0.22f));
-        img.color = buttonColor;
-        img.raycastTarget = false;
+        RectTransform rect = MakeRect(label, parent, position, size);
 
-        MenuButton b = new MenuButton
+        Image image = rect.gameObject.AddComponent<Image>();
+        Mainmenu.ApplyRounded(
+            image,
+            Mathf.RoundToInt(Mathf.Min(size.x, size.y) * 0.22f));
+        image.color = buttonColor;
+        image.raycastTarget = false;
+
+        MenuButton button = new MenuButton
         {
-            label = label,
-            rect = rt,
-            image = img,
-            onClick = onClick,
-            normal = buttonColor
+            Label = label,
+            Rect = rect,
+            Image = image,
+            OnClick = onClick,
+            Normal = buttonColor,
         };
-        if (showLabel) b.text = MakeLabel(rt, label, fontSize);
-        buttons.Add(b);
-        return b;
+
+        if (showLabel)
+        {
+            button.Text = MakeLabel(rect, label, fontSize);
+        }
+
+        _buttons.Add(button);
+        return button;
     }
 
-    private static RectTransform MakeRect(string name, Transform parent, Vector2 pos, Vector2 size)
+    private static RectTransform MakeRect(string name, Transform parent, Vector2 position, Vector2 size)
     {
-        GameObject go = new GameObject(name, typeof(RectTransform));
-        RectTransform rt = go.GetComponent<RectTransform>();
-        rt.SetParent(parent, false);
-        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
-        rt.anchoredPosition = pos;
-        rt.sizeDelta = size;
-        return rt;
+        GameObject gameObject = new GameObject(name, typeof(RectTransform));
+        RectTransform rect = gameObject.GetComponent<RectTransform>();
+        rect.SetParent(parent, false);
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = position;
+        rect.sizeDelta = size;
+        return rect;
     }
 
-    private Text MakeLabel(RectTransform parent, string text, int fontSize,
-        TextAnchor align = TextAnchor.MiddleCenter)
+    private Text MakeLabel(
+        RectTransform parent,
+        string text,
+        int fontSize,
+        TextAnchor alignment = TextAnchor.MiddleCenter)
     {
-        GameObject go = new GameObject("Label", typeof(RectTransform));
-        RectTransform rt = go.GetComponent<RectTransform>();
-        rt.SetParent(parent, false);
-        rt.anchorMin = Vector2.zero;
-        rt.anchorMax = Vector2.one;
-        rt.offsetMin = rt.offsetMax = Vector2.zero;
+        GameObject gameObject = new GameObject("Label", typeof(RectTransform));
+        RectTransform rect = gameObject.GetComponent<RectTransform>();
+        rect.SetParent(parent, false);
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = rect.offsetMax = Vector2.zero;
 
-        Text t = go.AddComponent<Text>();
-        t.font = font;
-        t.fontSize = fontSize;
-        t.alignment = align;
-        t.horizontalOverflow = HorizontalWrapMode.Wrap;
-        t.verticalOverflow = VerticalWrapMode.Truncate;
-        t.color = Color.white;
-        t.text = text;
-        t.raycastTarget = false;
-        return t;
+        Text label = gameObject.AddComponent<Text>();
+        label.font = _font;
+        label.fontSize = fontSize;
+        label.alignment = alignment;
+        label.horizontalOverflow = HorizontalWrapMode.Wrap;
+        label.verticalOverflow = VerticalWrapMode.Truncate;
+        label.color = Color.white;
+        label.text = text;
+        label.raycastTarget = false;
+        return label;
     }
 }
