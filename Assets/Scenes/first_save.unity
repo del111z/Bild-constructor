@@ -2798,7 +2798,7 @@ MonoBehaviour:
   - displayName: "\u0424\u0443\u043D\u0434\u0430\u043C\u0435\u043D\u0442"
     prefab: {fileID: 8974255924922355803, guid: 423108de9e4c21b4b916ff3dc0cf3d40, type: 3}
     category: "\u041F\u0435\u0440\u0435\u043A\u0440\u044B\u0442\u0438\u044F"
-    icon: {fileID: 0}
+    icon: {fileID: 21300000, guid: 04b9eb58517238d4cb805280b8c20e06, type: 3}
     preview: {fileID: 0}
     description: "\u041F\u043E\u0434\u0437\u0435\u043C\u043D\u0430\u044F \u0447\u0430\u0441\u0442\u044C
       \u0437\u0434\u0430\u043D\u0438\u044F, \u043A\u043E\u0442\u043E\u0440\u0430\u044F
