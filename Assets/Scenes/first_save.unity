@@ -2740,7 +2740,7 @@ MonoBehaviour:
       \u0431\u0435\u0437 \u043E\u0433\u0440\u0430\u0436\u0434\u0435\u043D\u0438\u044F"
     prefab: {fileID: 5278028528162857749, guid: bf4c421928f90264d86d0c11f0a08164, type: 3}
     category: "\u041F\u043E\u0436\u0430\u0440\u043D\u044B\u0435 \u043B\u0435\u0441\u0442\u043D\u0438\u0446\u044B"
-    icon: {fileID: 0}
+    icon: {fileID: 21300000, guid: 342d08e427c4faa4c8b46d8131481fa5, type: 3}
     preview: {fileID: 0}
     description: "\u041A\u043E\u043D\u0441\u0442\u0440\u0443\u043A\u0446\u0438\u044F
       \u0434\u043B\u044F \u0431\u044B\u0441\u0442\u0440\u043E\u0433\u043E \u043F\u043E\u0434\u044A\u0451\u043C\u0430
