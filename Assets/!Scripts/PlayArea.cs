@@ -35,17 +35,25 @@ public class PlayArea : MonoBehaviour
     public float FloorTopY { get; private set; }
     public bool HasFloor { get; private set; }
 
-    private Bounds floorBounds;
-    private Vector3 prevSafe;
-    private bool havePrev;
-    private readonly Collider[] buffer = new Collider[48];
-    private bool warned;
+    private Bounds _floorBounds;
+    private Vector3 _previousSafePosition;
+    private bool _hasPreviousPosition;
+    private readonly Collider[] _overlapBuffer = new Collider[48];
+    private bool _isWarningLogged;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void AutoCreate()
     {
-        if (FindFirstObjectByType<PlayArea>() != null) return;
-        if (FindFirstObjectByType<VRFlyController>() == null) return;
+        if (FindFirstObjectByType<PlayArea>() != null)
+        {
+            return;
+        }
+
+        if (FindFirstObjectByType<VRFlyController>() == null)
+        {
+            return;
+        }
+
         new GameObject("PlayArea").AddComponent<PlayArea>();
     }
 
@@ -56,12 +64,16 @@ public class PlayArea : MonoBehaviour
             Destroy(this);
             return;
         }
+
         Instance = this;
     }
 
     private void OnDestroy()
     {
-        if (Instance == this) Instance = null;
+        if (Instance == this)
+        {
+            Instance = null;
+        }
     }
 
     private void Start()
@@ -73,34 +85,56 @@ public class PlayArea : MonoBehaviour
     public void FindFloor()
     {
         HasFloor = false;
+
         if (floor == null)
         {
             string[] names = { "Plane", "Floor", "Ground" };
-            foreach (string n in names)
+            foreach (string name in names)
             {
-                GameObject g = GameObject.Find(n);
-                if (g != null) { floor = g.transform; break; }
+                GameObject foundObject = GameObject.Find(name);
+                if (foundObject != null)
+                {
+                    floor = foundObject.transform;
+                    break;
+                }
             }
         }
+
         if (floor == null)
         {
-            if (!warned) Debug.LogWarning("[PlayArea] Пол не найден: назначь объект Plane в поле Floor. Границы и запрет \"под пол\" не работают.");
-            warned = true;
+            if (!_isWarningLogged)
+            {
+                Debug.LogWarning("[PlayArea] Пол не найден: назначь объект Plane в поле Floor. "
+                    + "Границы и запрет \"под пол\" не работают.");
+            }
+
+            _isWarningLogged = true;
             return;
         }
 
-        Collider col = floor.GetComponentInChildren<Collider>();
-        Renderer rend = floor.GetComponentInChildren<Renderer>();
-        if (col != null) floorBounds = col.bounds;
-        else if (rend != null) floorBounds = rend.bounds;
+        Collider collider = floor.GetComponentInChildren<Collider>();
+        Renderer renderer = floor.GetComponentInChildren<Renderer>();
+
+        if (collider != null)
+        {
+            _floorBounds = collider.bounds;
+        }
+        else if (renderer != null)
+        {
+            _floorBounds = renderer.bounds;
+        }
         else
         {
-            if (!warned) Debug.LogWarning("[PlayArea] У пола нет ни коллайдера, ни рендерера - границы не определить.");
-            warned = true;
+            if (!_isWarningLogged)
+            {
+                Debug.LogWarning("[PlayArea] У пола нет ни коллайдера, ни рендерера - границы не определить.");
+            }
+
+            _isWarningLogged = true;
             return;
         }
 
-        FloorTopY = floorBounds.max.y;
+        FloorTopY = _floorBounds.max.y;
         HasFloor = true;
     }
 
@@ -114,69 +148,128 @@ public class PlayArea : MonoBehaviour
     {
         if (rig == null)
         {
-            VRFlyController fly = FindFirstObjectByType<VRFlyController>();
-            if (fly != null) rig = fly.transform;
+            VRFlyController flyController = FindFirstObjectByType<VRFlyController>();
+            if (flyController != null)
+            {
+                rig = flyController.transform;
+            }
         }
-        if (head == null && Camera.main != null) head = Camera.main.transform;
+
+        if (head == null && Camera.main != null)
+        {
+            head = Camera.main.transform;
+        }
     }
 
     private void LateUpdate()
     {
-        if (rig == null || head == null) ResolveRefs();
-        if (rig == null || head == null) return;
-
-        Vector3 cur = head.position;
-        if (!havePrev)
+        if (rig == null || head == null)
         {
-            prevSafe = cur;
-            havePrev = true;
+            ResolveRefs();
+        }
+
+        if (rig == null || head == null)
+        {
             return;
         }
 
-        Vector3 safe = cur;
+        Vector3 currentPosition = head.position;
+        if (!_hasPreviousPosition)
+        {
+            _previousSafePosition = currentPosition;
+            _hasPreviousPosition = true;
+            return;
+        }
+
+        Vector3 safePosition = currentPosition;
 
         // 1) края пола
         if (limitToFloor && HasFloor)
         {
-            float minX = floorBounds.min.x + edgeMargin, maxX = floorBounds.max.x - edgeMargin;
-            float minZ = floorBounds.min.z + edgeMargin, maxZ = floorBounds.max.z - edgeMargin;
-            if (minX > maxX) minX = maxX = floorBounds.center.x;
-            if (minZ > maxZ) minZ = maxZ = floorBounds.center.z;
-            safe.x = Mathf.Clamp(safe.x, minX, maxX);
-            safe.z = Mathf.Clamp(safe.z, minZ, maxZ);
+            float minX = _floorBounds.min.x + edgeMargin;
+            float maxX = _floorBounds.max.x - edgeMargin;
+            float minZ = _floorBounds.min.z + edgeMargin;
+            float maxZ = _floorBounds.max.z - edgeMargin;
+
+            if (minX > maxX)
+            {
+                minX = maxX = _floorBounds.center.x;
+            }
+
+            if (minZ > maxZ)
+            {
+                minZ = maxZ = _floorBounds.center.z;
+            }
+
+            safePosition.x = Mathf.Clamp(safePosition.x, minX, maxX);
+            safePosition.z = Mathf.Clamp(safePosition.z, minZ, maxZ);
         }
 
         // 2) модели: идём от последней безопасной точки к новой по осям по очереди - так игрок скользит вдоль стены
-        if (keepOutOfModels && TouchesModel(safe) && !TouchesModel(prevSafe))
+        if (keepOutOfModels
+            && TouchesModel(safePosition)
+            && !TouchesModel(_previousSafePosition))
         {
-            Vector3 p = prevSafe;
-            Vector3 d = safe - prevSafe;
+            Vector3 candidatePosition = _previousSafePosition;
+            Vector3 movementDelta = safePosition - _previousSafePosition;
 
-            Vector3 t = p; t.x += d.x;
-            if (!TouchesModel(t)) p = t;
-            t = p; t.y += d.y;
-            if (!TouchesModel(t)) p = t;
-            t = p; t.z += d.z;
-            if (!TouchesModel(t)) p = t;
+            Vector3 testPosition = candidatePosition;
+            testPosition.x += movementDelta.x;
+            if (!TouchesModel(testPosition))
+            {
+                candidatePosition = testPosition;
+            }
 
-            safe = p;
+            testPosition = candidatePosition;
+            testPosition.y += movementDelta.y;
+            if (!TouchesModel(testPosition))
+            {
+                candidatePosition = testPosition;
+            }
+
+            testPosition = candidatePosition;
+            testPosition.z += movementDelta.z;
+            if (!TouchesModel(testPosition))
+            {
+                candidatePosition = testPosition;
+            }
+
+            safePosition = candidatePosition;
         }
         // (если игрок уже оказался внутри - например, модель поставили или растянули на нём - он может свободно выйти)
 
-        Vector3 fix = safe - cur;
-        if (fix.sqrMagnitude > 1e-10f) rig.position += fix;
-        prevSafe = safe;
+        Vector3 correction = safePosition - currentPosition;
+        if (correction.sqrMagnitude > 1e-10f)
+        {
+            rig.position += correction;
+        }
+
+        _previousSafePosition = safePosition;
     }
 
-    private bool TouchesModel(Vector3 pos)
+    private bool TouchesModel(Vector3 position)
     {
-        int n = Physics.OverlapSphereNonAlloc(pos, bodyRadius, buffer, ~0, QueryTriggerInteraction.Ignore);
-        for (int i = 0; i < n; i++)
+        int overlapCount = Physics.OverlapSphereNonAlloc(
+            position,
+            bodyRadius,
+            _overlapBuffer,
+            ~0,
+            QueryTriggerInteraction.Ignore);
+
+        for (int i = 0; i < overlapCount; i++)
         {
-            Collider c = buffer[i];
-            if (c == null) continue;
-            if (c.GetComponentInParent<PlacedBlock>() != null) return true;
+            Collider collider = _overlapBuffer[i];
+            if (collider == null)
+            {
+                continue;
+            }
+
+            if (collider.GetComponentInParent<PlacedBlock>() != null)
+            {
+                return true;
+            }
         }
+
         return false;
     }
 }

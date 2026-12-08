@@ -3,23 +3,43 @@ using UnityEngine.InputSystem;
 using UnityEngine.XR;
 using CommonUsages = UnityEngine.XR.CommonUsages;
 
+/// <summary>
+/// Менеджер ввода: автоматически переключает режим между Desktop и VR
+/// в зависимости от активности устройств ввода.
+/// </summary>
 public class InputManager : MonoBehaviour
 {
     public static InputManager Instance { get; private set; }
 
-    [Header("РќР°СЃС‚СЂРѕР№РєРё СЂРµР¶РёРјРѕРІ (AppMode)")]
-    public AppModeManager modeManager;
+    public enum InputMode
+    {
+        Desktop,
+        VR,
+    }
 
-    public enum InputMode { Desktop, VR }
-    private InputMode currentMode = InputMode.Desktop;
+    [Header("Пороги ввода")]
+    [Tooltip("Порог движения мыши для переключения в Desktop.")]
+    public float mouseThreshold = 0.5f;
 
-    [Header("РЎСЃС‹Р»РєРё РЅР° РєРѕРјРїРѕРЅРµРЅС‚С‹ (РЅР°Р·РЅР°С‡Р°СЋС‚СЃСЏ Р°РІС‚РѕРјР°С‚РёС‡РµСЃРєРё, РµСЃР»Рё РЅРµ СѓРєР°Р·Р°РЅС‹)")]
-    [SerializeField] private MouseLook mouseLook;
-    [SerializeField] private Behaviour cameraTrackedPoseDriver;
-    [SerializeField] private VRHandRay rightHandRay;
-    [SerializeField] private VRHandRay leftHandRay;
+    [Tooltip("Порог движения VR-контроллера (м) для отсечения дрейфа.")]
+    public float vrMovementThreshold = 0.05f;
 
-    private bool wasSecondaryButtonPressed;
+    [Tooltip("Мёртвая зона стика.")]
+    public float stickDeadzone = 0.15f;
+
+    private InputMode _currentMode = InputMode.Desktop;
+
+    private MouseLook _mouseLook;
+    private Behaviour _cameraTrackedPoseDriver;
+    private VRHandRay _rightHandRay;
+    private VRHandRay _leftHandRay;
+
+    private Vector3 _prevLeftPosition;
+    private Vector3 _prevRightPosition;
+    private bool _isLeftPositionInitialized;
+    private bool _isRightPositionInitialized;
+
+    // ---------- жизненный цикл ----------
 
     private void Awake()
     {
@@ -30,103 +50,170 @@ public class InputManager : MonoBehaviour
         }
 
         Instance = this;
-        ResolveReferences();
     }
 
     private void Start()
     {
-        ResolveReferences();
-        currentMode = HasXRDevice() ? InputMode.VR : InputMode.Desktop;
-        ApplyMode(currentMode, force: true);
+        ApplyMode(_currentMode, true);
     }
 
     private void Update()
     {
-        // РќР°Р»РёС‡РёРµ РїРѕРґРєР»СЋС‡С‘РЅРЅРѕРіРѕ XR-СѓСЃС‚СЂРѕР№СЃС‚РІР° РІР°Р¶РЅРµРµ С‚РѕРіРѕ, РґРІРёРіР°СЋС‚СЃСЏ Р»Рё СЃРµР№С‡Р°СЃ СЂСѓРєРё.
-        // РРЅР°С‡Рµ Р»СѓС‡ РІС‹РєР»СЋС‡Р°Р»СЃСЏ Р±С‹, РєРѕРіРґР° РєРѕРЅС‚СЂРѕР»Р»РµСЂС‹ РЅР°С…РѕРґСЏС‚СЃСЏ РІ РїРѕРєРѕРµ.
-        if (HasXRDevice())
-            SetVRMode();
-        else
-            SetDesktopMode();
-
-        CheckModeToggleButton();
-    }
-
-    private void ResolveReferences()
-    {
-        if (mouseLook == null)
-            mouseLook = FindFirstObjectByType<MouseLook>();
-
-        VRHandRay[] rays = FindObjectsByType<VRHandRay>(FindObjectsSortMode.None);
-        foreach (VRHandRay ray in rays)
+        if (HasVRInput())
         {
-            if (ray == null) continue;
-            if (ray.handSide == VRHandRay.Handside.Right && rightHandRay == null)
-                rightHandRay = ray;
-            else if (ray.handSide == VRHandRay.Handside.Left && leftHandRay == null)
-                leftHandRay = ray;
+            SetVRMode();
+            return;
         }
 
-        if (cameraTrackedPoseDriver == null && Camera.main != null)
+        if (HasDesktopInput())
         {
-            foreach (Behaviour behaviour in Camera.main.GetComponents<Behaviour>())
+            SetDesktopMode();
+        }
+    }
+
+    // ---------- определение ввода ----------
+
+    private bool HasDesktopInput()
+    {
+        if (Mouse.current != null)
+        {
+            if (Mouse.current.delta.ReadValue().sqrMagnitude > mouseThreshold * mouseThreshold)
             {
-                if (behaviour == null || behaviour == this) continue;
-                if (behaviour.GetType().Name.Contains("TrackedPoseDriver"))
-                {
-                    cameraTrackedPoseDriver = behaviour;
-                    break;
-                }
+                return true;
+            }
+
+            if (Mouse.current.leftButton.wasPressedThisFrame
+                || Mouse.current.rightButton.wasPressedThisFrame)
+            {
+                return true;
             }
         }
+
+        if (Keyboard.current != null)
+        {
+            if (Keyboard.current.wKey.isPressed
+                || Keyboard.current.sKey.isPressed
+                || Keyboard.current.aKey.isPressed
+                || Keyboard.current.dKey.isPressed
+                || Keyboard.current.spaceKey.isPressed
+                || Keyboard.current.leftShiftKey.isPressed)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
-    private static bool HasXRDevice()
+    private bool HasVRInput()
     {
-        return InputDevices.GetDeviceAtXRNode(XRNode.Head).isValid ||
-               InputDevices.GetDeviceAtXRNode(XRNode.RightHand).isValid ||
-               InputDevices.GetDeviceAtXRNode(XRNode.LeftHand).isValid;
+        return CheckNodeVRInput(XRNode.RightHand, ref _prevRightPosition, ref _isRightPositionInitialized)
+            || CheckNodeVRInput(XRNode.LeftHand, ref _prevLeftPosition, ref _isLeftPositionInitialized);
     }
 
-    private void CheckModeToggleButton()
+    private bool CheckNodeVRInput(XRNode node, ref Vector3 previousPosition, ref bool isInitialized)
     {
-        UnityEngine.XR.InputDevice rightDevice = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
-        bool secondaryPressed = rightDevice.isValid &&
-                                rightDevice.TryGetFeatureValue(CommonUsages.secondaryButton, out bool value) && value;
+        UnityEngine.XR.InputDevice device = InputDevices.GetDeviceAtXRNode(node);
+        if (!device.isValid)
+        {
+            return false;
+        }
 
-        if (secondaryPressed && !wasSecondaryButtonPressed && modeManager != null)
-            modeManager.ToggleMode();
+        if (device.TryGetFeatureValue(CommonUsages.primaryButton, out bool isPrimaryPressed) && isPrimaryPressed)
+        {
+            return true;
+        }
 
-        wasSecondaryButtonPressed = secondaryPressed;
+        if (device.TryGetFeatureValue(CommonUsages.secondaryButton, out bool isSecondaryPressed) && isSecondaryPressed)
+        {
+            return true;
+        }
+
+        if (device.TryGetFeatureValue(CommonUsages.triggerButton, out bool isTriggerPressed) && isTriggerPressed)
+        {
+            return true;
+        }
+
+        if (device.TryGetFeatureValue(CommonUsages.gripButton, out bool isGripPressed) && isGripPressed)
+        {
+            return true;
+        }
+
+        if (device.TryGetFeatureValue(CommonUsages.primary2DAxis, out Vector2 stick)
+            && stick.sqrMagnitude > stickDeadzone * stickDeadzone)
+        {
+            return true;
+        }
+
+        if (device.TryGetFeatureValue(CommonUsages.devicePosition, out Vector3 currentPosition))
+        {
+            if (isInitialized)
+            {
+                if (Vector3.Distance(currentPosition, previousPosition) > vrMovementThreshold)
+                {
+                    previousPosition = currentPosition;
+                    return true;
+                }
+            }
+
+            previousPosition = currentPosition;
+            isInitialized = true;
+        }
+
+        return false;
     }
 
+    // ---------- переключение режимов ----------
+
+    /// <summary>Переключает на Desktop-режим, если сейчас активен VR.</summary>
     public void SetDesktopMode()
     {
-        if (currentMode == InputMode.Desktop) return;
-        currentMode = InputMode.Desktop;
-        ApplyMode(currentMode);
+        if (_currentMode == InputMode.Desktop)
+        {
+            return;
+        }
+
+        _currentMode = InputMode.Desktop;
+        ApplyMode(_currentMode);
         Debug.Log("[InputManager] Switched to Desktop Mode");
     }
 
+    /// <summary>Переключает на VR-режим, если сейчас активен Desktop.</summary>
     public void SetVRMode()
     {
-        if (currentMode == InputMode.VR) return;
-        currentMode = InputMode.VR;
-        ApplyMode(currentMode);
+        if (_currentMode == InputMode.VR)
+        {
+            return;
+        }
+
+        _currentMode = InputMode.VR;
+        ApplyMode(_currentMode);
         Debug.Log("[InputManager] Switched to VR Mode");
     }
 
     private void ApplyMode(InputMode mode, bool force = false)
     {
-        ResolveReferences();
         bool isVR = mode == InputMode.VR;
 
-        if (mouseLook != null) mouseLook.enabled = !isVR;
-        if (cameraTrackedPoseDriver != null) cameraTrackedPoseDriver.enabled = isVR;
+        if (_mouseLook != null)
+        {
+            _mouseLook.enabled = !isVR;
+        }
 
-        if (rightHandRay != null) rightHandRay.SetRayActive(isVR);
-        // Р›РµРІС‹Р№ Р»СѓС‡ РЅР°РјРµСЂРµРЅРЅРѕ РІСЃРµРіРґР° РІС‹РєР»СЋС‡РµРЅ; РєРЅРѕРїРєР° X РїСЂРё СЌС‚РѕРј РїСЂРѕРґРѕР»Р¶Р°РµС‚ С‡РёС‚Р°С‚СЊСЃСЏ.
-        if (leftHandRay != null) leftHandRay.SetRayActive(false);
+        if (_cameraTrackedPoseDriver != null)
+        {
+            _cameraTrackedPoseDriver.enabled = isVR;
+        }
+
+        if (_rightHandRay != null)
+        {
+            _rightHandRay.SetRayActive(isVR);
+        }
+
+        if (_leftHandRay != null)
+        {
+            _leftHandRay.SetRayActive(isVR);
+        }
 
         if (!isVR)
         {
@@ -140,10 +227,9 @@ public class InputManager : MonoBehaviour
         }
     }
 
-    public bool IsVRMode() => currentMode == InputMode.VR;
-
-    private void OnDestroy()
+    /// <summary>true - сейчас активен VR-режим.</summary>
+    public bool IsVRMode()
     {
-        if (Instance == this) Instance = null;
+        return _currentMode == InputMode.VR;
     }
 }

@@ -1,184 +1,545 @@
-using System;
-using UnityEngine;
-[ExecuteAlways]
 
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Serialization;
+
+/// <summary>
+/// Р’РµСЂС‚РёРєР°Р»СЊРЅР°СЏ СЃРµС‚РєР° РЅР° Р±РѕРєРѕРІС‹С… РіСЂР°РЅСЏС… РјРѕРґРµР»Рё (С€Р°Рі gridStep, РїРѕ СѓРјРѕР»С‡Р°РЅРёСЋ 0.2 Рј).
+/// РџРѕ СѓРјРѕР»С‡Р°РЅРёСЋ СЃРµС‚РєР° СЃРєСЂС‹С‚Р°. Р•С‘ РІРєР»СЋС‡Р°РµС‚ GhostPlacing: РєРѕРіРґР° РїСЂРёР·СЂР°Рє РїРѕРґРЅРѕСЃСЏС‚ Рє РјРѕРґРµР»Рё,
+/// РЅР° СЌС‚РѕР№ РјРѕРґРµР»Рё СЂРёСЃСѓРµС‚СЃСЏ СЃРµС‚РєР° С‚РѕР»СЊРєРѕ РІ РїСЂРµРґРµР»Р°С… focusRadius (1 Рј) РѕС‚ РіР°Р±Р°СЂРёС‚РѕРІ РїСЂРёР·СЂР°РєР°.
+/// Р Р°Р·РјРµСЂС‹ Р±РµСЂСѓС‚СЃСЏ РёР· BoxCollider, РёР· SetBounds РёР»Рё (РµСЃР»Рё РёС… РЅРµС‚) РїРѕ РјРµС€Р°Рј РјРѕРґРµР»Рё.
+/// РЎРµС‚РєР° СЃС‚СЂРѕРёС‚СЃСЏ РІ РјРµС‚СЂР°С… Рё РЅРµ РёСЃРєР°Р¶Р°РµС‚СЃСЏ РјР°СЃС€С‚Р°Р±РѕРј РѕР±СЉРµРєС‚Р°.
+/// </summary>
+[ExecuteAlways]
 public class VerticalGrid : MonoBehaviour
 {
-    [Header("Настройки сетки")]
+    [Header("РќР°СЃС‚СЂРѕР№РєРё СЃРµС‚РєРё")]
     public float gridStep = 0.2f;
     public Color gridColor = new Color(1f, 1f, 1f, 0.5f);
 
-    [Tooltip("Сдвиг сетки от стены, чтобы не было мерцания (Z-fighting)")]
+    [Tooltip("РЎРґРІРёРі СЃРµС‚РєРё РѕС‚ РіСЂР°РЅРё, С‡С‚РѕР±С‹ РЅРµ Р±С‹Р»Рѕ РјРµСЂС†Р°РЅРёСЏ (Z-fighting)")]
     public float offsetZ = 0.01f;
 
-    [Header("Состояние")]
-    [SerializeField] private bool isGridVisible = false;
+    [Header("РЎРѕСЃС‚РѕСЏРЅРёРµ")]
+    [FormerlySerializedAs("isGridVisible")]
+    [SerializeField] private bool _isGridVisible = false;
 
-    private Mesh gridMesh;
-    private Material gridMaterial;
+    private Mesh _gridMesh;
+    private Material _gridMaterial;
 
-    private Vector3 lastScale;
+    private bool _useCustomBounds;
+    private Vector3 _customCenter;
+    private Vector3 _customSize;
 
-    void Start()
+    private bool _isMeasured;
+    private Vector3 _measuredCenter;
+    private Vector3 _measuredSize;
+
+    // Р—РѕРЅР° РїРѕРєР°Р·Р°: С‡Р°СЃС‚СЊ СЃРµС‚РєРё РІ РїСЂРµРґРµР»Р°С… radius РѕС‚ РєРѕСЂРѕР±РєРё РїСЂРёР·СЂР°РєР°.
+    private bool _isFocusEnabled;
+    private Vector3 _focusCenter;
+    private Quaternion _focusRotation;
+    private Vector3 _focusSize;
+    private float _focusRadius;
+
+    private bool _isBuilt;
+    private Vector3 _builtCenter;
+    private Vector3 _builtSize;
+    private float _builtStep;
+
+    public bool IsGridVisible => _isGridVisible;
+
+    private void Awake()
     {
-        lastScale = transform.localScale;
-        RebuildGrid();
+        // РЎРµС‚РєР° РІСЃРµРіРґР° СЃС‚Р°СЂС‚СѓРµС‚ СЃРєСЂС‹С‚РѕР№ (РґР°Р¶Рµ РµСЃР»Рё РІ РїСЂРµС„Р°Р±Рµ РѕСЃС‚Р°Р»СЃСЏ РІРєР»СЋС‡С‘РЅРЅС‹Р№ С„Р»Р°Рі).
+        // Р•С‘ РІРєР»СЋС‡Р°РµС‚ С‚РѕР»СЊРєРѕ GhostPlacing вЂ” РєРѕРіРґР° РїСЂРёР·СЂР°Рє СЂСЏРґРѕРј СЃ РјРѕРґРµР»СЊСЋ.
+        if (Application.isPlaying)
+        {
+            _isGridVisible = false;
+        }
     }
 
-    void OnEnable()
+    private void OnEnable()
     {
         Shader shader = Shader.Find("Unlit/Color");
-        if (shader == null) shader = Shader.Find("Sprites/Default");
 
-        gridMaterial = new Material(shader) { color = gridColor };
-        gridMaterial.hideFlags = HideFlags.HideAndDontSave;
+        if (shader == null)
+        {
+            shader = Shader.Find("Sprites/Default");
+        }
 
-        gridMesh = new Mesh();
-        gridMesh.name = "Vertical Grid";
-        gridMesh.hideFlags = HideFlags.HideAndDontSave;
+        _gridMaterial = new Material(shader) { color = gridColor };
+        _gridMaterial.hideFlags = HideFlags.HideAndDontSave;
 
-        RebuildGrid();
+        _gridMesh = new Mesh();
+        _gridMesh.name = "Vertical Grid";
+        _gridMesh.hideFlags = HideFlags.HideAndDontSave;
+
+        _isBuilt = false;
+        _isMeasured = false;
     }
 
-    // Метод, с помощью которого BuildingManager будет включать и выключать сетку
+    private void OnDisable()
+    {
+        if (_gridMesh != null)
+        {
+            DestroyImmediate(_gridMesh);
+            _gridMesh = null;
+        }
+
+        if (_gridMaterial != null)
+        {
+            DestroyImmediate(_gridMaterial);
+            _gridMaterial = null;
+        }
+
+        _isBuilt = false;
+    }
+
+    /// <summary>
+    /// РџРѕРєР°Р·Р°С‚СЊ / СЃРїСЂСЏС‚Р°С‚СЊ СЃРµС‚РєСѓ.
+    /// </summary>
     public void SetGridActive(bool active)
     {
-        isGridVisible = active;
-
-        // Если сетку включили, можно принудительно обновить её под текущие размеры стены
-        if (active)
+        if (active && !_isGridVisible)
         {
-            RebuildGrid();
+            _isBuilt = false;
         }
+
+        _isGridVisible = active;
     }
 
-    // Метод для перестроения сетки под размеры стены
+    /// <summary>
+    /// Р—Р°РґР°С‚СЊ РіР°Р±Р°СЂРёС‚С‹ РІСЂСѓС‡РЅСѓСЋ (С†РµРЅС‚СЂ Рё СЂР°Р·РјРµСЂ РІ Р»РѕРєР°Р»СЊРЅС‹С… РѕСЃСЏС… РѕР±СЉРµРєС‚Р°).
+    /// </summary>
+    public void SetBounds(Vector3 localCenter, Vector3 size)
+    {
+        _useCustomBounds = true;
+        _customCenter = localCenter;
+        _customSize = size;
+        _isBuilt = false;
+        _isMeasured = false;
+    }
+
+    public void ClearBounds()
+    {
+        _useCustomBounds = false;
+        _isMeasured = false;
+        _isBuilt = false;
+    }
+
+    /// <summary>
+    /// Р РёСЃРѕРІР°С‚СЊ С‚РѕР»СЊРєРѕ С‡Р°СЃС‚СЊ СЃРµС‚РєРё, Р»РµР¶Р°С‰СѓСЋ РІ РїСЂРµРґРµР»Р°С… radius РѕС‚ РєРѕСЂРѕР±РєРё
+    /// (РјРёСЂРѕРІРѕР№ С†РµРЅС‚СЂ, РїРѕРІРѕСЂРѕС‚, СЂР°Р·РјРµСЂ).
+    /// </summary>
+    public void SetFocusBox(
+        Vector3 worldCenter,
+        Quaternion worldRotation,
+        Vector3 size,
+        float radius)
+    {
+        // Р—Р°С‰РёС‚Р° РѕС‚ РЅСѓР»РµРІРѕРіРѕ РєРІР°С‚РµСЂРЅРёРѕРЅР°.
+        // Р•СЃР»Рё worldRotation РЅРµ РёРЅРёС†РёР°Р»РёР·РёСЂРѕРІР°РЅ, РёСЃРїРѕР»СЊР·СѓРµРј identity.
+        _isFocusEnabled = true;
+        _focusCenter = worldCenter;
+        _focusRotation = (worldRotation == default) ? Quaternion.identity : worldRotation;
+        _focusSize = size;
+        _focusRadius = radius;
+
+        // РќРµ СЃР±СЂР°СЃС‹РІР°РµРј _isBuilt Р·РґРµСЃСЊ:
+        // Update СЃР°Рј РїРµСЂРµСЃС‚СЂРѕРёС‚ СЃРµС‚РєСѓ РїСЂРё Р°РєС‚РёРІРЅРѕР№ Р·РѕРЅРµ РїРѕРєР°Р·Р°.
+    }
+
+    public void ClearFocus()
+    {
+        _isFocusEnabled = false;
+        _isBuilt = false;
+    }
+
+    public void CopySettingsFrom(VerticalGrid other)
+    {
+        if (other == null)
+        {
+            return;
+        }
+
+        gridStep = other.gridStep;
+        gridColor = other.gridColor;
+        offsetZ = other.offsetZ;
+
+        if (_gridMaterial != null)
+        {
+            _gridMaterial.color = gridColor;
+        }
+
+        _isBuilt = false;
+    }
+
+    /// <summary>
+    /// РњРµС‚РѕРґ РѕСЃС‚Р°РІР»РµРЅ РґР»СЏ СЃРѕРІРјРµСЃС‚РёРјРѕСЃС‚Рё СЃРѕ СЃС‚Р°СЂС‹Рј РєРѕРґРѕРј.
+    /// </summary>
     public void RebuildGrid()
     {
-        if (gridMesh == null) return;
-
-        // Пытаемся узнать размеры стены из коллайдера
-        BoxCollider col = GetComponent<BoxCollider>();
-        float width = 0.4f; 
-        float depth = 0.4f;
-        float height = 3.0f;
-        Vector3 centerOffset = Vector3.zero;
-
-        if (col != null)
-        {
-            width = col.size.x * transform.localScale.x;
-            depth = col.size.z * transform.localScale.z;
-            height = col.size.y * transform.localScale.y;
-            centerOffset = col.center;
-        }
-
-        float halfW = width / 2f;
-        float halfD = depth / 2f;
-        // Вычисляем границы по Y относительно центра коллайдера, чтобы сетка точно покрывала его высоту
-        float minY = centerOffset.y - (height / 2f);
-        float maxY = centerOffset.y + (height / 2f);
-        float centerX = centerOffset.x;
-        float centerZ = centerOffset.z;
-
-        // Считаем количество линий
-        int linesX = Mathf.FloorToInt(width / gridStep) + 1;
-        int linesD = Mathf.FloorToInt(depth / gridStep) + 1;
-        int linesY = Mathf.FloorToInt(height / gridStep) + 1;
-
-        // Считаем вершины для 4 сторон (две длинные стороны по width, две по depth)
-        // Каждая сторона имеет вертикальные и горизонтальные линии
-        int totalVertices = (linesX * 2 + linesY * 2) * 2 + (linesD * 2 + linesY * 2) * 2;
-
-        Vector3[] vertices = new Vector3[totalVertices];
-        int[] indices = new int[totalVertices];
-        int v = 0;
-
-        // Вспомогательный метод для добавления плоскости (стороны)
-        System.Action<float, float, float, float, bool, float> addRectGrid = (minCoord, maxCoord, fixedCoord, sizeCoord, isZSide, offsetVal) =>
-        {
-            int lX = Mathf.FloorToInt(sizeCoord / gridStep) + 1;
-            int lY = Mathf.FloorToInt(height / gridStep) + 1;
-
-            // Вертикальные линии на стороне
-            for (int i = 0; i < lX; i++)
-            {
-                float c = minCoord + (i * gridStep);
-                if (c > maxCoord) c = maxCoord;
-
-                Vector3 p1 = isZSide ? new Vector3(fixedCoord, minY, c) : new Vector3(c, minY, fixedCoord);
-                Vector3 p2 = isZSide ? new Vector3(fixedCoord, maxY, c) : new Vector3(c, maxY, fixedCoord);
-
-                // Добавляем небольшой отступ наружу (offsetZ), чтобы сетка не тонула в стене
-                p1 += (isZSide ? new Vector3(offsetVal, 0, 0) : new Vector3(0, 0, offsetVal));
-                p2 += (isZSide ? new Vector3(offsetVal, 0, 0) : new Vector3(0, 0, offsetVal));
-
-                vertices[v] = p1;
-                vertices[v + 1] = p2;
-                indices[v] = v; indices[v + 1] = v + 1;
-                v += 2;
-            }
-
-            // Горизонтальные линии на стороне
-            for (int i = 0; i < lY; i++)
-            {
-                float y = minY + (i * gridStep);
-                if (y > maxY) y = maxY;
-
-                Vector3 p1 = isZSide ? new Vector3(fixedCoord, y, minCoord) : new Vector3(minCoord, y, fixedCoord);
-                Vector3 p2 = isZSide ? new Vector3(fixedCoord, y, maxCoord) : new Vector3(maxCoord, y, fixedCoord);
-
-                p1 += (isZSide ? new Vector3(offsetVal, 0, 0) : new Vector3(0, 0, offsetVal));
-                p2 += (isZSide ? new Vector3(offsetVal, 0, 0) : new Vector3(0, 0, offsetVal));
-
-                vertices[v] = p1;
-                vertices[v + 1] = p2;
-                indices[v] = v; indices[v + 1] = v + 1;
-                v += 2;
-            }
-        };
-
-        // Рисуем сетки на 4 гранях вокруг центра коллайдера:
-        // 1. Передняя грань (+Z)
-        addRectGrid(centerX - halfW, centerX + halfW, centerZ + halfD, width, false, offsetZ);
-        // 2. Задняя грань (-Z)
-        addRectGrid(centerX - halfW, centerX + halfW, centerZ - halfD, width, false, -offsetZ);
-        // 3. Правый торец (+X)
-        addRectGrid(centerZ - halfD, centerZ + halfD, centerX + halfW, depth, true, offsetZ);
-        // 4. Левый торец (-X)
-        addRectGrid(centerZ - halfD, centerZ + halfD, centerX - halfW, depth, true, -offsetZ);
-
-        // Обрезаем массив вершин, если реальное количество оказалось меньше зарезервированного из-за округлений
-        if (v < vertices.Length)
-        {
-            System.Array.Resize(ref vertices, v);
-            System.Array.Resize(ref indices, v);
-        }
-
-        gridMesh.Clear();
-        gridMesh.vertices = vertices;
-        gridMesh.SetIndices(indices, MeshTopology.Lines, 0);
-        gridMesh.RecalculateBounds();
+        _isBuilt = false;
     }
 
-    void Update()
+    /// <summary>
+    /// Р—Р°РјРµСЂСЏРµС‚ РіР°Р±Р°СЂРёС‚С‹ РїРѕ РјРµС€Р°Рј РјРѕРґРµР»Рё РІ РѕСЃСЏС… СЌС‚РѕРіРѕ РѕР±СЉРµРєС‚Р°.
+    /// РљРµС€ СЃР±СЂР°СЃС‹РІР°РµС‚СЃСЏ С‡РµСЂРµР· ClearBounds() РёР»Рё SetBounds().
+    /// </summary>
+    private bool MeasureMeshes()
     {
-        // Если масштаб стены изменился (её растянули), автоматически перестраиваем сетку!
-        if (transform.localScale != lastScale)
+        if (_isMeasured)
         {
-            lastScale = transform.localScale;
-            RebuildGrid();
+            return true;
         }
 
-        if (gridMesh != null && gridMaterial != null)
+        bool hasBounds = false;
+        Bounds bounds = new Bounds();
+
+        foreach (MeshFilter meshFilter in GetComponentsInChildren<MeshFilter>())
         {
-            // Отрисовка без лишнего сдвига в матрице, так как вершины уже на поверхности
-            Graphics.DrawMesh(gridMesh, transform.localToWorldMatrix, gridMaterial, 0);
+            if (meshFilter.sharedMesh == null)
+            {
+                continue;
+            }
+
+            Matrix4x4 localMatrix =
+                transform.worldToLocalMatrix * meshFilter.transform.localToWorldMatrix;
+
+            Bounds meshBounds = meshFilter.sharedMesh.bounds;
+
+            for (int cornerIndex = 0; cornerIndex < 8; cornerIndex++)
+            {
+                Vector3 corner = meshBounds.center + Vector3.Scale(
+                    meshBounds.extents,
+                    new Vector3(
+                        cornerIndex & 1,
+                        (cornerIndex >> 1) & 1,
+                        (cornerIndex >> 2) & 1) * 2f - Vector3.one);
+
+                Vector3 localPoint = localMatrix.MultiplyPoint3x4(corner);
+
+                if (hasBounds)
+                {
+                    bounds.Encapsulate(localPoint);
+                }
+                else
+                {
+                    bounds = new Bounds(localPoint, Vector3.zero);
+                    hasBounds = true;
+                }
+            }
+        }
+
+        if (!hasBounds)
+        {
+            return false;
+        }
+
+        _measuredCenter = bounds.center;
+        _measuredSize = bounds.size;
+        _isMeasured = true;
+
+        return true;
+    }
+
+    private void GetBox(out Vector3 center, out Vector3 size)
+    {
+        Vector3 objectScale = transform.lossyScale;
+
+        Vector3 absoluteScale = new Vector3(
+            Mathf.Abs(objectScale.x),
+            Mathf.Abs(objectScale.y),
+            Mathf.Abs(objectScale.z));
+
+        Vector3 localCenter = Vector3.zero;
+        Vector3 localSize = new Vector3(0.4f, 3f, 0.4f);
+
+        if (_useCustomBounds)
+        {
+            localCenter = _customCenter;
+            localSize = _customSize;
+        }
+        else
+        {
+            BoxCollider boxCollider = GetComponent<BoxCollider>();
+
+            if (boxCollider != null)
+            {
+                localCenter = boxCollider.center;
+                localSize = boxCollider.size;
+            }
+            else if (MeasureMeshes())
+            {
+                localCenter = _measuredCenter;
+                localSize = _measuredSize;
+            }
+        }
+
+        // Р¦РµРЅС‚СЂ РїРµСЂРµРІРѕРґРёРј СЃ СѓС‡С‘С‚РѕРј Р·РЅР°РєР° РјР°СЃС€С‚Р°Р±Р° (РЅСѓР¶РЅРѕ РґР»СЏ mirrored Р±Р»РѕРєРѕРІ).
+        // Р Р°Р·РјРµСЂ вЂ” С‚РѕР»СЊРєРѕ РїРѕ РјРѕРґСѓР»СЋ (Р°Р±СЃРѕР»СЋС‚РЅС‹Р№ РіР°Р±Р°СЂРёС‚).
+        center = Vector3.Scale(localCenter, objectScale);
+        size = Vector3.Scale(localSize, absoluteScale);
+    }
+
+    private void Update()
+    {
+        if (!_isGridVisible || _gridMesh == null || _gridMaterial == null)
+        {
+            return;
+        }
+
+        GetBox(out Vector3 center, out Vector3 size);
+
+        float effectiveStep = Mathf.Max(gridStep, 0.01f);
+
+        // РџСЂРё Р°РєС‚РёРІРЅРѕР№ Р·РѕРЅРµ РїРѕРєР°Р·Р° СЃРµС‚РєР° РїРµСЂРµСЃС‚СЂР°РёРІР°РµС‚СЃСЏ РєР°Р¶РґС‹Р№ РєР°РґСЂ.
+        // РРЅР°С‡Рµ вЂ” С‚РѕР»СЊРєРѕ РїСЂРё РёР·РјРµРЅРµРЅРёРё РїР°СЂР°РјРµС‚СЂРѕРІ.
+        bool needRebuild = _isFocusEnabled
+                           || !_isBuilt
+                           || center != _builtCenter
+                           || size != _builtSize
+                           || !Mathf.Approximately(effectiveStep, _builtStep);
+
+        if (needRebuild)
+        {
+            BuildMesh(center, size, effectiveStep);
+
+            _isBuilt = true;
+            _builtCenter = center;
+            _builtSize = size;
+            _builtStep = effectiveStep;
+        }
+
+        if (_gridMesh.vertexCount == 0)
+        {
+            return;
+        }
+
+        Matrix4x4 gridMatrix = Matrix4x4.TRS(
+            transform.position,
+            transform.rotation,
+            Vector3.one);
+
+        Graphics.DrawMesh(_gridMesh, gridMatrix, _gridMaterial, 0);
+    }
+
+    private void BuildMesh(Vector3 center, Vector3 size, float step)
+    {
+        Vector3 halfSize = size * 0.5f;
+        List<Vector3> vertices = new List<Vector3>();
+
+        // РџР°СЂР°РјРµС‚СЂС‹ РѕР±СЂРµР·РєРё РїРѕ Р·РѕРЅРµ РїСЂРёР·СЂР°РєР°.
+        // Р’С‹С‡РёСЃР»СЏРµРј С‚РѕР»СЊРєРѕ РєРѕРіРґР° Р·РѕРЅР° Р°РєС‚РёРІРЅР°.
+        Quaternion inverseFocusRotation = Quaternion.identity;
+        Vector3 focusOffset = Vector3.zero;
+        Vector3 expandedFocusHalfSize = Vector3.zero;
+
+        if (_isFocusEnabled)
+        {
+            Quaternion inverseFocus = Quaternion.Inverse(_focusRotation);
+
+            inverseFocusRotation = inverseFocus * transform.rotation;
+            focusOffset = inverseFocus * (transform.position - _focusCenter);
+            expandedFocusHalfSize = _focusSize * 0.5f + Vector3.one * _focusRadius;
+        }
+
+        // +Z Рё -Z РіСЂР°РЅРё (Р»РёРЅРёРё РёРґСѓС‚ РІРґРѕР»СЊ X).
+        AddFace(
+            vertices,
+            center + new Vector3(-halfSize.x, -halfSize.y, halfSize.z + offsetZ),
+            Vector3.right,
+            size.x,
+            size.y,
+            step,
+            inverseFocusRotation,
+            focusOffset,
+            expandedFocusHalfSize);
+
+        AddFace(
+            vertices,
+            center + new Vector3(-halfSize.x, -halfSize.y, -halfSize.z - offsetZ),
+            Vector3.right,
+            size.x,
+            size.y,
+            step,
+            inverseFocusRotation,
+            focusOffset,
+            expandedFocusHalfSize);
+
+        // +X Рё -X РіСЂР°РЅРё (Р»РёРЅРёРё РёРґСѓС‚ РІРґРѕР»СЊ Z).
+        AddFace(
+            vertices,
+            center + new Vector3(halfSize.x + offsetZ, -halfSize.y, -halfSize.z),
+            Vector3.forward,
+            size.z,
+            size.y,
+            step,
+            inverseFocusRotation,
+            focusOffset,
+            expandedFocusHalfSize);
+
+        AddFace(
+            vertices,
+            center + new Vector3(-halfSize.x - offsetZ, -halfSize.y, -halfSize.z),
+            Vector3.forward,
+            size.z,
+            size.y,
+            step,
+            inverseFocusRotation,
+            focusOffset,
+            expandedFocusHalfSize);
+
+        int[] indices = new int[vertices.Count];
+
+        for (int vertexIndex = 0; vertexIndex < indices.Length; vertexIndex++)
+        {
+            indices[vertexIndex] = vertexIndex;
+        }
+
+        _gridMesh.Clear();
+        _gridMesh.SetVertices(vertices);
+        _gridMesh.SetIndices(indices, MeshTopology.Lines, 0);
+        _gridMesh.RecalculateBounds();
+    }
+
+    private void AddFace(
+        List<Vector3> vertices,
+        Vector3 origin,
+        Vector3 axisDirection,
+        float axisSize,
+        float verticalSize,
+        float step,
+        Quaternion inverseFocusRotation,
+        Vector3 focusOffset,
+        Vector3 expandedFocusHalfSize)
+    {
+        // Р’РµСЂС‚РёРєР°Р»СЊРЅС‹Рµ Р»РёРЅРёРё.
+        int horizontalLineCount = Mathf.FloorToInt(axisSize / step + 1e-4f);
+
+        for (int lineIndex = 0; lineIndex <= horizontalLineCount; lineIndex++)
+        {
+            Vector3 point = origin + axisDirection * (lineIndex * step);
+
+            AddSegment(
+                vertices,
+                point,
+                point + Vector3.up * verticalSize,
+                inverseFocusRotation,
+                focusOffset,
+                expandedFocusHalfSize);
+        }
+
+        // Р•СЃР»Рё СЂР°Р·РјРµСЂ РЅРµ РєСЂР°С‚РµРЅ С€Р°РіСѓ вЂ” РґРѕР±Р°РІР»СЏРµРј Р»РёРЅРёСЋ С‚РѕС‡РЅРѕ РЅР° РєСЂР°СЋ РіСЂР°РЅРё.
+        if (axisSize - horizontalLineCount * step > 1e-3f)
+        {
+            Vector3 point = origin + axisDirection * axisSize;
+
+            AddSegment(
+                vertices,
+                point,
+                point + Vector3.up * verticalSize,
+                inverseFocusRotation,
+                focusOffset,
+                expandedFocusHalfSize);
+        }
+
+        // Р“РѕСЂРёР·РѕРЅС‚Р°Р»СЊРЅС‹Рµ Р»РёРЅРёРё.
+        int verticalLineCount = Mathf.FloorToInt(verticalSize / step + 1e-4f);
+
+        for (int lineIndex = 0; lineIndex <= verticalLineCount; lineIndex++)
+        {
+            Vector3 point = origin + Vector3.up * (lineIndex * step);
+
+            AddSegment(
+                vertices,
+                point,
+                point + axisDirection * axisSize,
+                inverseFocusRotation,
+                focusOffset,
+                expandedFocusHalfSize);
+        }
+
+        // РђРЅР°Р»РѕРіРёС‡РЅРѕ РґР»СЏ РІС‹СЃРѕС‚С‹.
+        if (verticalSize - verticalLineCount * step > 1e-3f)
+        {
+            Vector3 point = origin + Vector3.up * verticalSize;
+
+            AddSegment(
+                vertices,
+                point,
+                point + axisDirection * axisSize,
+                inverseFocusRotation,
+                focusOffset,
+                expandedFocusHalfSize);
         }
     }
 
-    void OnDisable()
+    /// <summary>
+    /// Р”РѕР±Р°РІР»СЏРµС‚ РѕС‚СЂРµР·РѕРє; РїСЂРё Р·РѕРЅРµ РїРѕРєР°Р·Р° РѕР±СЂРµР·Р°РµС‚ РµРіРѕ РїРѕ РєРѕСЂРѕР±РєРµ РїСЂРёР·СЂР°РєР°,
+    /// СЂР°Р·РґСѓС‚РѕР№ РЅР° radius.
+    /// РђР»РіРѕСЂРёС‚Рј: РїР°СЂР°РјРµС‚СЂРёС‡РµСЃРєРѕРµ РїРµСЂРµСЃРµС‡РµРЅРёРµ РѕС‚СЂРµР·РєР° СЃ AABB (slab clipping).
+    /// </summary>
+    private void AddSegment(
+        List<Vector3> vertices,
+        Vector3 startPoint,
+        Vector3 endPoint,
+        Quaternion inverseFocusRotation,
+        Vector3 focusOffset,
+        Vector3 expandedFocusHalfSize)
     {
-        if (gridMesh != null) DestroyImmediate(gridMesh);
-        if (gridMaterial != null) DestroyImmediate(gridMaterial);
+        if (!_isFocusEnabled)
+        {
+            vertices.Add(startPoint);
+            vertices.Add(endPoint);
+            return;
+        }
+
+        // РџРµСЂРµРІРѕРґРёРј РєРѕРЅС†С‹ РѕС‚СЂРµР·РєР° РІ РїСЂРѕСЃС‚СЂР°РЅСЃС‚РІРѕ РїСЂРёР·СЂР°РєР°.
+        Vector3 localStart = inverseFocusRotation * startPoint + focusOffset;
+        Vector3 localEnd = inverseFocusRotation * endPoint + focusOffset;
+        Vector3 segmentDirection = localEnd - localStart;
+
+        float startParameter = 0f;
+        float endParameter = 1f;
+
+        for (int axis = 0; axis < 3; axis++)
+        {
+            float halfExtent = expandedFocusHalfSize[axis];
+            float startCoordinate = localStart[axis];
+            float directionComponent = segmentDirection[axis];
+
+            if (Mathf.Abs(directionComponent) < 1e-6f)
+            {
+                if (Mathf.Abs(startCoordinate) > halfExtent)
+                {
+                    return;
+                }
+
+                continue;
+            }
+
+            float entryParameter = (-halfExtent - startCoordinate) / directionComponent;
+            float exitParameter = (halfExtent - startCoordinate) / directionComponent;
+
+            if (entryParameter > exitParameter)
+            {
+                float temporaryParameter = entryParameter;
+                entryParameter = exitParameter;
+                exitParameter = temporaryParameter;
+            }
+
+            startParameter = Mathf.Max(startParameter, entryParameter);
+            endParameter = Mathf.Min(endParameter, exitParameter);
+
+            if (startParameter >= endParameter)
+            {
+                return;
+            }
+        }
+
+        vertices.Add(Vector3.Lerp(startPoint, endPoint, startParameter));
+        vertices.Add(Vector3.Lerp(startPoint, endPoint, endParameter));
     }
 }

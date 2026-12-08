@@ -1,14 +1,22 @@
 using UnityEngine;
+
 public enum BuildElementType
 {
-    Foundation, // Фундамент
-    Wall,       // Стена
-    Window,     // Окно
-    Balcony,     // Балкон
-    Overlap     // Перекрытие
+    Foundation,             // Фундамент
+    Wall,                   // Стена
+    Window,                 // Окно
+    Balcony,                // Балкон
+    Overlap,                // Перекрытие
+    InterfloorCornice,      // Межэтажный карниз
+    Roof,                   // Крыша
+    Stairs,                 // Ступенчатая лестница
+    Handrail,               // Перила
 }
 
-
+/// <summary>
+/// Компонент строительного элемента: хранит тип элемента и точки крепления (anchor),
+/// к которым можно прицепить другие элементы (стены, окна, балконы, перекрытия и т.д.).
+/// </summary>
 public class BuildElement : MonoBehaviour
 {
     [Header("Тип элемента")]

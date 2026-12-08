@@ -10,13 +10,13 @@ using InputDevice = UnityEngine.XR.InputDevice;
 /// - повторный Trigger по нему или по пустому месту снимает выделение; по другому блоку - выбирает его;
 /// - стик вправо-влево поворачивает выбранный блок вокруг оси Y ступенями (по умолчанию 30°);
 /// - A удаляет выбранный блок.
-/// Пока на луче призрак (GhostPlacing) или луч над меню, выбор не работает.
+/// Пока на луче призрак (BuildPlacer) или луч над меню, выбор не работает.
 /// </summary>
 public class Blockselector : MonoBehaviour
 {
     [Header("Ссылки (если пусто - найдутся сами)")]
     public VRHandRay rightRay;
-    public GhostPlacing placer;
+    public BuildPlacer placer;
 
     [Header("Выбор")]
     public LayerMask selectMask = ~0;
@@ -39,232 +39,384 @@ public class Blockselector : MonoBehaviour
     public PlacedBlock Selected { get; private set; }
     public event Action<PlacedBlock> SelectionChanged;
 
-    private GameObject outline;
-    private Bounds localBounds;
-    private Material outlineMat;
-    private bool prevTrigger, prevA;
-    private bool stickArmed = true;
+    private GameObject _outline;
+    private Bounds _localBounds;
+    private Material _outlineMat;
+    private bool _prevTrigger;
+    private bool _prevA;
+    private bool _stickArmed = true;
 
     private void LateUpdate()
     {
-        ReadRightTrigger(out bool triggerDown);
-        bool aDown = ReadADown();
+        ReadRightTrigger(out bool isTriggerDown);
+        bool isADown = ReadADown();
 
-        if (placer == null) placer = FindFirstObjectByType<GhostPlacing>();
-        if (rightRay == null) FindRightRay();
+        if (placer == null)
+        {
+            placer = FindFirstObjectByType<BuildPlacer>();
+        }
+
+        if (rightRay == null)
+        {
+            FindRightRay();
+        }
 
         // убираем рамку, если блок был удалён
-        if (Selected == null && outline != null) Deselect();
+        if (Selected == null && _outline != null)
+        {
+            Deselect();
+        }
 
         // на луче призрак: выбор не работает, выделение снимается
-        if (placer != null && placer.IsActive)
+        if (placer != null && placer.HasGhost)
         {
-            if (Selected != null) Deselect();
+            if (Selected != null)
+            {
+                Deselect();
+            }
+
             return;
         }
 
         if (Selected != null)
         {
-            bool dragging = ResizeHandles.Instance != null && ResizeHandles.Instance.IsDragging;
-            if (!dragging) Rotate();
-            if (aDown && !dragging)
+            bool isDragging = ResizeHandles.Instance != null && ResizeHandles.Instance.IsDragging;
+
+            // пока тянется ручка, блок не вращается и не удаляется
+            if (!isDragging)
+            {
+                Rotate();
+            }
+
+            if (isADown && !isDragging)
             {
                 DeleteSelected();
                 return;
             }
         }
 
-        if (!triggerDown || rightRay == null) return;
+        if (!isTriggerDown || rightRay == null)
+        {
+            return;
+        }
 
-        // Убрали проверки кликов по нашему Mainmenu/EditMenu, оставляем чистый луч
-        if (placer != null && placer.enabled == false) return; // заглушка кадров спавна
+        Mainmenu mainmenu = Mainmenu.Instance;
+        if (mainmenu != null && mainmenu.LastMenuClickFrame == Time.frameCount)
+        {
+            return;
+        }
+
+        if (mainmenu != null && mainmenu.IsOpen && mainmenu.IsPointerOverMenu)
+        {
+            return;
+        }
+
+        EditMenu editMenu = EditMenu.Instance;
+        if (editMenu != null && editMenu.LastMenuClickFrame == Time.frameCount)
+        {
+            return;
+        }
+
+        if (editMenu != null && editMenu.IsOpen && editMenu.IsPointerOverMenu)
+        {
+            return;
+        }
+
+        if (placer != null && placer.LastPlaceFrame == Time.frameCount)
+        {
+            return;
+        }
 
         Ray ray = rightRay.GetPointerRay();
         PlacedBlock hitBlock = null;
-        if (Physics.Raycast(ray, out RaycastHit hit, maxDistance, selectMask, QueryTriggerInteraction.Ignore))
-            hitBlock = hit.collider.GetComponentInParent<PlacedBlock>();
 
-        if (hitBlock == null || hitBlock == Selected) Deselect();
-        else Select(hitBlock);
+        if (Physics.Raycast(ray, out RaycastHit hit, maxDistance, selectMask, QueryTriggerInteraction.Ignore))
+        {
+            hitBlock = hit.collider.GetComponentInParent<PlacedBlock>();
+        }
+
+        // пусто или тот же блок - снять выделение
+        if (hitBlock == null || hitBlock == Selected)
+        {
+            Deselect();
+        }
+        else
+        {
+            Select(hitBlock);
+        }
     }
 
     // ---------- выбор ----------
 
+    /// <summary>Выбирает указанный блок и строит вокруг него рамку.</summary>
     public void Select(PlacedBlock block)
     {
-        if (block == null) return;
+        if (block == null)
+        {
+            return;
+        }
+
         Deselect(false);
         Selected = block;
         BuildOutline();
         SelectionChanged?.Invoke(Selected);
     }
 
-    public void Deselect() { Deselect(true); }
+    /// <summary>Снимает выделение с текущего блока.</summary>
+    public void Deselect()
+    {
+        Deselect(true);
+    }
 
     /// <summary>Пересчитать рамку (после изменения размера или отражения выбранного блока).</summary>
     public void RebuildOutline()
     {
-        if (Selected == null) return;
-        if (outline != null) Destroy(outline);
-        outline = null;
+        if (Selected == null)
+        {
+            return;
+        }
+
+        if (_outline != null)
+        {
+            Destroy(_outline);
+        }
+
+        _outline = null;
         BuildOutline();
     }
 
-    private void Deselect(bool notify)
+    private void Deselect(bool shouldNotify)
     {
-        bool had = Selected != null;
-        if (outline != null) Destroy(outline);
-        outline = null;
+        bool hadSelection = Selected != null;
+
+        if (_outline != null)
+        {
+            Destroy(_outline);
+        }
+
+        _outline = null;
         Selected = null;
-        if (had && notify) SelectionChanged?.Invoke(null);
+
+        if (hadSelection && shouldNotify)
+        {
+            SelectionChanged?.Invoke(null);
+        }
     }
 
     private void DeleteSelected()
     {
-        GameObject go = Selected.gameObject;
+        GameObject gameObject = Selected.gameObject;
         Deselect();
-        Destroy(go);
+        Destroy(gameObject);
     }
 
     // ---------- поворот ----------
 
     private void Rotate()
     {
-        InputDevice dev = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
-        if (!dev.isValid || !dev.TryGetFeatureValue(CommonUsages.primary2DAxis, out Vector2 stick)) return;
+        InputDevice device = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
+        if (!device.isValid || !device.TryGetFeatureValue(CommonUsages.primary2DAxis, out Vector2 stick))
+        {
+            return;
+        }
 
-        if (Mathf.Abs(stick.x) < stickRelease) { stickArmed = true; return; }
-        if (!stickArmed || Mathf.Abs(stick.x) < stickPress) return;
-        stickArmed = false;
+        if (Mathf.Abs(stick.x) < stickRelease)
+        {
+            _stickArmed = true;
+            return;
+        }
 
-        float dir = Mathf.Sign(stick.x);
-        Transform t = Selected.transform;
+        if (!_stickArmed || Mathf.Abs(stick.x) < stickPress)
+        {
+            return;
+        }
+
+        _stickArmed = false;
+
+        float direction = Mathf.Sign(stick.x);
+        Transform blockTransform = Selected.transform;
 
         // текущий угол округляется до кратного шагу, поэтому поворот всегда ложится на сетку углов
-        float yaw = t.eulerAngles.y;
-        float target = Mathf.Round((yaw + dir * rotateStep) / rotateStep) * rotateStep;
-        float delta = Mathf.DeltaAngle(yaw, target);
+        float yaw = blockTransform.eulerAngles.y;
+        float targetYaw = Mathf.Round((yaw + direction * rotateStep) / rotateStep) * rotateStep;
+        float deltaAngle = Mathf.DeltaAngle(yaw, targetYaw);
 
         // вращаем вокруг центра габаритов, а не вокруг пивота (у моделей он может быть в углу)
-        Vector3 center = t.TransformPoint(localBounds.center);
-        t.RotateAround(center, Vector3.up, delta);
+        Vector3 center = blockTransform.TransformPoint(_localBounds.center);
+        blockTransform.RotateAround(center, Vector3.up, deltaAngle);
     }
 
     // ---------- рамка ----------
 
     private void BuildOutline()
     {
-        Transform t = Selected.transform;
+        Transform blockTransform = Selected.transform;
 
         // габариты считаем по осям самой модели (по меш-границам), а не по мировому r.bounds:
         // у повёрнутого блока мировой AABB даёт куб больше модели, а рамка должна повторять её форму.
-        bool init = false;
-        Bounds lb = new Bounds();
-        foreach (Renderer r in t.GetComponentsInChildren<Renderer>())
-        {
-            if (r is LineRenderer) continue;
+        bool isInitialized = false;
+        Bounds localBounds = new Bounds();
 
-            Mesh mesh = null;
-            if (r is SkinnedMeshRenderer smr) mesh = smr.sharedMesh;
-            else
+        foreach (Renderer renderer in blockTransform.GetComponentsInChildren<Renderer>())
+        {
+            if (renderer is LineRenderer)
             {
-                MeshFilter mf = r.GetComponent<MeshFilter>();
-                if (mf != null) mesh = mf.sharedMesh;
+                continue;
             }
 
-            Vector3 meshCenter, meshExtents;
-            Transform src;
+            Mesh mesh = null;
+            if (renderer is SkinnedMeshRenderer skinnedMeshRenderer)
+            {
+                mesh = skinnedMeshRenderer.sharedMesh;
+            }
+            else
+            {
+                MeshFilter meshFilter = renderer.GetComponent<MeshFilter>();
+                if (meshFilter != null)
+                {
+                    mesh = meshFilter.sharedMesh;
+                }
+            }
+
+            Vector3 meshCenter;
+            Vector3 meshExtents;
+            Transform sourceTransform;
+
             if (mesh != null)
             {
                 meshCenter = mesh.bounds.center;
                 meshExtents = mesh.bounds.extents;
-                src = r.transform;
+                sourceTransform = renderer.transform;
             }
             else
             {
                 // у рендерера нет меша - берём мировые габариты
-                meshCenter = r.bounds.center;
-                meshExtents = r.bounds.extents;
-                src = null;
+                meshCenter = renderer.bounds.center;
+                meshExtents = renderer.bounds.extents;
+                sourceTransform = null;
             }
 
             for (int i = 0; i < 8; i++)
             {
-                Vector3 corner = meshCenter + Vector3.Scale(meshExtents, new Vector3(
-                    (i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
-                Vector3 world = src != null ? src.TransformPoint(corner) : corner;
-                Vector3 p = t.InverseTransformPoint(world);
-                if (!init) { lb = new Bounds(p, Vector3.zero); init = true; }
-                else lb.Encapsulate(p);
+                Vector3 corner = meshCenter + Vector3.Scale(
+                    meshExtents,
+                    new Vector3(
+                        (i & 1) == 0 ? -1 : 1,
+                        (i & 2) == 0 ? -1 : 1,
+                        (i & 4) == 0 ? -1 : 1));
+
+                Vector3 worldPoint = sourceTransform != null
+                    ? sourceTransform.TransformPoint(corner)
+                    : corner;
+
+                Vector3 localPoint = blockTransform.InverseTransformPoint(worldPoint);
+
+                if (!isInitialized)
+                {
+                    localBounds = new Bounds(localPoint, Vector3.zero);
+                    isInitialized = true;
+                }
+                else
+                {
+                    localBounds.Encapsulate(localPoint);
+                }
             }
         }
-        if (!init) lb = new Bounds(Vector3.zero, Vector3.one);
-        lb.Expand(outlinePadding * 2f);
-        localBounds = lb;
 
-        if (outlineMat == null)
+        if (!isInitialized)
         {
-            Material src = outlineMaterial;
-            if (src == null)
-            {
-                Shader sh = Shader.Find("Universal Render Pipeline/Unlit");
-                if (sh == null) sh = Shader.Find("Sprites/Default");
-                src = new Material(sh);
-            }
-            outlineMat = new Material(src);
+            localBounds = new Bounds(Vector3.zero, Vector3.one);
         }
-        outlineMat.color = outlineColor;
 
-        outline = new GameObject("SelectionOutline");
-        outline.transform.SetParent(t, false);
-        LineRenderer lr = outline.AddComponent<LineRenderer>();
-        lr.useWorldSpace = false;
-        lr.material = outlineMat;
-        lr.startColor = lr.endColor = outlineColor;
-        lr.widthMultiplier = outlineWidth;
-        lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        lr.receiveShadows = false;
+        localBounds.Expand(outlinePadding * 2f);
+        _localBounds = localBounds;
 
-        Vector3 c = lb.center, e = lb.extents;
-        Vector3 b0 = c + new Vector3(-e.x, -e.y, -e.z), b1 = c + new Vector3(e.x, -e.y, -e.z);
-        Vector3 b2 = c + new Vector3(e.x, -e.y, e.z), b3 = c + new Vector3(-e.x, -e.y, e.z);
-        Vector3 t0 = c + new Vector3(-e.x, e.y, -e.z), t1 = c + new Vector3(e.x, e.y, -e.z);
-        Vector3 t2 = c + new Vector3(e.x, e.y, e.z), t3 = c + new Vector3(-e.x, e.y, e.z);
+        if (_outlineMat == null)
+        {
+            Material sourceMaterial = outlineMaterial;
+            if (sourceMaterial == null)
+            {
+                Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
+                if (shader == null)
+                {
+                    shader = Shader.Find("Sprites/Default");
+                }
+
+                sourceMaterial = new Material(shader);
+            }
+
+            _outlineMat = new Material(sourceMaterial);
+        }
+
+        _outlineMat.color = outlineColor;
+
+        _outline = new GameObject("SelectionOutline");
+        _outline.transform.SetParent(blockTransform, false);
+
+        LineRenderer lineRenderer = _outline.AddComponent<LineRenderer>();
+        lineRenderer.useWorldSpace = false;
+        lineRenderer.material = _outlineMat;
+        lineRenderer.startColor = lineRenderer.endColor = outlineColor;
+        lineRenderer.widthMultiplier = outlineWidth;
+        lineRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        lineRenderer.receiveShadows = false;
+
+        Vector3 center = localBounds.center;
+        Vector3 extents = localBounds.extents;
+
+        Vector3 b0 = center + new Vector3(-extents.x, -extents.y, -extents.z);
+        Vector3 b1 = center + new Vector3(extents.x, -extents.y, -extents.z);
+        Vector3 b2 = center + new Vector3(extents.x, -extents.y, extents.z);
+        Vector3 b3 = center + new Vector3(-extents.x, -extents.y, extents.z);
+        Vector3 t0 = center + new Vector3(-extents.x, extents.y, -extents.z);
+        Vector3 t1 = center + new Vector3(extents.x, extents.y, -extents.z);
+        Vector3 t2 = center + new Vector3(extents.x, extents.y, extents.z);
+        Vector3 t3 = center + new Vector3(-extents.x, extents.y, extents.z);
 
         // один непрерывный путь, обходящий все 12 рёбер
         Vector3[] path = { b0, b1, b2, b3, b0, t0, t1, b1, t1, t2, b2, t2, t3, b3, t3, t0 };
-        lr.positionCount = path.Length;
-        lr.SetPositions(path);
+        lineRenderer.positionCount = path.Length;
+        lineRenderer.SetPositions(path);
     }
 
     // ---------- ввод ----------
 
-    private void ReadRightTrigger(out bool down)
+    private void ReadRightTrigger(out bool isDown)
     {
-        bool held = false;
-        InputDevice dev = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
-        if (dev.isValid && dev.TryGetFeatureValue(CommonUsages.triggerButton, out bool b)) held = b;
-        down = held && !prevTrigger;
-        prevTrigger = held;
+        bool isHeld = false;
+        InputDevice device = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
+
+        if (device.isValid && device.TryGetFeatureValue(CommonUsages.triggerButton, out bool isPressed))
+        {
+            isHeld = isPressed;
+        }
+
+        isDown = isHeld && !_prevTrigger;
+        _prevTrigger = isHeld;
     }
 
     private bool ReadADown()
     {
-        bool held = false;
-        InputDevice dev = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
-        if (dev.isValid && dev.TryGetFeatureValue(CommonUsages.primaryButton, out bool b)) held = b;   // A
-        bool down = held && !prevA;
-        prevA = held;
-        return down;
+        bool isHeld = false;
+        InputDevice device = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
+
+        if (device.isValid && device.TryGetFeatureValue(CommonUsages.primaryButton, out bool isPressed))
+        {
+            isHeld = isPressed;
+        }
+
+        bool isDown = isHeld && !_prevA;
+        _prevA = isHeld;
+        return isDown;
     }
 
     private void FindRightRay()
     {
-        foreach (var r in FindObjectsByType<VRHandRay>(FindObjectsSortMode.None))
+        foreach (VRHandRay ray in FindObjectsByType<VRHandRay>(FindObjectsSortMode.None))
         {
-            if (r.handSide == VRHandRay.Handside.Right)
+            if (ray.handSide == VRHandRay.HandSide.Right)
             {
-                rightRay = r;
+                rightRay = ray;
                 return;
             }
         }

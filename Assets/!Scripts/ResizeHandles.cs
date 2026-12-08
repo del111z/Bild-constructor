@@ -54,7 +54,10 @@ public class ResizeHandles : MonoBehaviour
     public float minSize = 0.1f;
 
     /// <summary>Ручка сейчас тянется (в это время блок не вращается и не удаляется).</summary>
-    public bool IsDragging { get { return active >= 0; } }
+    public bool IsDragging
+    {
+        get { return _activeHandleIndex >= 0; }
+    }
 
     private class Handle
     {
@@ -69,31 +72,40 @@ public class ResizeHandles : MonoBehaviour
         public bool visible;
     }
 
-    private readonly Handle[] handles = new Handle[6];
-    private PlacedBlock block;
-    private Material baseMat;
-    private bool subscribed;
+    private readonly Handle[] _handles = new Handle[6];
+    private PlacedBlock _block;
+    private Material _baseMaterial;
+    private bool _subscribed;
 
-    private int hovered = -1;
-    private int active = -1;
-    private bool hoverByHand;
+    private int _hoveredHandleIndex = -1;
+    private int _activeHandleIndex = -1;
+    private bool _isHoverByHand;
 
-    private bool prevGrip;
+    private bool _prevGrip;
 
     // состояние растягивания
-    private bool dragByHand;
-    private Vector3 axisOrigin, axisDir;    // ось, вдоль которой тянем (мир, фиксируется в начале)
-    private float t0;                       // положение захвата на оси в начале
-    private float startSize;
-    private float lastWant = float.NaN;
-    private float blockedUntil;
-    private int blockedHandle = -1;
+    private bool _dragByHand;
+    private Vector3 _axisOrigin;
+    private Vector3 _axisDirection;    // ось, вдоль которой тянем (мир, фиксируется в начале)
+    private float _initialAxisParameter; // положение захвата на оси в начале
+    private float _startSize;
+    private float _lastRequestedSize = float.NaN;
+    private float _blockedUntil;
+    private int _blockedHandleIndex = -1;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void AutoCreate()
     {
-        if (FindFirstObjectByType<ResizeHandles>() != null) return;
-        if (FindFirstObjectByType<Blockselector>() == null) return;
+        if (FindFirstObjectByType<ResizeHandles>() != null)
+        {
+            return;
+        }
+
+        if (FindFirstObjectByType<Blockselector>() == null)
+        {
+            return;
+        }
+
         new GameObject("ResizeHandles").AddComponent<ResizeHandles>();
     }
 
@@ -106,58 +118,96 @@ public class ResizeHandles : MonoBehaviour
             Destroy(this);
             return;
         }
+
         Instance = this;
     }
 
     private void OnDestroy()
     {
-        if (selector != null && subscribed) selector.SelectionChanged -= OnSelectionChanged;
-        for (int i = 0; i < handles.Length; i++)
-            if (handles[i] != null && handles[i].go != null) Destroy(handles[i].go);
-        if (Instance == this) Instance = null;
+        if (selector != null && _subscribed)
+        {
+            selector.SelectionChanged -= OnSelectionChanged;
+        }
+
+        for (int i = 0; i < _handles.Length; i++)
+        {
+            if (_handles[i] != null && _handles[i].go != null)
+            {
+                Destroy(_handles[i].go);
+            }
+        }
+
+        if (Instance == this)
+        {
+            Instance = null;
+        }
     }
 
     private void ResolveRefs()
     {
-        if (selector == null) selector = FindFirstObjectByType<Blockselector>();
+        if (selector == null)
+        {
+            selector = FindFirstObjectByType<Blockselector>();
+        }
+
         if (rightRay == null)
         {
-            foreach (var r in FindObjectsByType<VRHandRay>(FindObjectsSortMode.None))
+            foreach (VRHandRay ray in FindObjectsByType<VRHandRay>(FindObjectsSortMode.None))
             {
-                if (r.handSide == VRHandRay.Handside.Right) { rightRay = r; break; }
+                if (ray.handSide == VRHandRay.HandSide.Right)
+                {
+                    rightRay = ray;
+                    break;
+                }
             }
         }
-        if (head == null && Camera.main != null) head = Camera.main.transform;
-        if (selector != null && !subscribed)
+
+        if (head == null && Camera.main != null)
+        {
+            head = Camera.main.transform;
+        }
+
+        if (selector != null && !_subscribed)
         {
             selector.SelectionChanged += OnSelectionChanged;
-            subscribed = true;
-            block = selector.Selected;
+            _subscribed = true;
+            _block = selector.Selected;
         }
     }
 
-    private void OnSelectionChanged(PlacedBlock b)
+    private void OnSelectionChanged(PlacedBlock newBlock)
     {
         EndDrag();
-        block = b;
+        _block = newBlock;
     }
 
     // ---------- главный цикл ----------
 
     private void LateUpdate()
     {
-        if (selector == null || rightRay == null || head == null || !subscribed) ResolveRefs();
+        if (selector == null || rightRay == null || head == null || !_subscribed)
+        {
+            ResolveRefs();
+        }
 
-        bool gripHeld = ReadGrip();
-        bool gripDown = gripHeld && !prevGrip;
-        prevGrip = gripHeld;
+        bool isGripHeld = ReadGrip();
+        bool isGripDown = isGripHeld && !_prevGrip;
+        _prevGrip = isGripHeld;
 
         // блок удалён, скрыт (идёт перенос) или не выбран - ручек нет
-        bool usable = block != null && block.gameObject.activeInHierarchy && selector != null && selector.Selected == block;
-        if (!usable)
+        bool isUsable = _block != null
+            && _block.gameObject.activeInHierarchy
+            && selector != null
+            && selector.Selected == _block;
+
+        if (!isUsable)
         {
-            if (active >= 0) EndDrag();
-            hovered = -1;
+            if (_activeHandleIndex >= 0)
+            {
+                EndDrag();
+            }
+
+            _hoveredHandleIndex = -1;
             HideAll();
             return;
         }
@@ -165,15 +215,24 @@ public class ResizeHandles : MonoBehaviour
         EnsureHandles();
         UpdateHandlePositions();
 
-        if (active >= 0)
+        if (_activeHandleIndex >= 0)
         {
-            if (!gripHeld) EndDrag();
-            else Drag();
+            if (!isGripHeld)
+            {
+                EndDrag();
+            }
+            else
+            {
+                Drag();
+            }
         }
         else
         {
             UpdateHover();
-            if (gripDown && hovered >= 0) BeginDrag(hovered);
+            if (isGripDown && _hoveredHandleIndex >= 0)
+            {
+                BeginDrag(_hoveredHandleIndex);
+            }
         }
 
         UpdateVisuals();
@@ -183,52 +242,75 @@ public class ResizeHandles : MonoBehaviour
 
     private void EnsureHandles()
     {
-        if (handles[0] != null && handles[0].go != null) return;
-
-        if (baseMat == null)
+        if (_handles[0] != null && _handles[0].go != null)
         {
-            Shader sh = Shader.Find("Universal Render Pipeline/Unlit");
-            if (sh == null) sh = Shader.Find("Sprites/Default");
-            baseMat = new Material(sh);
+            return;
+        }
+
+        if (_baseMaterial == null)
+        {
+            Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
+            if (shader == null)
+            {
+                shader = Shader.Find("Sprites/Default");
+            }
+
+            _baseMaterial = new Material(shader);
         }
 
         for (int i = 0; i < 6; i++)
         {
-            Handle h = new Handle { axis = i / 2, sign = (i % 2 == 0) ? 1 : -1 };
+            Handle handle = new Handle { axis = i / 2, sign = (i % 2 == 0) ? 1 : -1 };
 
-            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            go.name = "ResizeHandle_" + "XYZ"[h.axis] + (h.sign > 0 ? "+" : "-");
-            Collider col = go.GetComponent<Collider>();
-            if (col != null) { col.enabled = false; Destroy(col); }     // без коллайдера: не мешает лучу выбора и проверкам места
-            h.go = go;
-            h.rend = go.GetComponent<Renderer>();
-            h.rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            h.rend.receiveShadows = false;
-            h.mat = new Material(baseMat);
-            h.rend.sharedMaterial = h.mat;
+            GameObject gameObject = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            gameObject.name = "ResizeHandle_" + "XYZ"[handle.axis] + (handle.sign > 0 ? "+" : "-");
 
-            GameObject stemGo = new GameObject("Stem");
-            stemGo.transform.SetParent(go.transform, false);
-            LineRenderer lr = stemGo.AddComponent<LineRenderer>();
-            lr.useWorldSpace = true;
-            lr.positionCount = 2;
-            lr.material = h.mat;
-            lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            lr.receiveShadows = false;
-            h.stem = lr;
+            Collider collider = gameObject.GetComponent<Collider>();
+            if (collider != null)
+            {
+                collider.enabled = false;
+                Destroy(collider);     // без коллайдера: не мешает лучу выбора и проверкам места
+            }
 
-            handles[i] = h;
+            handle.go = gameObject;
+            handle.rend = gameObject.GetComponent<Renderer>();
+            handle.rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            handle.rend.receiveShadows = false;
+
+            handle.mat = new Material(_baseMaterial);
+            handle.rend.sharedMaterial = handle.mat;
+
+            GameObject stemObject = new GameObject("Stem");
+            stemObject.transform.SetParent(gameObject.transform, false);
+
+            LineRenderer lineRenderer = stemObject.AddComponent<LineRenderer>();
+            lineRenderer.useWorldSpace = true;
+            lineRenderer.positionCount = 2;
+            lineRenderer.material = handle.mat;
+            lineRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            lineRenderer.receiveShadows = false;
+
+            handle.stem = lineRenderer;
+            _handles[i] = handle;
         }
     }
 
     private void HideAll()
     {
-        for (int i = 0; i < handles.Length; i++)
+        for (int i = 0; i < _handles.Length; i++)
         {
-            Handle h = handles[i];
-            if (h == null || h.go == null) continue;
-            if (h.go.activeSelf) h.go.SetActive(false);
-            h.visible = false;
+            Handle handle = _handles[i];
+            if (handle == null || handle.go == null)
+            {
+                continue;
+            }
+
+            if (handle.go.activeSelf)
+            {
+                handle.go.SetActive(false);
+            }
+
+            handle.visible = false;
         }
     }
 
@@ -240,182 +322,270 @@ public class ResizeHandles : MonoBehaviour
     /// <summary>Мировое направление наружу от грани (с учётом поворота и отражения блока).</summary>
     private Vector3 OutwardWorld(int axis, int sign)
     {
-        return block.transform.TransformVector(AxisVector(axis) * sign).normalized;
+        return _block.transform.TransformVector(AxisVector(axis) * sign).normalized;
     }
 
     private void UpdateHandlePositions()
     {
-        Bounds lb = block.LocalBounds;
-        Transform bt = block.transform;
+        Bounds localBounds = _block.LocalBounds;
+        Transform blockTransform = _block.transform;
 
         for (int i = 0; i < 6; i++)
         {
-            Handle h = handles[i];
-            Vector3 faceLocal = lb.center + AxisVector(h.axis) * (h.sign * lb.extents[h.axis]);
-            Vector3 face = bt.TransformPoint(faceLocal);
-            Vector3 dir = OutwardWorld(h.axis, h.sign);
-            h.center = face + dir * handleOffset;
+            Handle handle = _handles[i];
+            Vector3 faceLocal = localBounds.center + AxisVector(handle.axis) * (handle.sign * localBounds.extents[handle.axis]);
+            Vector3 faceWorld = blockTransform.TransformPoint(faceLocal);
+            Vector3 direction = OutwardWorld(handle.axis, handle.sign);
 
-            float dist = head != null ? Vector3.Distance(head.position, h.center) : 3f;
-            h.radius = Mathf.Clamp(dist * distanceScale, handleRadius, maxHandleRadius);
+            handle.center = faceWorld + direction * handleOffset;
 
-            h.go.transform.position = h.center;
-            h.go.transform.rotation = Quaternion.identity;
-            h.go.transform.localScale = Vector3.one * (h.radius * 2f);
-            h.stem.widthMultiplier = stemWidth;
-            h.stem.SetPosition(0, face);
-            h.stem.SetPosition(1, h.center);
+            float distance = head != null ? Vector3.Distance(head.position, handle.center) : 3f;
+            handle.radius = Mathf.Clamp(distance * distanceScale, handleRadius, maxHandleRadius);
 
-            if (!h.go.activeSelf) h.go.SetActive(true);
-            h.visible = true;
+            handle.go.transform.position = handle.center;
+            handle.go.transform.rotation = Quaternion.identity;
+            handle.go.transform.localScale = Vector3.one * (handle.radius * 2f);
+
+            handle.stem.widthMultiplier = stemWidth;
+            handle.stem.SetPosition(0, faceWorld);
+            handle.stem.SetPosition(1, handle.center);
+
+            if (!handle.go.activeSelf)
+            {
+                handle.go.SetActive(true);
+            }
+
+            handle.visible = true;
         }
     }
 
     // ---------- наведение ----------
 
-    private bool PointerOverMenu()
+    private bool IsPointerOverMenu()
     {
+        Mainmenu mainmenu = Mainmenu.Instance;
+        if (mainmenu != null && mainmenu.IsOpen && mainmenu.IsPointerOverMenu)
+        {
+            return true;
+        }
+
+        EditMenu editMenu = EditMenu.Instance;
+        if (editMenu != null && editMenu.IsOpen && editMenu.IsPointerOverMenu)
+        {
+            return true;
+        }
+
         return false;
     }
 
     private void UpdateHover()
     {
-        hovered = -1;
-        hoverByHand = false;
-        if (rightRay == null) return;
+        _hoveredHandleIndex = -1;
+        _isHoverByHand = false;
+        if (rightRay == null)
+        {
+            return;
+        }
 
         // 1) рука рядом с ручкой - важнее луча
-        Vector3 hand = rightRay.transform.position;
-        float bestHand = float.MaxValue;
+        Vector3 handPosition = rightRay.transform.position;
+        float bestHandDistance = float.MaxValue;
+
         for (int i = 0; i < 6; i++)
         {
-            float d = Vector3.Distance(hand, handles[i].center);
-            if (d <= handles[i].radius * handGrabMultiplier && d < bestHand)
+            float distance = Vector3.Distance(handPosition, _handles[i].center);
+            if (distance <= _handles[i].radius * handGrabMultiplier && distance < bestHandDistance)
             {
-                bestHand = d;
-                hovered = i;
-                hoverByHand = true;
+                bestHandDistance = distance;
+                _hoveredHandleIndex = i;
+                _isHoverByHand = true;
             }
         }
-        if (hovered >= 0) return;
+
+        if (_hoveredHandleIndex >= 0)
+        {
+            return;
+        }
 
         // 2) луч проходит рядом с ручкой (на меню луч не работает с ручками)
-        if (PointerOverMenu()) return;
+        if (IsPointerOverMenu())
+        {
+            return;
+        }
+
         Ray ray = rightRay.GetPointerRay();
         float bestScore = float.MaxValue;
+
         for (int i = 0; i < 6; i++)
         {
-            Vector3 toC = handles[i].center - ray.origin;
-            float proj = Vector3.Dot(toC, ray.direction);
-            if (proj <= 0f || proj > maxRayDistance) continue;
-            float off = (toC - ray.direction * proj).magnitude;
-            float tol = handles[i].radius * rayPickMultiplier;
-            if (off > tol) continue;
+            Vector3 toCenter = _handles[i].center - ray.origin;
+            float projection = Vector3.Dot(toCenter, ray.direction);
+
+            if (projection <= 0f || projection > maxRayDistance)
+            {
+                continue;
+            }
+
+            float offset = (toCenter - ray.direction * projection).magnitude;
+            float tolerance = _handles[i].radius * rayPickMultiplier;
+
+            if (offset > tolerance)
+            {
+                continue;
+            }
 
             // ручка за моделью (дальняя грань) лучом не берётся
-            if (Physics.Raycast(ray, out RaycastHit hit, proj - handles[i].radius, ~0, QueryTriggerInteraction.Ignore))
+            if (Physics.Raycast(ray, out RaycastHit hit, projection - _handles[i].radius, ~0, QueryTriggerInteraction.Ignore))
+            {
                 continue;
+            }
 
-            float score = off / tol;
+            float score = offset / tolerance;
             if (score < bestScore)
             {
                 bestScore = score;
-                hovered = i;
+                _hoveredHandleIndex = i;
             }
         }
     }
 
     // ---------- растягивание ----------
 
-    private float Step()
+    private float GetStep()
     {
-
-        return stepFallback > 0.0001f ? stepFallback : 0.2f;
+        EditMenu editMenu = EditMenu.Instance;
+        float step = editMenu != null ? editMenu.sizeStep : stepFallback;
+        return step > 0.0001f ? step : 0.2f;
     }
 
     private void BeginDrag(int index)
     {
-        Handle h = handles[index];
-        axisOrigin = h.center;
-        axisDir = OutwardWorld(h.axis, h.sign);
-        dragByHand = hoverByHand;
+        Handle handle = _handles[index];
+        _axisOrigin = handle.center;
+        _axisDirection = OutwardWorld(handle.axis, handle.sign);
+        _dragByHand = _isHoverByHand;
 
-        if (!TryReadParam(out float t)) return;      // луч почти вдоль оси - захват не определить, ждём следующего нажатия
+        // луч почти вдоль оси - захват не определить, ждём следующего нажатия
+        if (!TryReadParameter(out float parameter))
+        {
+            return;
+        }
 
-        t0 = t;
-        startSize = block.GetSize()[h.axis];
-        lastWant = float.NaN;
-        active = index;
+        _initialAxisParameter = parameter;
+        _startSize = _block.GetSize()[handle.axis];
+        _lastRequestedSize = float.NaN;
+        _activeHandleIndex = index;
         Haptic(0.35f, 0.04f);
     }
 
     private void EndDrag()
     {
-        if (active >= 0) Haptic(0.15f, 0.03f);
-        active = -1;
-        lastWant = float.NaN;
+        if (_activeHandleIndex >= 0)
+        {
+            Haptic(0.15f, 0.03f);
+        }
+
+        _activeHandleIndex = -1;
+        _lastRequestedSize = float.NaN;
     }
 
     private void Drag()
     {
-        Handle h = handles[active];
-        if (!TryReadParam(out float t)) return;      // луч сейчас почти вдоль оси - держим как есть
+        Handle handle = _handles[_activeHandleIndex];
 
-        float step = Step();
-        float delta = t - t0;
-        float want = startSize + Mathf.Round(delta / step) * step;
-        want = Mathf.Clamp(Mathf.Round(want * 1000f) / 1000f, minSize, PlacedBlock.MaxSize);
-
-        if (!float.IsNaN(lastWant) && Mathf.Abs(want - lastWant) < 0.0005f) return;
-        lastWant = want;
-
-        float before = block.GetSize()[h.axis];
-        ResizeResult r = block.SetAxisFromFace(h.axis, h.sign, want);
-
-        if (r == ResizeResult.Ok)
+        // луч сейчас почти вдоль оси - держим как есть
+        if (!TryReadParameter(out float parameter))
         {
-            if (selector != null) selector.RebuildOutline();
-            if (Mathf.Abs(block.GetSize()[h.axis] - before) > 0.0005f) Haptic(0.25f, 0.02f);   // "щелчок" на каждом шаге
+            return;
+        }
+
+        float step = GetStep();
+        float delta = parameter - _initialAxisParameter;
+        float requestedSize = _startSize + Mathf.Round(delta / step) * step;
+        requestedSize = Mathf.Clamp(
+            Mathf.Round(requestedSize * 1000f) / 1000f,
+            minSize,
+            PlacedBlock.MaxSize);
+
+        if (!float.IsNaN(_lastRequestedSize) && Mathf.Abs(requestedSize - _lastRequestedSize) < 0.0005f)
+        {
+            return;
+        }
+
+        _lastRequestedSize = requestedSize;
+
+        float sizeBefore = _block.GetSize()[handle.axis];
+        ResizeResult result = _block.SetAxisFromFace(handle.axis, handle.sign, requestedSize);
+
+        if (result == ResizeResult.Ok)
+        {
+            if (selector != null)
+            {
+                selector.RebuildOutline();
+            }
+
+            // "щелчок" на каждом шаге
+            if (Mathf.Abs(_block.GetSize()[handle.axis] - sizeBefore) > 0.0005f)
+            {
+                Haptic(0.25f, 0.02f);
+            }
         }
         else
         {
-            blockedHandle = active;
-            blockedUntil = Time.time + 0.3f;
+            _blockedHandleIndex = _activeHandleIndex;
+            _blockedUntil = Time.time + 0.3f;
             Haptic(0.6f, 0.06f);
         }
 
-     
+        EditMenu editMenu = EditMenu.Instance;
+        if (editMenu != null)
+        {
+            editMenu.ReportExternalResize(result);
+        }
     }
 
     /// <summary>
     /// Где сейчас "захват" на оси ручки (в метрах вдоль оси наружу).
     /// Рука - проекция положения контроллера, луч - ближайшая к лучу точка оси.
     /// </summary>
-    private bool TryReadParam(out float t)
+    private bool TryReadParameter(out float parameter)
     {
-        t = 0f;
-        if (rightRay == null) return false;
+        parameter = 0f;
+        if (rightRay == null)
+        {
+            return false;
+        }
 
-        if (dragByHand)
-            return ReadHandParam(out t);
+        if (_dragByHand)
+        {
+            return ReadHandParameter(out parameter);
+        }
 
         Ray ray = rightRay.GetPointerRay();
-        Vector3 u = axisDir, v = ray.direction;
-        Vector3 w0 = axisOrigin - ray.origin;
+        Vector3 u = _axisDirection;
+        Vector3 v = ray.direction;
+        Vector3 w0 = _axisOrigin - ray.origin;
+
         float b = Vector3.Dot(u, v);
         float d = Vector3.Dot(u, w0);
         float e = Vector3.Dot(v, w0);
-        float denom = 1f - b * b;
-        if (denom < 0.02f) return false;             // луч почти вдоль оси - положение не определено
+        float denominator = 1f - b * b;
 
-        t = (b * e - d) / denom;
-        float s = (e - b * d) / denom;               // расстояние по лучу
-        return s > 0f;
+        // луч почти вдоль оси - положение не определено
+        if (denominator < 0.02f)
+        {
+            return false;
+        }
+
+        parameter = (b * e - d) / denominator;
+        float distanceAlongRay = (e - b * d) / denominator;
+
+        return distanceAlongRay > 0f;
     }
 
-    private bool ReadHandParam(out float t)
+    private bool ReadHandParameter(out float parameter)
     {
-        t = Vector3.Dot(rightRay.transform.position - axisOrigin, axisDir);
+        parameter = Vector3.Dot(rightRay.transform.position - _axisOrigin, _axisDirection);
         return true;
     }
 
@@ -425,22 +595,32 @@ public class ResizeHandles : MonoBehaviour
     {
         for (int i = 0; i < 6; i++)
         {
-            Handle h = handles[i];
-            Color baseCol = h.axis == 0 ? colorX : h.axis == 1 ? colorY : colorZ;
-            Color c = baseCol;
-            if (i == blockedHandle && Time.time < blockedUntil) c = blockedColor;
-            else if (i == active) c = activeColor;
-            else if (active < 0 && i == hovered) c = Color.Lerp(baseCol, hoverColor, 0.7f);
+            Handle handle = _handles[i];
+            Color baseColor = handle.axis == 0 ? colorX : handle.axis == 1 ? colorY : colorZ;
+            Color color = baseColor;
 
-            h.mat.color = c;
-            h.stem.startColor = h.stem.endColor = c;
+            if (i == _blockedHandleIndex && Time.time < _blockedUntil)
+            {
+                color = blockedColor;
+            }
+            else if (i == _activeHandleIndex)
+            {
+                color = activeColor;
+            }
+            else if (_activeHandleIndex < 0 && i == _hoveredHandleIndex)
+            {
+                color = Color.Lerp(baseColor, hoverColor, 0.7f);
+            }
+
+            handle.mat.color = color;
+            handle.stem.startColor = handle.stem.endColor = color;
 
             // пока тянем одну ручку, остальные приглушены
-            if (active >= 0 && i != active)
+            if (_activeHandleIndex >= 0 && i != _activeHandleIndex)
             {
-                Color dim = Color.Lerp(c, Color.gray, 0.65f);
-                h.mat.color = dim;
-                h.stem.startColor = h.stem.endColor = dim;
+                Color dimmed = Color.Lerp(color, Color.gray, 0.65f);
+                handle.mat.color = dimmed;
+                handle.stem.startColor = handle.stem.endColor = dimmed;
             }
         }
     }
@@ -449,18 +629,36 @@ public class ResizeHandles : MonoBehaviour
 
     private bool ReadGrip()
     {
-        InputDevice dev = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
-        if (!dev.isValid) return false;
-        if (dev.TryGetFeatureValue(CommonUsages.gripButton, out bool b)) return b;
-        if (dev.TryGetFeatureValue(CommonUsages.grip, out float g)) return g > gripThreshold;
+        InputDevice device = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
+        if (!device.isValid)
+        {
+            return false;
+        }
+
+        if (device.TryGetFeatureValue(CommonUsages.gripButton, out bool isPressed))
+        {
+            return isPressed;
+        }
+
+        if (device.TryGetFeatureValue(CommonUsages.grip, out float gripValue))
+        {
+            return gripValue > gripThreshold;
+        }
+
         return false;
     }
 
     private void Haptic(float amplitude, float duration)
     {
-        InputDevice dev = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
-        if (!dev.isValid) return;
-        if (dev.TryGetHapticCapabilities(out HapticCapabilities cap) && cap.supportsImpulse)
-            dev.SendHapticImpulse(0, amplitude, duration);
+        InputDevice device = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
+        if (!device.isValid)
+        {
+            return;
+        }
+
+        if (device.TryGetHapticCapabilities(out HapticCapabilities capabilities) && capabilities.supportsImpulse)
+        {
+            device.SendHapticImpulse(0, amplitude, duration);
+        }
     }
 }
