@@ -2984,7 +2984,7 @@ MonoBehaviour:
   - displayName: "\u0413\u043B\u0430\u0434\u043A\u0430\u044F \u043A\u043E\u043B\u043E\u043D\u043D\u0430"
     prefab: {fileID: 3271314036886052086, guid: a93622ca0b6d6410cbef06764d7c2bbd, type: 3}
     category: "\u041A\u043E\u043B\u043E\u043D\u043D\u044B"
-    icon: {fileID: 0}
+    icon: {fileID: 21300000, guid: 619b0233f2453624cbc00358ca019673, type: 3}
     preview: {fileID: 0}
     description: "\u0412\u0435\u0440\u0442\u0438\u043A\u0430\u043B\u044C\u043D\u044B\u0439
       \u0441\u0442\u043E\u043B\u0431, \u0447\u0430\u0441\u0442\u044C \u0430\u0440\u0445\u0438\u0442\u0435\u043A\u0442\u0443\u0440\u043D\u043E\u0433\u043E
@@ -3003,7 +3003,7 @@ MonoBehaviour:
   - displayName: "\u0420\u0435\u0437\u043D\u0430\u044F \u043A\u043E\u043B\u043E\u043D\u043D\u0430"
     prefab: {fileID: 4015165808946855291, guid: 6b6708ea84e8441a19d13264ff231297, type: 3}
     category: "\u041A\u043E\u043B\u043E\u043D\u043D\u044B"
-    icon: {fileID: 0}
+    icon: {fileID: 21300000, guid: 8a149e9dfff976c4597fc3f938f0ca45, type: 3}
     preview: {fileID: 0}
     description: "\u0412\u0435\u0440\u0442\u0438\u043A\u0430\u043B\u044C\u043D\u044B\u0439
       \u0441\u0442\u043E\u043B\u0431, \u0447\u0430\u0441\u0442\u044C \u0430\u0440\u0445\u0438\u0442\u0435\u043A\u0442\u0443\u0440\u043D\u043E\u0433\u043E
