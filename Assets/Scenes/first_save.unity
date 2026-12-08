@@ -2702,7 +2702,7 @@ MonoBehaviour:
       \u0434\u0432\u0435\u0440\u044C"
     prefab: {fileID: 7130197062352190669, guid: 23e4fd6faf250e54e94d73261ffca003, type: 3}
     category: "\u0414\u0432\u0435\u0440\u0438"
-    icon: {fileID: 0}
+    icon: {fileID: 21300000, guid: 941830181c00dfe40aab5392127b2ce6, type: 3}
     preview: {fileID: 0}
     description: "\u041A\u043E\u043D\u0441\u0442\u0440\u0443\u043A\u0446\u0438\u044F,
       \u043A\u043E\u0442\u043E\u0440\u0430\u044F \u0437\u0430\u043A\u0440\u044B\u0432\u0430\u0435\u0442
