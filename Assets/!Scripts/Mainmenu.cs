@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -403,6 +403,7 @@ public class Mainmenu : MonoBehaviour
             rightRay.ClearLineLength();
         }
 
+        if (_helpOverlay != null) _helpOverlay.Close();
         _canvasRect.gameObject.SetActive(false);
         OpenStateChanged?.Invoke(false);
     }
@@ -460,6 +461,19 @@ public class Mainmenu : MonoBehaviour
 
         rightRay.ClearLineLength();
         Ray ray = rightRay.GetPointerRay();
+
+        // Сначала проверяем отдельную плоскость справки справа от меню.
+        // Она является дочерней тому же Canvas-корню и движется вместе с меню.
+        if (_helpOverlay != null && _helpOverlay.HandleOpenRay(ray, isDown, out float helpHitDistance))
+        {
+            IsPointerOverMenu = true;
+            if (helpHitDistance > 0f)
+            {
+                rightRay.SetLineLength(helpHitDistance);
+            }
+            if (isDown) LastMenuClickFrame = Time.frameCount;
+            return;
+        }
 
         if (IsDragging)
         {
@@ -780,7 +794,7 @@ public class Mainmenu : MonoBehaviour
         BuildTabs();
         BuildInfoPanel();
         BuildBottomControls();
-        _helpOverlay = HelpOverlay.Create(_canvasRect, _font, new Vector2(1110f, -730f), new Vector2(2200f, 1780f), 28);
+        _helpOverlay = HelpOverlay.Create(_canvasRect, _font, new Vector2(1110f, -730f), new Vector2(1200f, 1780f), 56, panelColor);
 
         SelectTab(0);
         ClearInfo();
@@ -910,7 +924,7 @@ public class Mainmenu : MonoBehaviour
         _buildButton = CreateButton(
             "Строить",
             _canvasRect,
-            new Vector2(InfoX, -680),
+            new Vector2(InfoX, -560),
             new Vector2(760, 150),
             56,
             BuildSelected,
