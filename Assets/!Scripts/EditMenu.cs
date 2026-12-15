@@ -154,6 +154,7 @@ public class EditMenu : MonoBehaviour
     private MenuButton _applyAllButton;
     private MenuButton _anchorButton;
     private MenuButton _moveButton;
+    private HelpOverlay _helpOverlay;
 
     private RectTransform _canvasRect;
     private RectTransform _handleRect;
@@ -436,6 +437,7 @@ public class EditMenu : MonoBehaviour
     private void UpdatePointer()
     {
         IsPointerOverMenu = false;
+        if (_helpOverlay != null) _helpOverlay.ResetHover();
 
         foreach (MenuButton button in _buttons)
         {
@@ -503,6 +505,12 @@ public class EditMenu : MonoBehaviour
         rightRay.SetLineLength(distanceToHit);
         _cursorDot.gameObject.SetActive(true);
         _cursorDot.rectTransform.anchoredPosition = local;
+
+        if (_helpOverlay != null && _helpOverlay.HandlePointer(local, isDown))
+        {
+            if (isDown) LastMenuClickFrame = Time.frameCount;
+            return;
+        }
 
         bool isModal = _modalRoot.gameObject.activeSelf;
         bool isOverHandle = _handleRect.rect.Contains(_handleRect.InverseTransformPoint(hit));
@@ -1318,6 +1326,7 @@ public class EditMenu : MonoBehaviour
         BuildGridArea();
         BuildNumpad();
         BuildHandleAndCursor();
+        _helpOverlay = HelpOverlay.Create(_canvasRect, _font, new Vector2(835f, -490f), new Vector2(1760f, 1280f), 19);
 
         SetCategory(0);
     }

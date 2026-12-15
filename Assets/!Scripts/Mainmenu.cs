@@ -141,6 +141,7 @@ public class Mainmenu : MonoBehaviour
     private Text _nameText;
     private Text _descText;
     private MenuButton _buildButton;
+    private HelpOverlay _helpOverlay;
     private Font _font;
 
     private float _yaw;
@@ -440,6 +441,7 @@ public class Mainmenu : MonoBehaviour
     private void UpdatePointer()
     {
         IsPointerOverMenu = false;
+        if (_helpOverlay != null) _helpOverlay.ResetHover();
 
         foreach (MenuButton button in _buttons)
         {
@@ -507,6 +509,12 @@ public class Mainmenu : MonoBehaviour
         rightRay.SetLineLength(distanceToHit);
         _cursorDot.gameObject.SetActive(true);
         _cursorDot.rectTransform.anchoredPosition = local;
+
+        if (_helpOverlay != null && _helpOverlay.HandlePointer(local, isDown))
+        {
+            if (isDown) LastMenuClickFrame = Time.frameCount;
+            return;
+        }
 
         bool isOverHandle = _handleRect.rect.Contains(_handleRect.InverseTransformPoint(hit));
         MenuButton hovered = null;
@@ -772,6 +780,7 @@ public class Mainmenu : MonoBehaviour
         BuildTabs();
         BuildInfoPanel();
         BuildBottomControls();
+        _helpOverlay = HelpOverlay.Create(_canvasRect, _font, new Vector2(1110f, -730f), new Vector2(2200f, 1780f), 28);
 
         SelectTab(0);
         ClearInfo();
