@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 /// <summary>
@@ -110,11 +111,7 @@ public static class BuildingSnapper
     /// Доводка карниза, прицепленного к боковой грани перекрытия:
     /// верх карниза выравнивается по верху перекрытия, а вдоль грани - по длине плиты.
     /// </summary>
-    public static void SnapCorniceToOverlapSide(
-        Vector3 hitNormal,
-        Collider overlapCollider,
-        Vector3 obbExtents,
-        ref Vector3 center)
+    public static void SnapCorniceToOverlapSide(Vector3 hitNormal, Collider overlapCollider, Vector3 obbExtents, ref Vector3 center)
     {
         if (overlapCollider == null)
         {
@@ -130,19 +127,19 @@ public static class BuildingSnapper
         // 2) Вдоль грани: направление стороны перекрытия (горизонтально, перпендикулярно нормали)
         Vector3 sideDirection = Vector3.Cross(Vector3.up, hitNormal).normalized;
 
-        float slabHalfLength = Vector3.Dot(overlapBounds.size, sideDirection) * 0.5f;
+        // половина длины плиты вдоль грани (модуль — направление может смотреть в минус)
+        float slabHalfLength = Mathf.Abs(Vector3.Dot(overlapBounds.extents, sideDirection));
+        // половина длины карниза вдоль грани
         float corniceHalfLength = Mathf.Abs(Vector3.Dot(obbExtents, sideDirection));
+
 
         // центр плиты вдоль грани
         float slabCenter = Vector3.Dot(overlapBounds.center, sideDirection);
 
         // жёстко: карниз не вылезает за края плиты
-        float currentCorniceCenter = Vector3.Dot(center, sideDirection);
-        float clampedCenter = Mathf.Clamp(
-            currentCorniceCenter,
-            slabCenter - slabHalfLength + corniceHalfLength,
-            slabCenter + slabHalfLength - corniceHalfLength);
 
-        center += sideDirection * (clampedCenter - currentCorniceCenter);
+        float clampedCenter = Mathf.Clamp(Vector3.Dot(center, sideDirection), slabCenter - slabHalfLength + corniceHalfLength, slabCenter + slabHalfLength - corniceHalfLength);
+
+        center += sideDirection * (clampedCenter - Vector3.Dot(center, sideDirection));
     }
 }
