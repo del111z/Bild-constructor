@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
@@ -154,6 +154,7 @@ public class EditMenu : MonoBehaviour
     private MenuButton _applyAllButton;
     private MenuButton _anchorButton;
     private MenuButton _moveButton;
+    private HelpOverlay _helpOverlay;
 
     private RectTransform _canvasRect;
     private RectTransform _handleRect;
@@ -401,6 +402,7 @@ public class EditMenu : MonoBehaviour
             rightRay.ClearLineLength();
         }
 
+        if (_helpOverlay != null) _helpOverlay.Close();
         _canvasRect.gameObject.SetActive(false);
     }
 
@@ -436,6 +438,7 @@ public class EditMenu : MonoBehaviour
     private void UpdatePointer()
     {
         IsPointerOverMenu = false;
+        if (_helpOverlay != null) _helpOverlay.ResetHover();
 
         foreach (MenuButton button in _buttons)
         {
@@ -454,6 +457,19 @@ public class EditMenu : MonoBehaviour
 
         rightRay.ClearLineLength();
         Ray ray = rightRay.GetPointerRay();
+
+        // Сначала проверяем отдельную плоскость справки справа от меню.
+        // Она является дочерней тому же Canvas-корню и движется вместе с меню.
+        if (_helpOverlay != null && _helpOverlay.HandleOpenRay(ray, isDown, out float helpHitDistance))
+        {
+            IsPointerOverMenu = true;
+            if (helpHitDistance > 0f)
+            {
+                rightRay.SetLineLength(helpHitDistance);
+            }
+            if (isDown) LastMenuClickFrame = Time.frameCount;
+            return;
+        }
 
         if (IsDragging)
         {
@@ -503,6 +519,12 @@ public class EditMenu : MonoBehaviour
         rightRay.SetLineLength(distanceToHit);
         _cursorDot.gameObject.SetActive(true);
         _cursorDot.rectTransform.anchoredPosition = local;
+
+        if (_helpOverlay != null && _helpOverlay.HandlePointer(local, isDown))
+        {
+            if (isDown) LastMenuClickFrame = Time.frameCount;
+            return;
+        }
 
         bool isModal = _modalRoot.gameObject.activeSelf;
         bool isOverHandle = _handleRect.rect.Contains(_handleRect.InverseTransformPoint(hit));
@@ -1318,6 +1340,7 @@ public class EditMenu : MonoBehaviour
         BuildGridArea();
         BuildNumpad();
         BuildHandleAndCursor();
+        _helpOverlay = HelpOverlay.Create(_canvasRect, _font, new Vector2(835f, -490f), new Vector2(935f, 1240f), 40, panelColor);
 
         SetCategory(0);
     }

@@ -1093,7 +1093,12 @@ public class BuildPlacer : MonoBehaviour
                 BuildElement parent = hit.collider.GetComponentInParent<BuildElement>();
                 if (parent == null || !BuildingSnapper.CanAttach(parent.type, current.type))
                     return false;
-                
+
+                // Стена — только на верхнюю грань фундамента.
+                if (current.type == BuildElementType.Wall && parent.type == BuildElementType.Foundation && Vector3.Dot(hit.normal, Vector3.up) < 0.9f)
+                {
+                    return false;
+                }
 
                 if (current.type == BuildElementType.Balcony && Mathf.Abs(hit.normal.y) > 0.1f)
                 {

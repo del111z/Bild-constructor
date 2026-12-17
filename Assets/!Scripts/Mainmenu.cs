@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -141,6 +141,7 @@ public class Mainmenu : MonoBehaviour
     private Text _nameText;
     private Text _descText;
     private MenuButton _buildButton;
+    private HelpOverlay _helpOverlay;
     private Font _font;
 
     private float _yaw;
@@ -402,6 +403,7 @@ public class Mainmenu : MonoBehaviour
             rightRay.ClearLineLength();
         }
 
+        if (_helpOverlay != null) _helpOverlay.Close();
         _canvasRect.gameObject.SetActive(false);
         OpenStateChanged?.Invoke(false);
     }
@@ -440,6 +442,7 @@ public class Mainmenu : MonoBehaviour
     private void UpdatePointer()
     {
         IsPointerOverMenu = false;
+        if (_helpOverlay != null) _helpOverlay.ResetHover();
 
         foreach (MenuButton button in _buttons)
         {
@@ -458,6 +461,19 @@ public class Mainmenu : MonoBehaviour
 
         rightRay.ClearLineLength();
         Ray ray = rightRay.GetPointerRay();
+
+        // Сначала проверяем отдельную плоскость справки справа от меню.
+        // Она является дочерней тому же Canvas-корню и движется вместе с меню.
+        if (_helpOverlay != null && _helpOverlay.HandleOpenRay(ray, isDown, out float helpHitDistance))
+        {
+            IsPointerOverMenu = true;
+            if (helpHitDistance > 0f)
+            {
+                rightRay.SetLineLength(helpHitDistance);
+            }
+            if (isDown) LastMenuClickFrame = Time.frameCount;
+            return;
+        }
 
         if (IsDragging)
         {
@@ -507,6 +523,12 @@ public class Mainmenu : MonoBehaviour
         rightRay.SetLineLength(distanceToHit);
         _cursorDot.gameObject.SetActive(true);
         _cursorDot.rectTransform.anchoredPosition = local;
+
+        if (_helpOverlay != null && _helpOverlay.HandlePointer(local, isDown))
+        {
+            if (isDown) LastMenuClickFrame = Time.frameCount;
+            return;
+        }
 
         bool isOverHandle = _handleRect.rect.Contains(_handleRect.InverseTransformPoint(hit));
         MenuButton hovered = null;
@@ -772,6 +794,7 @@ public class Mainmenu : MonoBehaviour
         BuildTabs();
         BuildInfoPanel();
         BuildBottomControls();
+        _helpOverlay = HelpOverlay.Create(_canvasRect, _font, new Vector2(1110f, -730f), new Vector2(1200f, 1780f), 56, panelColor);
 
         SelectTab(0);
         ClearInfo();
@@ -901,7 +924,7 @@ public class Mainmenu : MonoBehaviour
         _buildButton = CreateButton(
             "Строить",
             _canvasRect,
-            new Vector2(InfoX, -680),
+            new Vector2(InfoX, -560),
             new Vector2(760, 150),
             56,
             BuildSelected,
