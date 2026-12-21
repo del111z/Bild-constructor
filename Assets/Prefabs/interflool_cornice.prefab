@@ -12,7 +12,7 @@ GameObject:
   - component: {fileID: 1681162942180066577}
   - component: {fileID: 7889442281830582102}
   m_Layer: 0
-  m_Name: interfool_corrnice
+  m_Name: interflool_cornice
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
