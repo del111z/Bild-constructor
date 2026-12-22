@@ -2583,9 +2583,9 @@ MonoBehaviour:
     similarGroup: "\u041E\u043A\u043D\u0430"
     defaultAnchor: 0
     stretchLimit: 0.5
-    tileX: 1
+    tileX: 0
     tileY: 0
-    tileZ: 1
+    tileZ: 0
     lockedMaterials: []
     lockedMaterialNames: []
     openingMargin: 0.01
@@ -2602,9 +2602,9 @@ MonoBehaviour:
     similarGroup: "\u041E\u043A\u043D\u0430"
     defaultAnchor: 0
     stretchLimit: 0.5
-    tileX: 1
+    tileX: 0
     tileY: 0
-    tileZ: 1
+    tileZ: 0
     lockedMaterials: []
     lockedMaterialNames: []
     openingMargin: 0.01
@@ -2619,9 +2619,9 @@ MonoBehaviour:
     similarGroup: "\u0410\u0440\u043E\u0447\u043D\u044B\u0435 \u0434\u0435\u043A\u043E\u0440\u0430\u0446\u0438\u0438"
     defaultAnchor: 0
     stretchLimit: 0.5
-    tileX: 1
+    tileX: 0
     tileY: 0
-    tileZ: 1
+    tileZ: 0
     lockedMaterials: []
     lockedMaterialNames: []
     openingMargin: 0.01
@@ -2637,9 +2637,9 @@ MonoBehaviour:
     similarGroup: "\u0411\u0430\u043B\u043A\u043E\u043D\u044B"
     defaultAnchor: 0
     stretchLimit: 0.5
-    tileX: 1
+    tileX: 0
     tileY: 0
-    tileZ: 1
+    tileZ: 0
     lockedMaterials: []
     lockedMaterialNames: []
     openingMargin: 0.01
@@ -2655,9 +2655,9 @@ MonoBehaviour:
     similarGroup: "\u0411\u0430\u043B\u043A\u043E\u043D\u044B"
     defaultAnchor: 0
     stretchLimit: 0.5
-    tileX: 1
+    tileX: 0
     tileY: 0
-    tileZ: 1
+    tileZ: 0
     lockedMaterials: []
     lockedMaterialNames: []
     openingMargin: 0.01
@@ -2673,9 +2673,9 @@ MonoBehaviour:
     similarGroup: "\u0411\u0430\u043B\u043A\u043E\u043D\u044B"
     defaultAnchor: 0
     stretchLimit: 0.5
-    tileX: 1
+    tileX: 0
     tileY: 0
-    tileZ: 1
+    tileZ: 0
     lockedMaterials: []
     lockedMaterialNames: []
     openingMargin: 0.01
@@ -2692,9 +2692,9 @@ MonoBehaviour:
     similarGroup: "\u0414\u0432\u0435\u0440\u0438"
     defaultAnchor: 0
     stretchLimit: 0.5
-    tileX: 1
+    tileX: 0
     tileY: 0
-    tileZ: 1
+    tileZ: 0
     lockedMaterials: []
     lockedMaterialNames: []
     openingMargin: 0.01
@@ -2711,9 +2711,9 @@ MonoBehaviour:
     similarGroup: "\u0414\u0432\u0435\u0440\u0438"
     defaultAnchor: 0
     stretchLimit: 0.5
-    tileX: 1
+    tileX: 0
     tileY: 0
-    tileZ: 1
+    tileZ: 0
     lockedMaterials: []
     lockedMaterialNames: []
     openingMargin: 0.01
@@ -2730,9 +2730,9 @@ MonoBehaviour:
     similarGroup: "\u0411\u0430\u043B\u043A\u043E\u043D\u044B"
     defaultAnchor: 0
     stretchLimit: 0.5
-    tileX: 1
+    tileX: 0
     tileY: 0
-    tileZ: 1
+    tileZ: 0
     lockedMaterials: []
     lockedMaterialNames: []
     openingMargin: 0.01
@@ -2751,9 +2751,9 @@ MonoBehaviour:
     similarGroup: "\u041F\u043E\u0436\u0430\u0440\u043D\u044B\u0435 \u043B\u0435\u0441\u0442\u043D\u0438\u0446\u044B"
     defaultAnchor: 0
     stretchLimit: 0.5
-    tileX: 1
-    tileY: 0
-    tileZ: 1
+    tileX: 0
+    tileY: 1
+    tileZ: 0
     lockedMaterials: []
     lockedMaterialNames: []
     openingMargin: 0.01
@@ -2772,9 +2772,9 @@ MonoBehaviour:
     similarGroup: "\u041F\u043E\u0436\u0430\u0440\u043D\u044B\u0435 \u043B\u0435\u0441\u0442\u043D\u0438\u0446\u044B"
     defaultAnchor: 0
     stretchLimit: 0.5
-    tileX: 1
-    tileY: 0
-    tileZ: 1
+    tileX: 0
+    tileY: 1
+    tileZ: 0
     lockedMaterials: []
     lockedMaterialNames: []
     openingMargin: 0.01
@@ -2789,9 +2789,9 @@ MonoBehaviour:
     similarGroup: "\u0424\u043E\u043D\u0430\u0440\u0438"
     defaultAnchor: 0
     stretchLimit: 0.5
-    tileX: 1
+    tileX: 0
     tileY: 0
-    tileZ: 1
+    tileZ: 0
     lockedMaterials: []
     lockedMaterialNames: []
     openingMargin: 0.01
@@ -2847,9 +2847,9 @@ MonoBehaviour:
     similarGroup: "\u0410\u0440\u043E\u0447\u043D\u044B\u0435 \u0434\u0435\u043A\u043E\u0440\u0430\u0446\u0438\u0438"
     defaultAnchor: 0
     stretchLimit: 0.5
-    tileX: 1
+    tileX: 0
     tileY: 0
-    tileZ: 1
+    tileZ: 0
     lockedMaterials: []
     lockedMaterialNames: []
     openingMargin: 0.01
@@ -2863,9 +2863,9 @@ MonoBehaviour:
     similarGroup: "\u043F\u043E\u0447\u0442\u0430"
     defaultAnchor: 0
     stretchLimit: 0.5
-    tileX: 1
+    tileX: 0
     tileY: 0
-    tileZ: 1
+    tileZ: 0
     lockedMaterials: []
     lockedMaterialNames: []
     openingMargin: 0.01
@@ -2882,9 +2882,9 @@ MonoBehaviour:
     similarGroup: "\u0440\u0443\u0441\u0442\u043E\u0432\u043A\u0430"
     defaultAnchor: 0
     stretchLimit: 0.5
-    tileX: 1
-    tileY: 0
-    tileZ: 1
+    tileX: 0
+    tileY: 1
+    tileZ: 0
     lockedMaterials: []
     lockedMaterialNames: []
     openingMargin: 0.01
@@ -2901,9 +2901,9 @@ MonoBehaviour:
     similarGroup: "\u0410\u0440\u043E\u0447\u043D\u044B\u0435 \u0434\u0435\u043A\u043E\u0440\u0430\u0446\u0438\u0438"
     defaultAnchor: 0
     stretchLimit: 0.5
-    tileX: 1
+    tileX: 0
     tileY: 0
-    tileZ: 1
+    tileZ: 0
     lockedMaterials: []
     lockedMaterialNames: []
     openingMargin: 0.01
@@ -2920,9 +2920,9 @@ MonoBehaviour:
     similarGroup: "\u041B\u0435\u0441\u0442\u043D\u0438\u0446\u044B"
     defaultAnchor: 0
     stretchLimit: 0.5
-    tileX: 1
+    tileX: 0
     tileY: 0
-    tileZ: 1
+    tileZ: 0
     lockedMaterials: []
     lockedMaterialNames: []
     openingMargin: 0.01
@@ -2941,7 +2941,7 @@ MonoBehaviour:
     stretchLimit: 0.5
     tileX: 1
     tileY: 0
-    tileZ: 1
+    tileZ: 0
     lockedMaterials: []
     lockedMaterialNames: []
     openingMargin: 0.01
@@ -2958,7 +2958,7 @@ MonoBehaviour:
     stretchLimit: 0.5
     tileX: 1
     tileY: 0
-    tileZ: 1
+    tileZ: 0
     lockedMaterials: []
     lockedMaterialNames: []
     openingMargin: 0.01
@@ -2994,9 +2994,9 @@ MonoBehaviour:
     similarGroup: "\u041A\u043E\u043B\u043E\u043D\u043D\u044B"
     defaultAnchor: 0
     stretchLimit: 0.5
-    tileX: 1
-    tileY: 0
-    tileZ: 1
+    tileX: 0
+    tileY: 1
+    tileZ: 0
     lockedMaterials: []
     lockedMaterialNames: []
     openingMargin: 0.01
@@ -3013,16 +3013,16 @@ MonoBehaviour:
     similarGroup: "\u041A\u043E\u043B\u043E\u043D\u043D\u044B"
     defaultAnchor: 0
     stretchLimit: 0.5
-    tileX: 1
-    tileY: 0
-    tileZ: 1
+    tileX: 0
+    tileY: 1
+    tileZ: 0
     lockedMaterials: []
     lockedMaterialNames: []
     openingMargin: 0.01
   - displayName: "\u0421\u043A\u0430\u0442\u043D\u0430\u044F \u043A\u0440\u044B\u0448\u0430"
-    prefab: {fileID: 9182476595651747675, guid: 66e9a0a0c00cc483192ea6a2217e3fcc, type: 3}
+    prefab: {fileID: 7472657517995981527, guid: 0b3b620ba61b4284c925e9ad9d0e508a, type: 3}
     category: "\u041A\u0440\u044B\u0448\u0430"
-    icon: {fileID: 21300000, guid: ec2d6261eeb56c843a85e64ea1bec47d, type: 3}
+    icon: {fileID: 21300000, guid: a72e712e79907044c8afaa9f9a397043, type: 3}
     preview: {fileID: 0}
     description: "\u043A\u0440\u043E\u0432\u0435\u043B\u044C\u043D\u0430\u044F \u043A\u043E\u043D\u0441\u0442\u0440\u0443\u043A\u0446\u0438\u044F,
       \u043A\u043E\u0442\u043E\u0440\u0430\u044F \u0441\u043E\u0441\u0442\u043E\u0438\u0442
@@ -3032,9 +3032,9 @@ MonoBehaviour:
     similarGroup: "\u041A\u0440\u044B\u0448\u0430 \u0441\u043A\u0430\u0442\u043D\u0430\u044F"
     defaultAnchor: 0
     stretchLimit: 0.5
-    tileX: 1
+    tileX: 0
     tileY: 0
-    tileZ: 1
+    tileZ: 0
     lockedMaterials: []
     lockedMaterialNames: []
     openingMargin: 0.01
@@ -3050,9 +3050,25 @@ MonoBehaviour:
     similarGroup: "\u0421\u043A\u0432\u043E\u0440\u0435\u0447\u043D\u0438\u043A"
     defaultAnchor: 0
     stretchLimit: 0.5
+    tileX: 0
+    tileY: 0
+    tileZ: 0
+    lockedMaterials: []
+    lockedMaterialNames: []
+    openingMargin: 0.01
+  - displayName: "\u041C\u0435\u0436\u044D\u0442\u0430\u0436\u043D\u044B\u0439 \u043A\u0430\u0440\u043D\u0438\u0437"
+    prefab: {fileID: 1596566791188382853, guid: fde5ac166f09797468314114626e59e5, type: 3}
+    category: "\u0414\u0435\u043A\u043E\u0440\u0430\u0446\u0438\u0438"
+    icon: {fileID: 21300000, guid: 9e4a9e49bad37bd459db703b5412db66, type: 3}
+    preview: {fileID: 0}
+    description: "\u041A\u0440\u0435\u043F\u0438\u0442\u0441\u044F \u043A \u0431\u043E\u043A\u043E\u0432\u043E\u0439
+      \u0433\u0440\u0430\u043D\u0438 \u043F\u0435\u0440\u0435\u043A\u0440\u044B\u0442\u0438\u044F."
+    similarGroup: "\u041A\u0430\u0440\u043D\u0438\u0437"
+    defaultAnchor: 0
+    stretchLimit: 0.5
     tileX: 1
     tileY: 0
-    tileZ: 1
+    tileZ: 0
     lockedMaterials: []
     lockedMaterialNames: []
     openingMargin: 0.01

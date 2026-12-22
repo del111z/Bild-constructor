@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1804481138431712055}
   - component: {fileID: 6220458277921420526}
+  - component: {fileID: 8712295671106500607}
   m_Layer: 0
   m_Name: rustovka_kolonna
   m_TagString: Untagged
@@ -54,6 +55,22 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.5292969, y: 3.016861, z: 0.5312042}
   m_Center: {x: -0.026367188, y: 0.00063323975, z: 0.026420593}
+--- !u!114 &8712295671106500607
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5525577405150150025}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8bd72b181727e6543a04e44bbd194315, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Scripts_asmdef::BuildElement
+  type: 7
+  wallAnchors: []
+  windowAnchors: []
+  topOverlapAnchors: []
 --- !u!1001 &4853185488759288701
 PrefabInstance:
   m_ObjectHideFlags: 0
